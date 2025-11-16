@@ -54,7 +54,7 @@ from sqlmodel import Session, select
 from app.core import security
 from app.core.config import settings
 from app.core.db import async_session_maker, engine
-from app.models import TokenPayload, User
+from app.models import TokenPayload, User, UserRole
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -173,3 +173,53 @@ def get_current_active_superuser(current_user: CurrentUser) -> User:
             status_code=403, detail="The user doesn't have enough privileges"
         )
     return current_user
+
+
+# ============================================================================
+# Role-Based Access Control (RBAC) Dependencies
+# ============================================================================
+
+
+def require_role(*allowed_roles: UserRole):
+    """Factory function that creates a dependency to enforce role-based access control.
+
+    This decorator verifies that the current user has one of the allowed roles.
+    If the user's role is not in the allowed list, it raises a 403 Forbidden error.
+
+    Args:
+        *allowed_roles: Variable number of UserRole enum values that are allowed
+
+    Returns:
+        Callable: A dependency function that checks user role
+
+    Example:
+        ```python
+        @router.post("/billing/checkout")
+        async def create_checkout(
+            current_user: User = Depends(require_role(UserRole.OWNER))
+        ):
+            # Only owners can access billing
+            pass
+
+        @router.post("/companies/{id}/locations")
+        async def add_location(
+            current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER))
+        ):
+            # Owners and managers can add locations
+            pass
+        ```
+
+    Raises:
+        HTTPException: 403 Forbidden if user role is not in allowed_roles
+    """
+
+    def role_checker(current_user: CurrentUser) -> User:
+        """Check if current user has required role"""
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Insufficient permissions. Required roles: {[role.value for role in allowed_roles]}",
+            )
+        return current_user
+
+    return role_checker

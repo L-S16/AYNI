@@ -48,6 +48,7 @@ from app.models import (
     User,
     UserPublic,
     UserRegister,
+    UserRole,
 )
 from app.services.token_service import (
     create_and_store_refresh_token,
@@ -108,13 +109,13 @@ async def register(
     session.add(tenant)
     await session.flush()  # Get tenant ID
 
-    # Create user
+    # Create user (first user of tenant is automatically Owner per Story 2.6 AC#1)
     user = User(
         email=user_in.email,
         hashed_password=get_password_hash(user_in.password),
         full_name=user_in.full_name,
         tenant_id=tenant.id,
-        role="Owner",
+        role=UserRole.OWNER,  # First user of tenant is Owner
         is_verified=False,  # Requires email verification
         is_active=True,
         is_superuser=False,
@@ -241,13 +242,13 @@ async def login(
             detail="Email not verified. Please check your email for verification link.",
         )
 
-    # Create access token with multi-tenant claims
+    # Create access token with multi-tenant claims (including role for RBAC)
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         subject=str(user.id),
         expires_delta=access_token_expires,
         tenant_id=user.tenant_id,
-        role=user.role,
+        role=user.role.value,  # Convert UserRole enum to string for JWT
         email=user.email,
     )
 
@@ -327,7 +328,7 @@ async def refresh_access_token(
         subject=str(user.id),
         expires_delta=access_token_expires,
         tenant_id=user.tenant_id,
-        role=user.role,
+        role=user.role.value,  # Convert UserRole enum to string for JWT
         email=user.email,
     )
 
@@ -867,7 +868,7 @@ async def google_callback(
             full_name=profile_data.get("name"),
             is_verified=True,  # Google emails are pre-verified
             tenant_id=new_tenant.id,
-            role="Owner",  # Default role for new tenant owner
+            role=UserRole.OWNER,  # First user of tenant is Owner (Story 2.6 AC#1)
             hashed_password=None,  # OAuth-only user (no password)
         )
         session.add(new_user)
@@ -919,7 +920,7 @@ async def google_callback(
         subject=str(user.id),
         expires_delta=access_token_expires,
         tenant_id=user.tenant_id,
-        role=user.role,
+        role=user.role.value,  # Convert UserRole enum to string for JWT
         email=user.email,
     )
 

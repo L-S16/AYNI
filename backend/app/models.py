@@ -1,8 +1,9 @@
+import enum
 import uuid
 from datetime import datetime
 
 from pydantic import EmailStr
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Column, Enum, Field, Relationship, SQLModel
 
 # ============================================================================
 # Multi-Tenant Core Models
@@ -73,6 +74,15 @@ class Location(SQLModel, table=True):
 # ============================================================================
 
 
+class UserRole(str, enum.Enum):
+    """User role enumeration for RBAC"""
+
+    OWNER = "owner"
+    MANAGER = "manager"
+    ANALYST = "analyst"
+    VIEWER = "viewer"
+
+
 # Shared properties
 class UserBase(SQLModel):
     email: EmailStr = Field(unique=True, index=True, max_length=255)
@@ -127,9 +137,15 @@ class User(UserBase, table=True):
 
     # Multi-tenant and custom fields
     tenant_id: int | None = Field(default=None, foreign_key="tenants.id", index=True)
-    role: str | None = Field(
-        default="Owner", max_length=50
-    )  # Owner, Manager, Analyst, Viewer
+    role: UserRole = Field(
+        sa_column=Column(
+            Enum(UserRole, values_callable=lambda x: [e.value for e in x]),
+            nullable=False,
+            server_default="viewer",
+        ),
+        default=UserRole.VIEWER,
+        description="User role for RBAC",
+    )
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -207,6 +223,7 @@ class OAuthAccount(SQLModel, table=True):
 class UserPublic(UserBase):
     id: uuid.UUID
     is_verified: bool
+    role: UserRole
 
 
 class UsersPublic(SQLModel):

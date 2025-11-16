@@ -536,3 +536,410 @@ def test_jwt_token_payload_structure(db: Session) -> None:
     assert payload["email"] == email
     assert payload["role"] == "Owner"
     assert payload["tenant_id"] == user.tenant_id
+
+
+# ============================================================================
+# Password Reset Tests (Story 2.4)
+# ============================================================================
+
+
+def test_password_reset_request_existing_email(db: Session) -> None:
+    """
+    Test password reset request for existing user returns success.
+
+    Acceptance Criteria AC#1:
+    - Password reset email is sent with time-limited token (1 hour expiration)
+    - Returns success message (same as non-existing email for security)
+    """
+    # Create and verify user
+    email = "resetuser@example.com"
+    password = "oldpassword123"
+
+    client.post(
+        f"{settings.API_V1_STR}/auth/register",
+        json={"email": email, "password": password},
+    )
+
+    # Manually verify user
+    user = db.exec(select(User).where(User.email == email)).first()
+    user.is_verified = True
+    db.add(user)
+    db.commit()
+
+    # Request password reset
+    response = client.post(
+        f"{settings.API_V1_STR}/auth/reset-password",
+        json={"email": email},
+    )
+
+    # Verify response
+    assert response.status_code == 200
+    data = response.json()
+    assert (
+        "If an account exists with this email" in data["message"]
+    )  # Email enumeration prevention
+
+
+def test_password_reset_request_nonexistent_email(db: Session) -> None:  # noqa: ARG001
+    """
+    Test password reset request for non-existent email returns same success message.
+
+    Security requirement (Email enumeration prevention):
+    - Returns identical 200 status code
+    - Returns identical success message
+    - No email is actually sent
+    """
+    response = client.post(
+        f"{settings.API_V1_STR}/auth/reset-password",
+        json={"email": "nonexistent@example.com"},
+    )
+
+    # Should return success to prevent email enumeration
+    assert response.status_code == 200
+    data = response.json()
+    assert "If an account exists with this email" in data["message"]
+
+
+def test_password_reset_rate_limiting(db: Session) -> None:
+    """
+    Test password reset rate limiting (3 requests per hour per email).
+
+    Security requirement AC#1:
+    - Rate limited to 3 requests per hour per email
+    - 4th request within 1 hour returns 429 status code
+    """
+    # Create user
+    email = "ratelimit@example.com"
+    password = "testpassword123"
+
+    client.post(
+        f"{settings.API_V1_STR}/auth/register",
+        json={"email": email, "password": password},
+    )
+
+    # Verify user
+    user = db.exec(select(User).where(User.email == email)).first()
+    user.is_verified = True
+    db.add(user)
+    db.commit()
+
+    # Make 3 successful requests
+    for _ in range(3):
+        response = client.post(
+            f"{settings.API_V1_STR}/auth/reset-password",
+            json={"email": email},
+        )
+        assert response.status_code == 200
+
+    # 4th request should be rate limited
+    response = client.post(
+        f"{settings.API_V1_STR}/auth/reset-password",
+        json={"email": email},
+    )
+    assert response.status_code == 429
+    data = response.json()
+    assert "Too many password reset requests" in data["detail"]
+
+
+def test_password_reset_confirm_success(db: Session) -> None:
+    """
+    Test successful password reset confirmation.
+
+    Acceptance Criteria AC#2-4:
+    - Validates reset token correctly
+    - Updates user password
+    - Invalidates old password
+    - Returns success message
+    """
+    from app.core.security import create_password_reset_token
+
+    # Create and verify user
+    email = "confirmreset@example.com"
+    old_password = "oldpassword123"
+    new_password = "newpassword456"
+
+    client.post(
+        f"{settings.API_V1_STR}/auth/register",
+        json={"email": email, "password": old_password},
+    )
+
+    user = db.exec(select(User).where(User.email == email)).first()
+    user.is_verified = True
+    db.add(user)
+    db.commit()
+
+    # Create password reset token
+    reset_token = create_password_reset_token(user.id, user.email)
+
+    # Confirm password reset
+    response = client.post(
+        f"{settings.API_V1_STR}/auth/confirm-reset",
+        json={"token": reset_token, "new_password": new_password},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "Password reset successful" in data["message"]
+
+    # Verify can login with new password
+    login_response = client.post(
+        f"{settings.API_V1_STR}/auth/login",
+        data={"username": email, "password": new_password},
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    assert login_response.status_code == 200
+
+    # Verify cannot login with old password
+    old_login_response = client.post(
+        f"{settings.API_V1_STR}/auth/login",
+        data={"username": email, "password": old_password},
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    assert old_login_response.status_code == 401
+
+
+def test_password_reset_confirm_invalid_token(db: Session) -> None:  # noqa: ARG001
+    """
+    Test password reset confirmation with invalid token.
+
+    Security requirement:
+    - Invalid tokens return 400 status code
+    - Returns appropriate error message
+    """
+    response = client.post(
+        f"{settings.API_V1_STR}/auth/confirm-reset",
+        json={"token": "invalid_token_123", "new_password": "newpassword123"},
+    )
+
+    assert response.status_code == 400
+    data = response.json()
+    assert "Invalid or expired reset token" in data["detail"]
+
+
+def test_password_reset_confirm_expired_token(db: Session) -> None:
+    """
+    Test password reset confirmation with expired token.
+
+    Security requirement AC#1:
+    - Tokens expire after 1 hour
+    - Expired tokens return 400 status code
+    """
+    from datetime import timedelta
+
+    from app.core.security import create_password_reset_token
+
+    # Create user
+    email = "expiredtoken@example.com"
+    password = "testpassword123"
+
+    client.post(
+        f"{settings.API_V1_STR}/auth/register",
+        json={"email": email, "password": password},
+    )
+
+    user = db.exec(select(User).where(User.email == email)).first()
+
+    # Create expired token (negative expiration)
+    expired_token = create_password_reset_token(
+        user.id, user.email, expires_delta=timedelta(seconds=-10)
+    )
+
+    # Try to confirm with expired token
+    response = client.post(
+        f"{settings.API_V1_STR}/auth/confirm-reset",
+        json={"token": expired_token, "new_password": "newpassword123"},
+    )
+
+    assert response.status_code == 400
+    data = response.json()
+    assert "Invalid or expired reset token" in data["detail"]
+
+
+def test_password_reset_confirm_token_reuse(db: Session) -> None:
+    """
+    Test that password reset tokens cannot be reused.
+
+    Security requirement:
+    - Token is blacklisted after successful use
+    - Second use attempt returns 410 status code
+    """
+    from app.core.security import create_password_reset_token
+
+    # Create user
+    email = "tokenreuse@example.com"
+    password = "oldpassword123"
+    new_password = "newpassword456"
+
+    client.post(
+        f"{settings.API_V1_STR}/auth/register",
+        json={"email": email, "password": password},
+    )
+
+    user = db.exec(select(User).where(User.email == email)).first()
+    user.is_verified = True
+    db.add(user)
+    db.commit()
+
+    # Create token
+    reset_token = create_password_reset_token(user.id, user.email)
+
+    # First use - should succeed
+    response1 = client.post(
+        f"{settings.API_V1_STR}/auth/confirm-reset",
+        json={"token": reset_token, "new_password": new_password},
+    )
+    assert response1.status_code == 200
+
+    # Second use - should fail (token blacklisted)
+    response2 = client.post(
+        f"{settings.API_V1_STR}/auth/confirm-reset",
+        json={"token": reset_token, "new_password": "anotherpassword789"},
+    )
+    assert response2.status_code == 410
+    data = response2.json()
+    assert "already been used" in data["detail"]
+
+
+def test_password_reset_confirm_short_password(db: Session) -> None:
+    """
+    Test password reset confirmation with password < 8 characters.
+
+    Acceptance Criteria AC#3:
+    - Passwords must be minimum 8 characters
+    - Returns 400 status code for short passwords
+    """
+    from app.core.security import create_password_reset_token
+
+    # Create user
+    email = "shortpass@example.com"
+    password = "testpassword123"
+
+    client.post(
+        f"{settings.API_V1_STR}/auth/register",
+        json={"email": email, "password": password},
+    )
+
+    user = db.exec(select(User).where(User.email == email)).first()
+
+    # Create token
+    reset_token = create_password_reset_token(user.id, user.email)
+
+    # Try to reset with short password (7 chars)
+    response = client.post(
+        f"{settings.API_V1_STR}/auth/confirm-reset",
+        json={"token": reset_token, "new_password": "short12"},
+    )
+
+    assert response.status_code == 400
+    data = response.json()
+    assert "at least 8 characters" in data["detail"]
+
+
+def test_password_reset_invalidates_refresh_tokens(db: Session) -> None:
+    """
+    Test that password reset invalidates all user refresh tokens.
+
+    Security requirement AC#4:
+    - All refresh tokens are revoked after password change
+    - User must log in again on all devices
+    """
+    from app.core.security import create_password_reset_token
+
+    # Create and verify user
+    email = "invalidatetokens@example.com"
+    old_password = "oldpassword123"
+    new_password = "newpassword456"
+
+    client.post(
+        f"{settings.API_V1_STR}/auth/register",
+        json={"email": email, "password": old_password},
+    )
+
+    user = db.exec(select(User).where(User.email == email)).first()
+    user.is_verified = True
+    db.add(user)
+    db.commit()
+
+    # Login to get refresh token
+    login_response = client.post(
+        f"{settings.API_V1_STR}/auth/login",
+        data={"username": email, "password": old_password},
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    refresh_token = login_response.json()["refresh_token"]
+
+    # Create password reset token and reset password
+    reset_token = create_password_reset_token(user.id, user.email)
+    reset_response = client.post(
+        f"{settings.API_V1_STR}/auth/confirm-reset",
+        json={"token": reset_token, "new_password": new_password},
+    )
+    assert reset_response.status_code == 200
+
+    # Try to use old refresh token - should fail
+    refresh_response = client.post(
+        f"{settings.API_V1_STR}/auth/refresh",
+        json={"refresh_token": refresh_token},
+    )
+    assert refresh_response.status_code == 401  # Refresh token revoked
+
+
+def test_password_reset_sends_confirmation_email(
+    client: TestClient, db: Session, monkeypatch
+) -> None:
+    """
+    Test that password changed confirmation email is sent after successful reset.
+    Verifies AC5: User receives confirmation email that password was changed.
+
+    Tests:
+    - Confirmation email is sent after password reset
+    - Email contains correct recipient
+    - Email subject indicates password change
+    """
+    from unittest.mock import Mock
+
+    from app.core.security import create_password_reset_token
+
+    # Mock the send_email function to verify it's called
+    mock_send_email = Mock()
+    monkeypatch.setattr("app.utils.send_email", mock_send_email)
+
+    # Create and verify user
+    email = "emailtest@example.com"
+    password = "oldpassword123"
+    new_password = "newpassword456"
+
+    client.post(
+        f"{settings.API_V1_STR}/auth/register",
+        json={"email": email, "password": password},
+    )
+
+    user = db.exec(select(User).where(User.email == email)).first()
+    user.is_verified = True
+    db.add(user)
+    db.commit()
+
+    # Create password reset token
+    reset_token = create_password_reset_token(user.id, user.email)
+
+    # Confirm password reset
+    response = client.post(
+        f"{settings.API_V1_STR}/auth/confirm-reset",
+        json={"token": reset_token, "new_password": new_password},
+    )
+
+    assert response.status_code == 200
+
+    # Verify confirmation email was sent
+    assert mock_send_email.called
+    call_args = mock_send_email.call_args
+
+    # Verify email recipient
+    assert call_args.kwargs["email_to"] == email
+
+    # Verify email subject mentions password change
+    assert "Password Changed" in call_args.kwargs["subject"]
+
+    # Verify email content is present
+    assert call_args.kwargs["html_content"] is not None
+    assert len(call_args.kwargs["html_content"]) > 0

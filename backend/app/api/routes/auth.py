@@ -22,7 +22,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app import utils
-from app.core.auth import get_current_active_user
+from app.api.deps import CurrentUser
 from app.core.config import settings
 from app.core.db import get_async_session
 from app.core.redis import RedisClient
@@ -350,7 +350,7 @@ async def refresh_access_token(
 
 @router.get("/users/me", response_model=UserPublic, tags=["users"])
 async def read_users_me(
-    current_user: User = Depends(get_current_active_user),
+    current_user: CurrentUser,
 ) -> Any:
     """
     Get current authenticated user profile.
@@ -362,7 +362,7 @@ async def read_users_me(
 
 @router.post("/auth/logout", response_model=Message, tags=["auth"])
 async def logout(
-    current_user: User = Depends(get_current_active_user),
+    current_user: CurrentUser,
     session: AsyncSession = Depends(get_async_session),
 ) -> Any:
     """

@@ -1,0 +1,91 @@
+name: RBAC Security Audit
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+jobs:
+  rbac-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "latest"
+
+      - name: Install dependencies
+        run: |
+          uv sync
+
+      - name: Run RBAC Security Audit (Non-blocking Phase)
+        id: audit
+        run: |
+          # Month 0 - Warning mode only
+          # Run audit and generate report, but don't fail the build
+          uv run python -m app.security.rbac_audit_cli --output security-audit-report.md --verbose
+        continue-on-error: true
+
+      # After Month 1, replace the above step with this:
+      # - name: Run RBAC Security Audit (Blocking Mode)
+      #   run: |
+      #     uv run python -m app.security.rbac_audit_cli --fail-on-critical --verbose
+
+      - name: Upload Audit Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rbac-audit-report
+          path: backend/security-audit-report.md
+          retention-days: 30
+
+      - name: Comment Audit Summary on PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            try {
+              const report = fs.readFileSync('backend/security-audit-report.md', 'utf8');
+              const summaryMatch = report.match(/## Summary[\s\S]*?(?=##|$)/);
+              const criticalMatch = report.match(/## ⚠️ CRITICAL Issues[\s\S]*?(?=##|$)/);
+              const highMatch = report.match(/## 🟠 HIGH Risk Issues[\s\S]*?(?=##|$)/);
+
+              let comment = '## RBAC Security Audit Results\n\n';
+
+              if (summaryMatch) {
+                comment += summaryMatch[0] + '\n';
+              }
+
+              if (criticalMatch) {
+                comment += criticalMatch[0] + '\n';
+              }
+
+              if (highMatch) {
+                comment += highMatch[0] + '\n';
+              }
+
+              comment += '\n📄 Full report available in workflow artifacts.\n';
+              comment += '\n⚠️ **Note**: This audit is currently in warning mode (Month 0). After Month 1, it will block builds with CRITICAL/HIGH issues.\n';
+
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: comment
+              });
+            } catch (error) {
+              console.log('Could not post audit results to PR:', error.message);
+            }

@@ -8,7 +8,7 @@ from app import crud
 from app.api.deps import (
     CurrentUser,
     SessionDep,
-    get_current_active_superuser,
+    require_role,
 )
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
@@ -20,6 +20,7 @@ from app.models import (
     UserCreate,
     UserPublic,
     UserRegister,
+    UserRole,
     UsersPublic,
     UserUpdate,
     UserUpdateMe,
@@ -31,10 +32,14 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get(
     "/",
-    dependencies=[Depends(get_current_active_superuser)],
     response_model=UsersPublic,
 )
-async def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+async def read_users(
+    session: SessionDep,
+    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
     """
     Retrieve users.
     """
@@ -51,9 +56,15 @@ async def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> An
 
 
 @router.post(
-    "/", dependencies=[Depends(get_current_active_superuser)], response_model=UserPublic
+    "/",
+    response_model=UserPublic,
 )
-async def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
+async def create_user(
+    *,
+    session: SessionDep,
+    current_user: User = Depends(require_role(UserRole.OWNER)),
+    user_in: UserCreate,
+) -> Any:
     """
     Create new user.
     """
@@ -161,30 +172,29 @@ async def register_user(session: SessionDep, user_in: UserRegister) -> Any:
 
 @router.get("/{user_id}", response_model=UserPublic)
 def read_user_by_id(
-    user_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
+    user_id: uuid.UUID,
+    session: SessionDep,
+    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
 ) -> Any:
     """
     Get a specific user by id.
+
+    Requires OWNER or MANAGER role.
     """
     user = session.get(User, user_id)
-    if user == current_user:
-        return user
-    if not current_user.is_superuser:
-        raise HTTPException(
-            status_code=403,
-            detail="The user doesn't have enough privileges",
-        )
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
     return user
 
 
 @router.patch(
     "/{user_id}",
-    dependencies=[Depends(get_current_active_superuser)],
     response_model=UserPublic,
 )
 async def update_user(
     *,
     session: SessionDep,
+    current_user: User = Depends(require_role(UserRole.OWNER)),
     user_id: uuid.UUID,
     user_in: UserUpdate,
 ) -> Any:
@@ -211,9 +221,11 @@ async def update_user(
     return db_user
 
 
-@router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])
+@router.delete("/{user_id}")
 async def delete_user(
-    session: SessionDep, current_user: CurrentUser, user_id: uuid.UUID
+    user_id: uuid.UUID,
+    session: SessionDep,
+    current_user: User = Depends(require_role(UserRole.OWNER)),
 ) -> Message:
     """
     Delete a user.

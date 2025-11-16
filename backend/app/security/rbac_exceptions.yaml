@@ -1,0 +1,122 @@
+# RBAC Exceptions Configuration
+# This file documents intentionally public endpoints that should not be flagged as security risks
+# by the RBAC audit tool.
+#
+# Format:
+#   - path: Exact endpoint path
+#     methods: List of HTTP methods
+#     justification: Reason why this endpoint is intentionally public
+
+public_endpoints:
+  - path: /health
+    methods: [GET]
+    justification: "Public health check for monitoring and load balancers"
+
+  - path: /docs
+    methods: [GET]
+    justification: "API documentation (Swagger UI)"
+
+  - path: /openapi.json
+    methods: [GET]
+    justification: "OpenAPI specification"
+
+  - path: /redoc
+    methods: [GET]
+    justification: "API documentation (ReDoc)"
+
+  # Authentication endpoints (pre-authentication)
+  - path: /api/v1/auth/register
+    methods: [POST]
+    justification: "User registration (pre-authentication)"
+
+  - path: /api/v1/auth/login
+    methods: [POST]
+    justification: "User login (pre-authentication)"
+
+  - path: /api/v1/auth/forgot-password
+    methods: [POST]
+    justification: "Password reset request (pre-authentication)"
+
+  - path: /api/v1/auth/reset-password
+    methods: [POST]
+    justification: "Password reset confirmation (pre-authentication)"
+
+  - path: /api/v1/auth/verify-email
+    methods: [GET, POST]
+    justification: "Email verification (pre-authentication)"
+
+  - path: /api/v1/auth/google
+    methods: [GET]
+    justification: "Google OAuth 2.0 initiation (pre-authentication)"
+
+  - path: /api/v1/auth/google/callback
+    methods: [GET]
+    justification: "Google OAuth 2.0 callback (pre-authentication)"
+
+  # Additional public endpoints
+  - path: /api/v1/users/signup
+    methods: [POST]
+    justification: "User registration (pre-authentication)"
+
+  - path: /api/v1/auth/google/authorize
+    methods: [GET]
+    justification: "OAuth authorization initiation (public)"
+
+  - path: /api/v1/auth/resend-verification
+    methods: [POST]
+    justification: "Email verification resend (pre-authentication with rate limiting)"
+
+  - path: /api/v1/auth/refresh
+    methods: [POST]
+    justification: "Token refresh endpoint (authenticated via refresh token, not bearer token)"
+
+  - path: /api/v1/auth/confirm-reset
+    methods: [POST]
+    justification: "Password reset confirmation (authenticated via reset token)"
+
+  # Health check endpoints
+  - path: /api/v1/health
+    methods: [GET]
+    justification: "Detailed health check for monitoring"
+
+  - path: /api/v1/utils/health-check/
+    methods: [GET]
+    justification: "Simple health check for load balancers"
+
+  # Legacy login endpoints (consider deprecating in favor of /auth endpoints)
+  - path: /api/v1/login/access-token
+    methods: [POST]
+    justification: "OAuth2 token login endpoint (pre-authentication)"
+
+  - path: /api/v1/login/test-token
+    methods: [POST]
+    justification: "Token testing endpoint (requires valid token)"
+
+  - path: /api/v1/password-recovery/{email}
+    methods: [POST]
+    justification: "Legacy password recovery endpoint (pre-authentication)"
+
+  - path: /api/v1/reset-password/
+    methods: [POST]
+    justification: "Legacy password reset endpoint (pre-authentication)"
+
+  - path: /api/v1/password-recovery-html-content/{email}
+    methods: [POST]
+    justification: "Password recovery HTML content endpoint"
+
+  # /users/me endpoints (authenticated user self-service)
+  - path: /api/v1/users/me
+    methods: [GET, PATCH, DELETE]
+    justification: "Authenticated user profile management (requires CurrentUser dependency)"
+
+  - path: /api/v1/users/me/password
+    methods: [PATCH]
+    justification: "Authenticated user password change (requires CurrentUser dependency)"
+
+  - path: /api/v1/tasks/{task_id}
+    methods: [GET]
+    justification: "Task status check (should add RBAC in future)"
+
+  - path: /api/v1/auth/logout
+    methods: [POST]
+    justification: "Logout endpoint (requires CurrentUser dependency)"

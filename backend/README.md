@@ -159,6 +159,85 @@ This will:
    - Update `tests/security/test_rls_policies.py` to verify RLS on new table
    - Add cross-tenant isolation tests if needed
 
+#### RBAC Endpoint Security Audit
+
+The project includes an automated RBAC (Role-Based Access Control) security audit tool that scans all API endpoints for missing permission checks.
+
+**Purpose:** Prevent privilege escalation vulnerabilities by ensuring all sensitive endpoints have proper `@require_role` decorators.
+
+##### Running the RBAC Audit Manually
+
+To run the RBAC audit locally:
+
+```bash
+cd backend
+uv run python -m app.security.rbac_audit_cli --output security-audit-report.md --verbose
+```
+
+This will:
+- Scan all FastAPI routes for RBAC protection
+- Classify endpoints by risk level (CRITICAL, HIGH, MEDIUM, LOW)
+- Generate a detailed markdown report with recommendations
+- Flag unprotected state-changing operations (POST, PUT, DELETE) as CRITICAL
+
+##### CI/CD Integration
+
+The RBAC audit runs automatically in GitHub Actions on every PR and push to main/develop:
+
+- **Month 0 (Current):** Non-blocking warnings mode
+  - Audit runs and generates report
+  - Results posted as PR comment
+  - Does not fail the build
+
+- **Month 1+ (Planned):** Blocking mode for critical issues
+  - Build fails if CRITICAL or HIGH risk endpoints found
+  - Forces developers to add RBAC protection before merging
+
+To enable blocking mode, update `.github/workflows/rbac-audit.yml` and uncomment the blocking step.
+
+##### Adding Public Endpoint Exceptions
+
+If you have intentionally public endpoints (e.g., health checks, authentication), add them to the exceptions file:
+
+```bash
+# Edit backend/app/security/rbac_exceptions.yaml
+public_endpoints:
+  - path: /api/v1/auth/register
+    methods: [POST]
+    justification: "User registration (pre-authentication)"
+```
+
+##### Risk Classification
+
+The audit classifies endpoints by risk level:
+
+- **CRITICAL:** Unprotected state-changing operations (POST, PUT, DELETE, PATCH)
+- **HIGH:** Unprotected company/billing/user management endpoints
+- **MEDIUM:** Unprotected analytics or data endpoints
+- **LOW:** Public endpoints (health checks, docs, auth endpoints)
+- **INFO:** Protected endpoints with proper `@require_role` decorators
+
+##### Example: Adding RBAC Protection
+
+Before (unprotected - CRITICAL risk):
+```python
+@router.post("/api/companies")
+async def create_company():
+    return {"id": 1}
+```
+
+After (protected - INFO level):
+```python
+from app.api.deps import require_role
+from app.models import UserRole
+
+@router.post("/api/companies")
+async def create_company(
+    current_user: User = Depends(require_role(UserRole.OWNER))
+):
+    return {"id": 1}
+```
+
 #### Security Testing Checklist for Code Reviews
 
 When reviewing code that adds or modifies tenant-scoped tables:
@@ -170,6 +249,7 @@ When reviewing code that adds or modifies tenant-scoped tables:
 - [ ] All security tests pass: `uv run pytest tests/security/ -v`
 - [ ] Security audit report shows "SECURE" verdict
 - [ ] No BYPASSRLS privileges granted to application database user
+- [ ] **NEW:** RBAC audit passes with no CRITICAL/HIGH issues (run `uv run python -m app.security.rbac_audit_cli`)
 
 #### CI Pipeline Integration
 

@@ -1,13 +1,14 @@
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from app.api.deps import SessionDep
+from app.api.deps import SessionDep, require_role
 from app.core.security import get_password_hash
 from app.models import (
     User,
     UserPublic,
+    UserRole,
 )
 
 router = APIRouter(tags=["private"], prefix="/private")
@@ -21,7 +22,11 @@ class PrivateUserCreate(BaseModel):
 
 
 @router.post("/users/", response_model=UserPublic)
-def create_user(user_in: PrivateUserCreate, session: SessionDep) -> Any:
+async def create_user(
+    user_in: PrivateUserCreate,
+    session: SessionDep,
+    current_user: User = Depends(require_role(UserRole.OWNER)),
+) -> Any:
     """
     Create a new user.
     """
@@ -33,6 +38,7 @@ def create_user(user_in: PrivateUserCreate, session: SessionDep) -> Any:
     )
 
     session.add(user)
-    session.commit()
+    await session.commit()
+    await session.refresh(user)
 
     return user

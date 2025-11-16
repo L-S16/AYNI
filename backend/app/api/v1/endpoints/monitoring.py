@@ -5,12 +5,14 @@ import time
 from datetime import datetime, timezone
 
 from celery.result import AsyncResult
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 
+from app.api.deps import require_role
 from app.core.cache import cache_result
 from app.core.db import async_engine
 from app.core.redis import RedisClient
+from app.models import User, UserRole
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger("ayni.api.monitoring")
@@ -22,7 +24,9 @@ APP_START_TIME = time.time()
 
 @router.get("/metrics")
 @cache_result(ttl=60, key_prefix="monitoring_metrics")
-async def get_monitoring_metrics():
+async def get_monitoring_metrics(
+    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+):
     """
     Get comprehensive monitoring metrics for the application.
 
@@ -176,7 +180,7 @@ async def get_task_counts_24h() -> tuple[int, int]:
 
 
 @router.get("/celery/tasks")
-async def get_celery_tasks():
+async def get_celery_tasks(current_user: User = Depends(require_role(UserRole.OWNER))):
     """
     Get current Celery task status from all workers.
 
@@ -208,7 +212,9 @@ async def get_celery_tasks():
 
 
 @router.get("/celery/task/{task_id}")
-async def get_task_status(task_id: str):
+async def get_task_status(
+    task_id: str, current_user: User = Depends(require_role(UserRole.OWNER))
+):
     """
     Get status of a specific Celery task.
 
@@ -239,7 +245,9 @@ async def get_task_status(task_id: str):
 
 
 @router.get("/test-error")
-async def trigger_test_error():
+async def trigger_test_error(
+    current_user: User = Depends(require_role(UserRole.OWNER)),
+):
     """
     Test endpoint to trigger a Sentry error for monitoring verification.
 

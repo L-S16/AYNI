@@ -8,9 +8,11 @@ Provides endpoints to:
 from typing import Any
 
 from celery.result import AsyncResult
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
+from app.api.deps import require_role
+from app.models import User, UserRole
 from app.workers.celery_app import celery_app
 from app.workers.tasks import sample_task
 
@@ -43,7 +45,10 @@ class TaskStatusResponse(BaseModel):
 @router.post(
     "/sample", response_model=TaskResponse, status_code=status.HTTP_202_ACCEPTED
 )
-async def queue_sample_task(request: SampleTaskRequest) -> TaskResponse:
+async def queue_sample_task(
+    request: SampleTaskRequest,
+    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+) -> TaskResponse:
     """Queue a sample background task.
 
     Args:

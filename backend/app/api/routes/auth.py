@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 import sentry_sdk
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from redis.asyncio import Redis
@@ -280,7 +280,7 @@ async def login(
 
 @router.post("/auth/refresh", response_model=Token, tags=["auth"])
 async def refresh_access_token(
-    refresh_token: str,
+    refresh_token: str = Body(..., embed=True),
     session: AsyncSession = Depends(get_async_session),
 ) -> Any:
     """

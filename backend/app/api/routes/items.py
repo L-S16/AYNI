@@ -20,7 +20,7 @@ router = APIRouter(prefix="/items", tags=["items"])
 
 
 @router.get("/", response_model=ItemsPublic)
-def read_items(
+async def read_items(
     session: SessionDep,
     current_user: User = Depends(
         require_role(
@@ -36,23 +36,27 @@ def read_items(
 
     if current_user.is_superuser:
         count_statement = select(func.count()).select_from(Item)
-        count = session.exec(count_statement).one()
+        count_result = await session.execute(count_statement)
+        count = count_result.scalar_one()
         statement = select(Item).offset(skip).limit(limit)
-        items = session.exec(statement).all()
+        items_result = await session.execute(statement)
+        items = items_result.scalars().all()
     else:
         count_statement = (
             select(func.count())
             .select_from(Item)
             .where(Item.owner_id == current_user.id)
         )
-        count = session.exec(count_statement).one()
+        count_result = await session.execute(count_statement)
+        count = count_result.scalar_one()
         statement = (
             select(Item)
             .where(Item.owner_id == current_user.id)
             .offset(skip)
             .limit(limit)
         )
-        items = session.exec(statement).all()
+        items_result = await session.execute(statement)
+        items = items_result.scalars().all()
 
     return ItemsPublic(data=items, count=count)
 
@@ -73,8 +77,13 @@ async def read_item(
     item = await session.get(Item, id)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
-    if not current_user.is_superuser and (item.owner_id != current_user.id):
-        raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    # Check tenant isolation: users can only access items created by users in their tenant
+    if not current_user.is_superuser:
+        # Load the item owner to check tenant_id
+        owner = await session.get(User, item.owner_id)
+        if not owner or owner.tenant_id != current_user.tenant_id:
+            raise HTTPException(status_code=400, detail="Not enough permissions")
     return item
 
 
@@ -109,8 +118,14 @@ async def update_item(
     item = await session.get(Item, id)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
-    if not current_user.is_superuser and (item.owner_id != current_user.id):
-        raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    # Check tenant isolation: users can only update items created by users in their tenant
+    if not current_user.is_superuser:
+        # Load the item owner to check tenant_id
+        owner = await session.get(User, item.owner_id)
+        if not owner or owner.tenant_id != current_user.tenant_id:
+            raise HTTPException(status_code=400, detail="Not enough permissions")
+
     update_dict = item_in.model_dump(exclude_unset=True)
     item.sqlmodel_update(update_dict)
     session.add(item)
@@ -131,8 +146,14 @@ async def delete_item(
     item = await session.get(Item, id)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
-    if not current_user.is_superuser and (item.owner_id != current_user.id):
-        raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    # Check tenant isolation: users can only delete items created by users in their tenant
+    if not current_user.is_superuser:
+        # Load the item owner to check tenant_id
+        owner = await session.get(User, item.owner_id)
+        if not owner or owner.tenant_id != current_user.tenant_id:
+            raise HTTPException(status_code=400, detail="Not enough permissions")
+
     await session.delete(item)
     await session.commit()
     return Message(message="Item deleted successfully")

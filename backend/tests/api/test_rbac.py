@@ -16,7 +16,7 @@ from datetime import timedelta
 import pytest
 import pytest_asyncio
 from fastapi import status
-from fastapi.testclient import TestClient
+from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -322,11 +322,12 @@ def test_jwt_token_includes_role_claim():
 # ============================================================================
 
 
-def test_registration_assigns_owner_role(client: TestClient):
+@pytest.mark.asyncio
+async def test_registration_assigns_owner_role(async_client: AsyncClient):
     """Test first user registration assigns OWNER role (AC#1)"""
     unique_email = f"newuser_{uuid.uuid4()}@example.com"
 
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={
             "email": unique_email,

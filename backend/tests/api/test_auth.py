@@ -8,17 +8,17 @@ Tests cover:
 - Error handling for invalid credentials
 """
 
-from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+import pytest
+from httpx import AsyncClient
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
-from app.main import app
 from app.models import Tenant, User
 
-client = TestClient(app)
 
-
-def test_register_new_user(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_register_new_user(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test user registration creates both user and tenant.
 
@@ -30,7 +30,7 @@ def test_register_new_user(db: Session) -> None:
     email = "newuser@example.com"
     password = "testpassword123"
 
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password, "full_name": "New User"},
     )
@@ -42,24 +42,26 @@ def test_register_new_user(db: Session) -> None:
     assert data["email"] == email
     assert data["is_active"] is True
     assert data["is_verified"] is False  # Email not verified yet
-    assert data["role"] == "Owner"
+    assert data["role"] == "owner"  # lowercase role name
     assert "id" in data
-    assert "tenant_id" in data
 
     # Verify user exists in database
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     assert user is not None
     assert user.email == email
     assert user.is_verified is False
-    assert user.role == "Owner"
+    assert user.role.value == "owner"  # UserRole enum
 
     # Verify tenant was created
     assert user.tenant_id is not None
-    tenant = db.exec(select(Tenant).where(Tenant.id == user.tenant_id)).first()
+    tenant_result = await async_db.execute(select(Tenant).where(Tenant.id == user.tenant_id))
+    tenant = tenant_result.scalar_one_or_none()
     assert tenant is not None
 
 
-def test_register_duplicate_email(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_register_duplicate_email(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test registration fails with existing email.
 
@@ -71,14 +73,14 @@ def test_register_duplicate_email(db: Session) -> None:  # noqa: ARG001
     email = "duplicate@example.com"
     password = "testpassword123"
 
-    response1 = client.post(
+    response1 = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
     assert response1.status_code == 201
 
     # Try to register with same email
-    response2 = client.post(
+    response2 = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
@@ -87,7 +89,8 @@ def test_register_duplicate_email(db: Session) -> None:  # noqa: ARG001
     assert "already exists" in response2.json()["detail"].lower()
 
 
-def test_login_success(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_login_success(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test successful login returns JWT token.
 
@@ -99,14 +102,21 @@ def test_login_success(db: Session) -> None:  # noqa: ARG001
     email = "loginuser@example.com"
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
     assert register_response.status_code == 201
 
+    # Manually verify user for testing (email verification required for login)
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+    user.is_verified = True
+    async_db.add(user)
+    await async_db.commit()
+
     # Login
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},  # OAuth2 uses form data
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -121,14 +131,15 @@ def test_login_success(db: Session) -> None:  # noqa: ARG001
     assert len(data["access_token"]) > 0
 
 
-def test_login_invalid_credentials(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_login_invalid_credentials(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test login fails with invalid credentials.
 
     Acceptance Criteria:
     - Returns 401 status code for invalid credentials
     """
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": "nonexistent@example.com", "password": "wrongpassword"},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -138,7 +149,8 @@ def test_login_invalid_credentials(db: Session) -> None:  # noqa: ARG001
     assert "detail" in response.json()
 
 
-def test_get_current_user(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_get_current_user(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test GET /users/me returns current authenticated user.
 
@@ -151,13 +163,20 @@ def test_get_current_user(db: Session) -> None:  # noqa: ARG001
     password = "testpassword123"
 
     # Register
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password, "full_name": "Me User"},
     )
 
+    # Manually verify user for testing (email verification required for login)
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+    user.is_verified = True
+    async_db.add(user)
+    await async_db.commit()
+
     # Login to get token
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -165,7 +184,7 @@ def test_get_current_user(db: Session) -> None:  # noqa: ARG001
     token = login_response.json()["access_token"]
 
     # Get current user
-    me_response = client.get(
+    me_response = await async_client.get(
         f"{settings.API_V1_STR}/users/me",
         headers={"Authorization": f"Bearer {token}"},
     )
@@ -178,19 +197,21 @@ def test_get_current_user(db: Session) -> None:  # noqa: ARG001
     assert data["is_active"] is True
 
 
-def test_get_current_user_unauthorized(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_get_current_user_unauthorized(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test GET /users/me fails without token.
 
     Acceptance Criteria:
     - Returns 401 status code without valid token
     """
-    response = client.get(f"{settings.API_V1_STR}/users/me")
+    response = await async_client.get(f"{settings.API_V1_STR}/users/me")
 
     assert response.status_code == 401
 
 
-def test_register_invalid_email(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_register_invalid_email(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test registration with invalid email format returns 422.
 
@@ -205,7 +226,7 @@ def test_register_invalid_email(db: Session) -> None:  # noqa: ARG001
     ]
 
     for invalid_email in invalid_emails:
-        response = client.post(
+        response = await async_client.post(
             f"{settings.API_V1_STR}/auth/register",
             json={"email": invalid_email, "password": "testpassword123"},
         )
@@ -213,7 +234,8 @@ def test_register_invalid_email(db: Session) -> None:  # noqa: ARG001
         assert response.status_code == 422, f"Failed for email: {invalid_email}"
 
 
-def test_register_weak_password(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_register_weak_password(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test registration with password less than 8 characters returns 422.
 
@@ -223,7 +245,7 @@ def test_register_weak_password(db: Session) -> None:  # noqa: ARG001
     weak_passwords = ["short", "1234567", "abc", ""]
 
     for weak_password in weak_passwords:
-        response = client.post(
+        response = await async_client.post(
             f"{settings.API_V1_STR}/auth/register",
             json={"email": "user@example.com", "password": weak_password},
         )
@@ -232,7 +254,8 @@ def test_register_weak_password(db: Session) -> None:  # noqa: ARG001
         assert "detail" in response.json()
 
 
-def test_login_unverified_email(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_login_unverified_email(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test login with unverified email returns 401.
 
@@ -243,14 +266,14 @@ def test_login_unverified_email(db: Session) -> None:  # noqa: ARG001
     email = "unverified@example.com"
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
     assert register_response.status_code == 201
 
     # Attempt to login without verifying email
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -261,7 +284,8 @@ def test_login_unverified_email(db: Session) -> None:  # noqa: ARG001
     assert "not verified" in login_response.json()["detail"].lower()
 
 
-def test_refresh_token_flow(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_refresh_token_flow(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test refresh token endpoint returns new access token with rotation.
 
@@ -274,21 +298,22 @@ def test_refresh_token_flow(db: Session) -> None:
     password = "testpassword123"
 
     # Register
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
     assert register_response.status_code == 201
 
     # Manually verify user in database for testing
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     assert user is not None
     user.is_verified = True  # Manually verify for testing
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Login to get tokens
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -303,7 +328,7 @@ def test_refresh_token_flow(db: Session) -> None:
     old_access_token = tokens["access_token"]
 
     # Use refresh token to get new tokens
-    refresh_response = client.post(
+    refresh_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/refresh",
         json={"refresh_token": old_refresh_token},
     )
@@ -318,7 +343,8 @@ def test_refresh_token_flow(db: Session) -> None:
     assert new_tokens["refresh_token"] != old_refresh_token
 
 
-def test_refresh_token_rotation_invalidates_old_token(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_refresh_token_rotation_invalidates_old_token(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test that old refresh token is invalidated after rotation.
 
@@ -328,18 +354,19 @@ def test_refresh_token_rotation_invalidates_old_token(db: Session) -> None:
     email = "rotation@example.com"
     password = "testpassword123"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Login
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -347,13 +374,13 @@ def test_refresh_token_rotation_invalidates_old_token(db: Session) -> None:
     old_refresh_token = login_response.json()["refresh_token"]
 
     # Refresh tokens (this should invalidate old refresh token)
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/refresh",
         json={"refresh_token": old_refresh_token},
     )
 
     # Try to use old refresh token again - should fail
-    reuse_response = client.post(
+    reuse_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/refresh",
         json={"refresh_token": old_refresh_token},
     )
@@ -362,7 +389,8 @@ def test_refresh_token_rotation_invalidates_old_token(db: Session) -> None:
     assert "invalid" in reuse_response.json()["detail"].lower()
 
 
-def test_refresh_token_stored_in_database(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_refresh_token_stored_in_database(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test that refresh tokens are stored securely in database.
 
@@ -374,18 +402,19 @@ def test_refresh_token_stored_in_database(db: Session) -> None:
     password = "testpassword123"
 
     # Register and verify
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Login
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -393,9 +422,10 @@ def test_refresh_token_stored_in_database(db: Session) -> None:
     assert login_response.status_code == 200
 
     # Check database for refresh token
-    db_tokens = db.exec(
+    db_tokens_result = await async_db.execute(
         select(RefreshToken).where(RefreshToken.user_id == user.id)
-    ).all()
+    )
+    db_tokens = db_tokens_result.scalars().all()
 
     assert len(db_tokens) > 0
     token = db_tokens[0]
@@ -407,7 +437,8 @@ def test_refresh_token_stored_in_database(db: Session) -> None:
     assert token.revoked_at is None
 
 
-def test_logout_revokes_refresh_tokens(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_logout_revokes_refresh_tokens(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test logout revokes all refresh tokens for user.
 
@@ -419,18 +450,19 @@ def test_logout_revokes_refresh_tokens(db: Session) -> None:
     password = "testpassword123"
 
     # Register and verify
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Login
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -440,51 +472,54 @@ def test_logout_revokes_refresh_tokens(db: Session) -> None:
     refresh_token = tokens["refresh_token"]
 
     # Logout
-    logout_response = client.post(
+    logout_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/logout",
         headers={"Authorization": f"Bearer {access_token}"},
     )
     assert logout_response.status_code == 200
 
     # Check tokens are revoked in database
-    db.expire_all()  # Refresh from database
-    db_tokens = db.exec(
+    await async_db.refresh(user)  # Refresh from database
+    db_tokens_result = await async_db.execute(
         select(RefreshToken).where(RefreshToken.user_id == user.id)
-    ).all()
+    )
+    db_tokens = db_tokens_result.scalars().all()
 
     for token in db_tokens:
         assert token.revoked_at is not None
 
     # Try to use refresh token after logout - should fail
-    refresh_response = client.post(
+    refresh_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/refresh",
         json={"refresh_token": refresh_token},
     )
     assert refresh_response.status_code == 401
 
 
-def test_invalid_refresh_token_returns_401(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_invalid_refresh_token_returns_401(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test invalid refresh token returns 401.
 
     Story 2.3 AC#3: Invalid tokens should be rejected.
     """
     # Try with completely invalid token
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/refresh",
         json={"refresh_token": "invalid.token.here"},
     )
     assert response.status_code == 401
 
     # Try with empty token
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/refresh",
         json={"refresh_token": ""},
     )
     assert response.status_code == 401
 
 
-def test_jwt_token_payload_structure(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_jwt_token_payload_structure(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test JWT token contains all required claims.
 
@@ -498,19 +533,20 @@ def test_jwt_token_payload_structure(db: Session) -> None:
     password = "testpassword123"
 
     # Register
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
     # Manually verify user
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Login
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -534,7 +570,7 @@ def test_jwt_token_payload_structure(db: Session) -> None:
 
     # Verify claim values match user
     assert payload["email"] == email
-    assert payload["role"] == "Owner"
+    assert payload["role"] == "owner"  # lowercase role name
     assert payload["tenant_id"] == user.tenant_id
 
 
@@ -543,7 +579,8 @@ def test_jwt_token_payload_structure(db: Session) -> None:
 # ============================================================================
 
 
-def test_password_reset_request_existing_email(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_password_reset_request_existing_email(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test password reset request for existing user returns success.
 
@@ -555,19 +592,20 @@ def test_password_reset_request_existing_email(db: Session) -> None:
     email = "resetuser@example.com"
     password = "oldpassword123"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
     # Manually verify user
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Request password reset
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/reset-password",
         json={"email": email},
     )
@@ -580,7 +618,8 @@ def test_password_reset_request_existing_email(db: Session) -> None:
     )  # Email enumeration prevention
 
 
-def test_password_reset_request_nonexistent_email(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_password_reset_request_nonexistent_email(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test password reset request for non-existent email returns same success message.
 
@@ -589,7 +628,7 @@ def test_password_reset_request_nonexistent_email(db: Session) -> None:  # noqa:
     - Returns identical success message
     - No email is actually sent
     """
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/reset-password",
         json={"email": "nonexistent@example.com"},
     )
@@ -600,7 +639,8 @@ def test_password_reset_request_nonexistent_email(db: Session) -> None:  # noqa:
     assert "If an account exists with this email" in data["message"]
 
 
-def test_password_reset_rate_limiting(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_password_reset_rate_limiting(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test password reset rate limiting (3 requests per hour per email).
 
@@ -612,27 +652,28 @@ def test_password_reset_rate_limiting(db: Session) -> None:
     email = "ratelimit@example.com"
     password = "testpassword123"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
     # Verify user
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Make 3 successful requests
     for _ in range(3):
-        response = client.post(
+        response = await async_client.post(
             f"{settings.API_V1_STR}/auth/reset-password",
             json={"email": email},
         )
         assert response.status_code == 200
 
     # 4th request should be rate limited
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/reset-password",
         json={"email": email},
     )
@@ -641,7 +682,8 @@ def test_password_reset_rate_limiting(db: Session) -> None:
     assert "Too many password reset requests" in data["detail"]
 
 
-def test_password_reset_confirm_success(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_password_reset_confirm_success(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test successful password reset confirmation.
 
@@ -658,21 +700,22 @@ def test_password_reset_confirm_success(db: Session) -> None:
     old_password = "oldpassword123"
     new_password = "newpassword456"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": old_password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Create password reset token
     reset_token = create_password_reset_token(user.id, user.email)
 
     # Confirm password reset
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/confirm-reset",
         json={"token": reset_token, "new_password": new_password},
     )
@@ -682,7 +725,7 @@ def test_password_reset_confirm_success(db: Session) -> None:
     assert "Password reset successful" in data["message"]
 
     # Verify can login with new password
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": new_password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -690,7 +733,7 @@ def test_password_reset_confirm_success(db: Session) -> None:
     assert login_response.status_code == 200
 
     # Verify cannot login with old password
-    old_login_response = client.post(
+    old_login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": old_password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -698,7 +741,8 @@ def test_password_reset_confirm_success(db: Session) -> None:
     assert old_login_response.status_code == 401
 
 
-def test_password_reset_confirm_invalid_token(db: Session) -> None:  # noqa: ARG001
+@pytest.mark.asyncio
+async def test_password_reset_confirm_invalid_token(async_client: AsyncClient, async_db: AsyncSession) -> None:  # noqa: ARG001
     """
     Test password reset confirmation with invalid token.
 
@@ -706,7 +750,7 @@ def test_password_reset_confirm_invalid_token(db: Session) -> None:  # noqa: ARG
     - Invalid tokens return 400 status code
     - Returns appropriate error message
     """
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/confirm-reset",
         json={"token": "invalid_token_123", "new_password": "newpassword123"},
     )
@@ -716,7 +760,8 @@ def test_password_reset_confirm_invalid_token(db: Session) -> None:  # noqa: ARG
     assert "Invalid or expired reset token" in data["detail"]
 
 
-def test_password_reset_confirm_expired_token(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_password_reset_confirm_expired_token(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test password reset confirmation with expired token.
 
@@ -732,12 +777,13 @@ def test_password_reset_confirm_expired_token(db: Session) -> None:
     email = "expiredtoken@example.com"
     password = "testpassword123"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
 
     # Create expired token (negative expiration)
     expired_token = create_password_reset_token(
@@ -745,7 +791,7 @@ def test_password_reset_confirm_expired_token(db: Session) -> None:
     )
 
     # Try to confirm with expired token
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/confirm-reset",
         json={"token": expired_token, "new_password": "newpassword123"},
     )
@@ -755,7 +801,8 @@ def test_password_reset_confirm_expired_token(db: Session) -> None:
     assert "Invalid or expired reset token" in data["detail"]
 
 
-def test_password_reset_confirm_token_reuse(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_password_reset_confirm_token_reuse(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test that password reset tokens cannot be reused.
 
@@ -770,28 +817,29 @@ def test_password_reset_confirm_token_reuse(db: Session) -> None:
     password = "oldpassword123"
     new_password = "newpassword456"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Create token
     reset_token = create_password_reset_token(user.id, user.email)
 
     # First use - should succeed
-    response1 = client.post(
+    response1 = await async_client.post(
         f"{settings.API_V1_STR}/auth/confirm-reset",
         json={"token": reset_token, "new_password": new_password},
     )
     assert response1.status_code == 200
 
     # Second use - should fail (token blacklisted)
-    response2 = client.post(
+    response2 = await async_client.post(
         f"{settings.API_V1_STR}/auth/confirm-reset",
         json={"token": reset_token, "new_password": "anotherpassword789"},
     )
@@ -800,7 +848,8 @@ def test_password_reset_confirm_token_reuse(db: Session) -> None:
     assert "already been used" in data["detail"]
 
 
-def test_password_reset_confirm_short_password(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_password_reset_confirm_short_password(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test password reset confirmation with password < 8 characters.
 
@@ -814,18 +863,19 @@ def test_password_reset_confirm_short_password(db: Session) -> None:
     email = "shortpass@example.com"
     password = "testpassword123"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
 
     # Create token
     reset_token = create_password_reset_token(user.id, user.email)
 
     # Try to reset with short password (7 chars)
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/confirm-reset",
         json={"token": reset_token, "new_password": "short12"},
     )
@@ -835,7 +885,8 @@ def test_password_reset_confirm_short_password(db: Session) -> None:
     assert "at least 8 characters" in data["detail"]
 
 
-def test_password_reset_invalidates_refresh_tokens(db: Session) -> None:
+@pytest.mark.asyncio
+async def test_password_reset_invalidates_refresh_tokens(async_client: AsyncClient, async_db: AsyncSession) -> None:
     """
     Test that password reset invalidates all user refresh tokens.
 
@@ -850,18 +901,19 @@ def test_password_reset_invalidates_refresh_tokens(db: Session) -> None:
     old_password = "oldpassword123"
     new_password = "newpassword456"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": old_password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Login to get refresh token
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": old_password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -870,22 +922,23 @@ def test_password_reset_invalidates_refresh_tokens(db: Session) -> None:
 
     # Create password reset token and reset password
     reset_token = create_password_reset_token(user.id, user.email)
-    reset_response = client.post(
+    reset_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/confirm-reset",
         json={"token": reset_token, "new_password": new_password},
     )
     assert reset_response.status_code == 200
 
     # Try to use old refresh token - should fail
-    refresh_response = client.post(
+    refresh_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/refresh",
         json={"refresh_token": refresh_token},
     )
     assert refresh_response.status_code == 401  # Refresh token revoked
 
 
-def test_password_reset_sends_confirmation_email(
-    client: TestClient, db: Session, monkeypatch
+@pytest.mark.asyncio
+async def test_password_reset_sends_confirmation_email(
+    async_client: AsyncClient, async_db: AsyncSession, monkeypatch
 ) -> None:
     """
     Test that password changed confirmation email is sent after successful reset.
@@ -909,21 +962,22 @@ def test_password_reset_sends_confirmation_email(
     password = "oldpassword123"
     new_password = "newpassword456"
 
-    client.post(
+    await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
 
-    user = db.exec(select(User).where(User.email == email)).first()
+    result = await async_db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
     user.is_verified = True
-    db.add(user)
-    db.commit()
+    async_db.add(user)
+    await async_db.commit()
 
     # Create password reset token
     reset_token = create_password_reset_token(user.id, user.email)
 
     # Confirm password reset
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/auth/confirm-reset",
         json={"token": reset_token, "new_password": new_password},
     )

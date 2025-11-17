@@ -13,13 +13,10 @@ from datetime import timedelta
 
 import jwt
 import pytest
-from fastapi.testclient import TestClient
+from httpx import AsyncClient
 
 from app.core.config import settings
 from app.core.security import create_verification_token, verify_email_token
-from app.main import app
-
-client = TestClient(app)
 
 
 def unique_email(prefix: str) -> str:
@@ -86,7 +83,8 @@ def test_verify_email_token_wrong_type() -> None:
         verify_email_token(access_token)
 
 
-def test_verify_email_success() -> None:
+@pytest.mark.asyncio
+async def test_verify_email_success(async_client: AsyncClient) -> None:
     """
     Test POST /auth/verify-email with valid token marks email as verified.
 
@@ -96,7 +94,7 @@ def test_verify_email_success() -> None:
     email = unique_email("verify")
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password, "full_name": "Test User"},
     )
@@ -111,7 +109,7 @@ def test_verify_email_success() -> None:
     token = create_verification_token(user_id)
 
     # Verify email
-    verify_response = client.post(
+    verify_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": token},
     )
@@ -120,7 +118,7 @@ def test_verify_email_success() -> None:
     assert "verified" in verify_response.json()["message"].lower()
 
     # Verify the user can now login (confirms verification worked)
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -129,7 +127,8 @@ def test_verify_email_success() -> None:
     assert "access_token" in login_response.json()
 
 
-def test_verify_email_expired_token() -> None:
+@pytest.mark.asyncio
+async def test_verify_email_expired_token(async_client: AsyncClient) -> None:
     """
     Test POST /auth/verify-email returns 400 for expired token.
 
@@ -139,7 +138,7 @@ def test_verify_email_expired_token() -> None:
     email = unique_email("expired")
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
@@ -150,7 +149,7 @@ def test_verify_email_expired_token() -> None:
     expired_token = create_verification_token(user_id, timedelta(hours=-1))
 
     # Try to verify with expired token
-    verify_response = client.post(
+    verify_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": expired_token},
     )
@@ -159,9 +158,10 @@ def test_verify_email_expired_token() -> None:
     assert "expired" in verify_response.json()["detail"].lower()
 
 
-def test_verify_email_invalid_token() -> None:
+@pytest.mark.asyncio
+async def test_verify_email_invalid_token(async_client: AsyncClient) -> None:
     """Test POST /auth/verify-email returns 400 for invalid token."""
-    verify_response = client.post(
+    verify_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": "invalid.token.here"},
     )
@@ -170,13 +170,14 @@ def test_verify_email_invalid_token() -> None:
     assert "invalid" in verify_response.json()["detail"].lower()
 
 
-def test_verify_email_nonexistent_user() -> None:
+@pytest.mark.asyncio
+async def test_verify_email_nonexistent_user(async_client: AsyncClient) -> None:
     """Test POST /auth/verify-email returns 404 if user doesn't exist."""
     # Generate token for non-existent user
     fake_user_id = "00000000-0000-0000-0000-000000000000"
     token = create_verification_token(fake_user_id)
 
-    verify_response = client.post(
+    verify_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": token},
     )
@@ -185,7 +186,8 @@ def test_verify_email_nonexistent_user() -> None:
     assert "not found" in verify_response.json()["detail"].lower()
 
 
-def test_verify_email_idempotent() -> None:
+@pytest.mark.asyncio
+async def test_verify_email_idempotent(async_client: AsyncClient) -> None:
     """
     Test POST /auth/verify-email is idempotent (calling twice doesn't error).
 
@@ -195,7 +197,7 @@ def test_verify_email_idempotent() -> None:
     email = unique_email("idempotent")
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
@@ -206,14 +208,14 @@ def test_verify_email_idempotent() -> None:
     token = create_verification_token(user_id)
 
     # Verify email first time
-    verify_response1 = client.post(
+    verify_response1 = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": token},
     )
     assert verify_response1.status_code == 200
 
     # Verify email second time (should still succeed)
-    verify_response2 = client.post(
+    verify_response2 = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": token},
     )
@@ -221,7 +223,8 @@ def test_verify_email_idempotent() -> None:
     assert "already verified" in verify_response2.json()["message"].lower()
 
 
-def test_login_unverified_user() -> None:
+@pytest.mark.asyncio
+async def test_login_unverified_user(async_client: AsyncClient) -> None:
     """
     Test login endpoint rejects unverified users with 401.
 
@@ -231,7 +234,7 @@ def test_login_unverified_user() -> None:
     email = unique_email("unverified")
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
@@ -241,7 +244,7 @@ def test_login_unverified_user() -> None:
     assert register_response.json()["is_verified"] is False
 
     # Try to login
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -251,7 +254,8 @@ def test_login_unverified_user() -> None:
     assert "not verified" in login_response.json()["detail"].lower()
 
 
-def test_login_verified_user() -> None:
+@pytest.mark.asyncio
+async def test_login_verified_user(async_client: AsyncClient) -> None:
     """
     Test login endpoint allows verified users to login.
 
@@ -261,7 +265,7 @@ def test_login_verified_user() -> None:
     email = unique_email("verified")
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
@@ -270,14 +274,14 @@ def test_login_verified_user() -> None:
 
     # Verify email
     token = create_verification_token(user_id)
-    verify_response = client.post(
+    verify_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": token},
     )
     assert verify_response.status_code == 200
 
     # Try to login (should succeed)
-    login_response = client.post(
+    login_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -287,7 +291,8 @@ def test_login_verified_user() -> None:
     assert "access_token" in login_response.json()
 
 
-def test_resend_verification_success() -> None:
+@pytest.mark.asyncio
+async def test_resend_verification_success(async_client: AsyncClient) -> None:
     """
     Test POST /auth/resend-verification sends new email for unverified user.
 
@@ -297,14 +302,14 @@ def test_resend_verification_success() -> None:
     email = unique_email("resend")
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
     assert register_response.status_code == 201
 
     # Resend verification email
-    resend_response = client.post(
+    resend_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/resend-verification",
         json={"email": email},
     )
@@ -313,7 +318,8 @@ def test_resend_verification_success() -> None:
     assert "verification link" in resend_response.json()["message"].lower()
 
 
-def test_resend_verification_rate_limit() -> None:
+@pytest.mark.asyncio
+async def test_resend_verification_rate_limit(async_client: AsyncClient) -> None:
     """
     Test resend-verification enforces rate limiting (1 per 60 seconds).
 
@@ -323,21 +329,21 @@ def test_resend_verification_rate_limit() -> None:
     email = unique_email("ratelimit")
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
     assert register_response.status_code == 201
 
     # First resend (should succeed)
-    resend_response1 = client.post(
+    resend_response1 = await async_client.post(
         f"{settings.API_V1_STR}/auth/resend-verification",
         json={"email": email},
     )
     assert resend_response1.status_code == 200
 
     # Second resend immediately (should be rate limited)
-    resend_response2 = client.post(
+    resend_response2 = await async_client.post(
         f"{settings.API_V1_STR}/auth/resend-verification",
         json={"email": email},
     )
@@ -345,7 +351,8 @@ def test_resend_verification_rate_limit() -> None:
     assert "wait" in resend_response2.json()["detail"].lower()
 
 
-def test_resend_verification_no_email_enumeration() -> None:
+@pytest.mark.asyncio
+async def test_resend_verification_no_email_enumeration(async_client: AsyncClient) -> None:
     """
     Test resend-verification doesn't reveal if email exists (always returns success).
 
@@ -353,7 +360,7 @@ def test_resend_verification_no_email_enumeration() -> None:
     """
     # Try to resend for non-existent email
     non_existent_email = unique_email("nonexistent")
-    resend_response = client.post(
+    resend_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/resend-verification",
         json={"email": non_existent_email},
     )
@@ -363,7 +370,8 @@ def test_resend_verification_no_email_enumeration() -> None:
     assert "verification link" in resend_response.json()["message"].lower()
 
 
-def test_resend_verification_already_verified() -> None:
+@pytest.mark.asyncio
+async def test_resend_verification_already_verified(async_client: AsyncClient) -> None:
     """
     Test resend-verification doesn't send email if user already verified.
 
@@ -373,7 +381,7 @@ def test_resend_verification_already_verified() -> None:
     email = unique_email("alreadyverified")
     password = "testpassword123"
 
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password},
     )
@@ -382,14 +390,14 @@ def test_resend_verification_already_verified() -> None:
 
     # Verify email
     token = create_verification_token(user_id)
-    verify_response = client.post(
+    verify_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": token},
     )
     assert verify_response.status_code == 200
 
     # Try to resend verification (should return success but not send email)
-    resend_response = client.post(
+    resend_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/resend-verification",
         json={"email": email},
     )
@@ -398,7 +406,8 @@ def test_resend_verification_already_verified() -> None:
     assert resend_response.status_code == 200
 
 
-def test_integration_full_flow() -> None:
+@pytest.mark.asyncio
+async def test_integration_full_flow(async_client: AsyncClient) -> None:
     """
     Integration test: register → verify → login success.
 
@@ -408,7 +417,7 @@ def test_integration_full_flow() -> None:
     password = "testpassword123"
 
     # Step 1: Register user
-    register_response = client.post(
+    register_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/register",
         json={"email": email, "password": password, "full_name": "Integration Test"},
     )
@@ -416,7 +425,7 @@ def test_integration_full_flow() -> None:
     user_id = register_response.json()["id"]
 
     # Step 2: Verify user can't login yet
-    login_response1 = client.post(
+    login_response1 = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
@@ -425,14 +434,14 @@ def test_integration_full_flow() -> None:
 
     # Step 3: Verify email
     token = create_verification_token(user_id)
-    verify_response = client.post(
+    verify_response = await async_client.post(
         f"{settings.API_V1_STR}/auth/verify-email",
         params={"token": token},
     )
     assert verify_response.status_code == 200
 
     # Step 4: Now login should succeed
-    login_response2 = client.post(
+    login_response2 = await async_client.post(
         f"{settings.API_V1_STR}/auth/login",
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},

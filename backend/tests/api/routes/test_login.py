@@ -1,78 +1,95 @@
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
-from sqlmodel import Session
+import pytest
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
+from app import crud
 from app.core.config import settings
 from app.core.security import verify_password
-from app.crud import create_user
-from app.models import UserCreate
+from app.models import Tenant, User, UserCreate
 from app.utils import generate_password_reset_token
-from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_email, random_lower_string
 
 
-def test_get_access_token(client: TestClient) -> None:
+@pytest.mark.asyncio
+async def test_get_access_token(async_client: AsyncClient, async_db_session_init) -> None:
     login_data = {
         "username": settings.FIRST_SUPERUSER,
         "password": settings.FIRST_SUPERUSER_PASSWORD,
     }
-    r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    r = await async_client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
     tokens = r.json()
     assert r.status_code == 200
     assert "access_token" in tokens
     assert tokens["access_token"]
 
 
-def test_get_access_token_incorrect_password(client: TestClient) -> None:
+@pytest.mark.asyncio
+async def test_get_access_token_incorrect_password(async_client: AsyncClient, async_db_session_init) -> None:
     login_data = {
         "username": settings.FIRST_SUPERUSER,
         "password": "incorrect",
     }
-    r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    r = await async_client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
     assert r.status_code == 400
 
 
-def test_use_access_token(
-    client: TestClient, superuser_token_headers: dict[str, str]
+@pytest.mark.asyncio
+async def test_use_access_token(
+    async_client: AsyncClient, async_superuser_token_headers: dict[str, str]
 ) -> None:
-    r = client.post(
+    r = await async_client.post(
         f"{settings.API_V1_STR}/login/test-token",
-        headers=superuser_token_headers,
+        headers=async_superuser_token_headers,
     )
     result = r.json()
     assert r.status_code == 200
     assert "email" in result
 
 
-def test_recovery_password(
-    client: TestClient, normal_user_token_headers: dict[str, str]
+@pytest.mark.asyncio
+async def test_recovery_password(
+    async_client: AsyncClient, async_normal_user_token_headers: dict[str, str]
 ) -> None:
     with (
+        patch("app.api.routes.login.send_email", return_value=None),
         patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
         patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
     ):
         email = "test@example.com"
-        r = client.post(
+        r = await async_client.post(
             f"{settings.API_V1_STR}/password-recovery/{email}",
-            headers=normal_user_token_headers,
+            headers=async_normal_user_token_headers,
         )
         assert r.status_code == 200
         assert r.json() == {"message": "Password recovery email sent"}
 
 
-def test_recovery_password_user_not_exits(
-    client: TestClient, normal_user_token_headers: dict[str, str]
+@pytest.mark.asyncio
+async def test_recovery_password_user_not_exits(
+    async_client: AsyncClient, async_normal_user_token_headers: dict[str, str]
 ) -> None:
     email = "jVgQr@example.com"
-    r = client.post(
+    r = await async_client.post(
         f"{settings.API_V1_STR}/password-recovery/{email}",
-        headers=normal_user_token_headers,
+        headers=async_normal_user_token_headers,
     )
     assert r.status_code == 404
 
 
-def test_reset_password(client: TestClient, db: Session) -> None:
+@pytest.mark.asyncio
+async def test_reset_password(async_client: AsyncClient, async_db: AsyncSession) -> None:
+    # Ensure tenant exists for the user
+    result = await async_db.execute(select(Tenant).limit(1))
+    tenant = result.scalar_one_or_none()
+    if not tenant:
+        tenant = Tenant()
+        async_db.add(tenant)
+        await async_db.commit()
+        await async_db.refresh(tenant)
+
     email = random_email()
     password = random_lower_string()
     new_password = random_lower_string()
@@ -84,12 +101,26 @@ def test_reset_password(client: TestClient, db: Session) -> None:
         is_active=True,
         is_superuser=False,
     )
-    user = create_user(session=db, user_create=user_create)
+    user = await crud.create_user(session=async_db, user_create=user_create)
+
+    # Assign tenant to user
+    user.tenant_id = tenant.id
+    async_db.add(user)
+    await async_db.commit()
+    await async_db.refresh(user)
+
     token = generate_password_reset_token(email=email)
-    headers = user_authentication_headers(client=client, email=email, password=password)
+
+    # Get authentication headers by logging in
+    login_data = {"username": email, "password": password}
+    r = await async_client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    response = r.json()
+    auth_token = response["access_token"]
+    headers = {"Authorization": f"Bearer {auth_token}"}
+
     data = {"new_password": new_password, "token": token}
 
-    r = client.post(
+    r = await async_client.post(
         f"{settings.API_V1_STR}/reset-password/",
         headers=headers,
         json=data,
@@ -98,17 +129,18 @@ def test_reset_password(client: TestClient, db: Session) -> None:
     assert r.status_code == 200
     assert r.json() == {"message": "Password updated successfully"}
 
-    db.refresh(user)
+    await async_db.refresh(user)
     assert verify_password(new_password, user.hashed_password)
 
 
-def test_reset_password_invalid_token(
-    client: TestClient, superuser_token_headers: dict[str, str]
+@pytest.mark.asyncio
+async def test_reset_password_invalid_token(
+    async_client: AsyncClient, async_superuser_token_headers: dict[str, str]
 ) -> None:
     data = {"new_password": "changethis", "token": "invalid"}
-    r = client.post(
+    r = await async_client.post(
         f"{settings.API_V1_STR}/reset-password/",
-        headers=superuser_token_headers,
+        headers=async_superuser_token_headers,
         json=data,
     )
     response = r.json()

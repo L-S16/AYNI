@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 from pydantic.networks import EmailStr
 
 from app.api.deps import require_role
@@ -13,7 +13,8 @@ router = APIRouter(prefix="/utils", tags=["utils"])
     status_code=201,
 )
 def test_email(
-    email_to: EmailStr, current_user: User = Depends(require_role(UserRole.OWNER))
+    email_to: EmailStr = Body(..., embed=True),
+    current_user: User = Depends(require_role(UserRole.OWNER)),  # noqa: ARG001
 ) -> Message:
     """
     Test emails.

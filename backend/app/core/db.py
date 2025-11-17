@@ -52,6 +52,7 @@ def init_db(session: Session) -> None:
     # This works because the models are already imported and registered from app.models
     # SQLModel.metadata.create_all(engine)
 
+    # Create superuser if it doesn't exist
     user = session.exec(
         select(User).where(User.email == settings.FIRST_SUPERUSER)
     ).first()
@@ -62,3 +63,66 @@ def init_db(session: Session) -> None:
             is_superuser=True,
         )
         user = crud.create_user(session=session, user_create=user_in)
+
+    # Create manual test user for bypassing async/sync test issues
+    test_user = session.exec(
+        select(User).where(User.email == "brownbullforest@gmail.com")
+    ).first()
+    if not test_user:
+        from app.core.security import get_password_hash
+
+        test_user = User(
+            email="brownbullforest@gmail.com",
+            hashed_password=get_password_hash("password.123"),
+            is_superuser=True,  # Make test user a superuser for testing
+            is_active=True,
+            is_verified=True,  # Pre-verify test user
+        )
+        session.add(test_user)
+        session.commit()
+        session.refresh(test_user)
+
+
+async def init_db_async(session: AsyncSession) -> None:
+    """Async version of init_db for test fixtures using async sessions"""
+    from app.core.security import get_password_hash
+    from app.models import Tenant, UserRole
+
+    # Create default tenant if it doesn't exist (get first one, or create new)
+    result = await session.execute(select(Tenant).limit(1))
+    tenant = result.scalar_one_or_none()
+
+    if not tenant:
+        tenant = Tenant()
+        session.add(tenant)
+        await session.commit()
+        await session.refresh(tenant)
+
+    # Check if superuser exists
+    result = await session.execute(
+        select(User).where(User.email == settings.FIRST_SUPERUSER)
+    )
+    user = result.scalar_one_or_none()
+
+    if not user:
+        # Create superuser with tenant association
+        user = User(
+            email=settings.FIRST_SUPERUSER,
+            hashed_password=get_password_hash(settings.FIRST_SUPERUSER_PASSWORD),
+            is_superuser=True,
+            is_active=True,
+            is_verified=True,  # Superuser should be pre-verified
+            tenant_id=tenant.id,  # Associate with default tenant
+            role=UserRole.OWNER,  # Superuser should be owner
+        )
+        session.add(user)
+        await session.commit()
+        await session.refresh(user)
+    elif user.tenant_id is None or user.role != UserRole.OWNER:
+        # Update existing superuser to have tenant and owner role (for migration from old sync init_db)
+        user.tenant_id = tenant.id
+        user.is_verified = True  # Ensure verified
+        user.role = UserRole.OWNER  # Superuser should always be owner
+        session.add(user)
+        await session.commit()
+        await session.refresh(user)

@@ -1,19 +1,22 @@
 import uuid
 
-from fastapi.testclient import TestClient
+import pytest
+from httpx import AsyncClient
 from sqlmodel import Session
 
 from app.core.config import settings
 from tests.utils.item import create_random_item
 
 
-def test_create_item(
-    client: TestClient, superuser_token_headers: dict[str, str]
+@pytest.mark.asyncio
+async def test_create_item(
+    async_client: AsyncClient, owner_user_token_headers: dict[str, str]
 ) -> None:
+    """Test that OWNER can create items."""
     data = {"title": "Foo", "description": "Fighters"}
-    response = client.post(
+    response = await async_client.post(
         f"{settings.API_V1_STR}/items/",
-        headers=superuser_token_headers,
+        headers=owner_user_token_headers,
         json=data,
     )
     assert response.status_code == 200
@@ -24,13 +27,69 @@ def test_create_item(
     assert "owner_id" in content
 
 
-def test_read_item(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+@pytest.mark.asyncio
+async def test_create_item_as_manager(
+    async_client: AsyncClient, manager_user_token_headers: dict[str, str]
 ) -> None:
-    item = create_random_item(db)
-    response = client.get(
+    """Test that MANAGER can create items."""
+    data = {"title": "Manager Item", "description": "Created by manager"}
+    response = await async_client.post(
+        f"{settings.API_V1_STR}/items/",
+        headers=manager_user_token_headers,
+        json=data,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["title"] == data["title"]
+    assert content["description"] == data["description"]
+    assert "id" in content
+    assert "owner_id" in content
+
+
+@pytest.mark.asyncio
+async def test_create_item_viewer_forbidden(
+    async_client: AsyncClient, viewer_user_token_headers: dict[str, str]
+) -> None:
+    """Test that VIEWER gets 403 when trying to create items."""
+    data = {"title": "Foo", "description": "Fighters"}
+    response = await async_client.post(
+        f"{settings.API_V1_STR}/items/",
+        headers=viewer_user_token_headers,
+        json=data,
+    )
+    assert response.status_code == 403
+    content = response.json()
+    assert "Insufficient permissions" in content["detail"]
+
+
+@pytest.mark.asyncio
+async def test_create_item_analyst_forbidden(
+    async_client: AsyncClient, analyst_user_token_headers: dict[str, str]
+) -> None:
+    """Test that ANALYST gets 403 when trying to create items."""
+    data = {"title": "Foo", "description": "Fighters"}
+    response = await async_client.post(
+        f"{settings.API_V1_STR}/items/",
+        headers=analyst_user_token_headers,
+        json=data,
+    )
+    assert response.status_code == 403
+    content = response.json()
+    assert "Insufficient permissions" in content["detail"]
+
+
+@pytest.mark.asyncio
+async def test_read_item(
+    async_client: AsyncClient,
+    viewer_user_token_headers: dict[str, str],
+    viewer_user,
+    db: Session,
+) -> None:
+    """Test that VIEWER can read items (minimum role for read)."""
+    item = create_random_item(db, owner_id=viewer_user.id)
+    response = await async_client.get(
         f"{settings.API_V1_STR}/items/{item.id}",
-        headers=superuser_token_headers,
+        headers=viewer_user_token_headers,
     )
     assert response.status_code == 200
     content = response.json()
@@ -40,53 +99,52 @@ def test_read_item(
     assert content["owner_id"] == str(item.owner_id)
 
 
-def test_read_item_not_found(
-    client: TestClient, superuser_token_headers: dict[str, str]
+@pytest.mark.asyncio
+async def test_read_item_not_found(
+    async_client: AsyncClient, owner_user_token_headers: dict[str, str]
 ) -> None:
-    response = client.get(
+    """Test 404 for non-existent item."""
+    response = await async_client.get(
         f"{settings.API_V1_STR}/items/{uuid.uuid4()}",
-        headers=superuser_token_headers,
+        headers=owner_user_token_headers,
     )
     assert response.status_code == 404
     content = response.json()
     assert content["detail"] == "Item not found"
 
 
-def test_read_item_not_enough_permissions(
-    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
+@pytest.mark.asyncio
+async def test_read_items(
+    async_client: AsyncClient,
+    viewer_user_token_headers: dict[str, str],
+    viewer_user,
+    db: Session,
 ) -> None:
-    item = create_random_item(db)
-    response = client.get(
-        f"{settings.API_V1_STR}/items/{item.id}",
-        headers=normal_user_token_headers,
-    )
-    assert response.status_code == 400
-    content = response.json()
-    assert content["detail"] == "Not enough permissions"
-
-
-def test_read_items(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
-    create_random_item(db)
-    create_random_item(db)
-    response = client.get(
+    """Test that VIEWER can read items list (minimum role)."""
+    create_random_item(db, owner_id=viewer_user.id)
+    create_random_item(db, owner_id=viewer_user.id)
+    response = await async_client.get(
         f"{settings.API_V1_STR}/items/",
-        headers=superuser_token_headers,
+        headers=viewer_user_token_headers,
     )
     assert response.status_code == 200
     content = response.json()
     assert len(content["data"]) >= 2
 
 
-def test_update_item(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+@pytest.mark.asyncio
+async def test_update_item(
+    async_client: AsyncClient,
+    owner_user_token_headers: dict[str, str],
+    owner_user,
+    db: Session,
 ) -> None:
-    item = create_random_item(db)
+    """Test that OWNER can update items."""
+    item = create_random_item(db, owner_id=owner_user.id)
     data = {"title": "Updated title", "description": "Updated description"}
-    response = client.put(
+    response = await async_client.put(
         f"{settings.API_V1_STR}/items/{item.id}",
-        headers=superuser_token_headers,
+        headers=owner_user_token_headers,
         json=data,
     )
     assert response.status_code == 200
@@ -97,13 +155,36 @@ def test_update_item(
     assert content["owner_id"] == str(item.owner_id)
 
 
-def test_update_item_not_found(
-    client: TestClient, superuser_token_headers: dict[str, str]
+@pytest.mark.asyncio
+async def test_update_item_as_manager(
+    async_client: AsyncClient,
+    manager_user_token_headers: dict[str, str],
+    manager_user,
+    db: Session,
 ) -> None:
+    """Test that MANAGER can update items."""
+    item = create_random_item(db, owner_id=manager_user.id)
+    data = {"title": "Updated by manager", "description": "Manager updated"}
+    response = await async_client.put(
+        f"{settings.API_V1_STR}/items/{item.id}",
+        headers=manager_user_token_headers,
+        json=data,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["title"] == data["title"]
+    assert content["description"] == data["description"]
+
+
+@pytest.mark.asyncio
+async def test_update_item_not_found(
+    async_client: AsyncClient, owner_user_token_headers: dict[str, str]
+) -> None:
+    """Test 404 when updating non-existent item."""
     data = {"title": "Updated title", "description": "Updated description"}
-    response = client.put(
+    response = await async_client.put(
         f"{settings.API_V1_STR}/items/{uuid.uuid4()}",
-        headers=superuser_token_headers,
+        headers=owner_user_token_headers,
         json=data,
     )
     assert response.status_code == 404
@@ -111,54 +192,127 @@ def test_update_item_not_found(
     assert content["detail"] == "Item not found"
 
 
-def test_update_item_not_enough_permissions(
-    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
+@pytest.mark.asyncio
+async def test_update_item_analyst_forbidden(
+    async_client: AsyncClient,
+    analyst_user_token_headers: dict[str, str],
+    analyst_user,
+    db: Session,
 ) -> None:
-    item = create_random_item(db)
+    """Test that ANALYST gets 403 when trying to update items."""
+    item = create_random_item(db, owner_id=analyst_user.id)
     data = {"title": "Updated title", "description": "Updated description"}
-    response = client.put(
+    response = await async_client.put(
         f"{settings.API_V1_STR}/items/{item.id}",
-        headers=normal_user_token_headers,
+        headers=analyst_user_token_headers,
         json=data,
     )
-    assert response.status_code == 400
+    assert response.status_code == 403
     content = response.json()
-    assert content["detail"] == "Not enough permissions"
+    assert "Insufficient permissions" in content["detail"]
 
 
-def test_delete_item(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+@pytest.mark.asyncio
+async def test_update_item_viewer_forbidden(
+    async_client: AsyncClient,
+    viewer_user_token_headers: dict[str, str],
+    viewer_user,
+    db: Session,
 ) -> None:
-    item = create_random_item(db)
-    response = client.delete(
+    """Test that VIEWER gets 403 when trying to update items."""
+    item = create_random_item(db, owner_id=viewer_user.id)
+    data = {"title": "Updated title", "description": "Updated description"}
+    response = await async_client.put(
         f"{settings.API_V1_STR}/items/{item.id}",
-        headers=superuser_token_headers,
+        headers=viewer_user_token_headers,
+        json=data,
+    )
+    assert response.status_code == 403
+    content = response.json()
+    assert "Insufficient permissions" in content["detail"]
+
+
+@pytest.mark.asyncio
+async def test_delete_item(
+    async_client: AsyncClient,
+    owner_user_token_headers: dict[str, str],
+    owner_user,
+    db: Session,
+) -> None:
+    """Test that OWNER can delete items."""
+    item = create_random_item(db, owner_id=owner_user.id)
+    response = await async_client.delete(
+        f"{settings.API_V1_STR}/items/{item.id}",
+        headers=owner_user_token_headers,
     )
     assert response.status_code == 200
     content = response.json()
     assert content["message"] == "Item deleted successfully"
 
 
-def test_delete_item_not_found(
-    client: TestClient, superuser_token_headers: dict[str, str]
+@pytest.mark.asyncio
+async def test_delete_item_as_manager(
+    async_client: AsyncClient,
+    manager_user_token_headers: dict[str, str],
+    manager_user,
+    db: Session,
 ) -> None:
-    response = client.delete(
+    """Test that MANAGER can delete items."""
+    item = create_random_item(db, owner_id=manager_user.id)
+    response = await async_client.delete(
+        f"{settings.API_V1_STR}/items/{item.id}",
+        headers=manager_user_token_headers,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["message"] == "Item deleted successfully"
+
+
+@pytest.mark.asyncio
+async def test_delete_item_not_found(
+    async_client: AsyncClient, owner_user_token_headers: dict[str, str]
+) -> None:
+    """Test 404 when deleting non-existent item."""
+    response = await async_client.delete(
         f"{settings.API_V1_STR}/items/{uuid.uuid4()}",
-        headers=superuser_token_headers,
+        headers=owner_user_token_headers,
     )
     assert response.status_code == 404
     content = response.json()
     assert content["detail"] == "Item not found"
 
 
-def test_delete_item_not_enough_permissions(
-    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
+@pytest.mark.asyncio
+async def test_delete_item_viewer_forbidden(
+    async_client: AsyncClient,
+    viewer_user_token_headers: dict[str, str],
+    viewer_user,
+    db: Session,
 ) -> None:
-    item = create_random_item(db)
-    response = client.delete(
+    """Test that VIEWER gets 403 when trying to delete items."""
+    item = create_random_item(db, owner_id=viewer_user.id)
+    response = await async_client.delete(
         f"{settings.API_V1_STR}/items/{item.id}",
-        headers=normal_user_token_headers,
+        headers=viewer_user_token_headers,
     )
-    assert response.status_code == 400
+    assert response.status_code == 403
     content = response.json()
-    assert content["detail"] == "Not enough permissions"
+    assert "Insufficient permissions" in content["detail"]
+
+
+@pytest.mark.asyncio
+async def test_delete_item_analyst_forbidden(
+    async_client: AsyncClient,
+    analyst_user_token_headers: dict[str, str],
+    analyst_user,
+    db: Session,
+) -> None:
+    """Test that ANALYST gets 403 when trying to delete items."""
+    item = create_random_item(db, owner_id=analyst_user.id)
+    response = await async_client.delete(
+        f"{settings.API_V1_STR}/items/{item.id}",
+        headers=analyst_user_token_headers,
+    )
+    assert response.status_code == 403
+    content = response.json()
+    assert "Insufficient permissions" in content["detail"]

@@ -1,13 +1,15 @@
+import asyncio
 from collections.abc import AsyncGenerator, Generator
 
 import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import Session, delete
 
 from app.core.config import settings
-from app.core.db import async_session_maker, engine, init_db
+from app.core.db import async_session_maker, engine, init_db, init_db_async
 from app.main import app
 from app.models import Item, Tenant, User, UserRole
 from tests.utils.user import authentication_token_from_email
@@ -16,7 +18,9 @@ from tests.utils.utils import get_superuser_token_headers, random_email
 
 @pytest.fixture(scope="session")
 def db() -> Generator[Session, None, None]:
+    """Sync database session for test setup and teardown."""
     with Session(engine) as session:
+        # Use sync init_db which works with sync engine
         init_db(session)
         yield session
         statement = delete(Item)
@@ -26,18 +30,58 @@ def db() -> Generator[Session, None, None]:
         session.commit()
 
 
+@pytest_asyncio.fixture(scope="session")
+async def async_db_session_init() -> AsyncGenerator[None, None]:
+    """Session-scoped fixture to initialize database for async tests."""
+    async with async_session_maker() as session:
+        await init_db_async(session)
+    yield None
+
+
 @pytest_asyncio.fixture(scope="function")
-async def async_db() -> AsyncGenerator[AsyncSession, None]:
-    """Async database session for testing seed scripts and async operations."""
+async def async_db(async_db_session_init) -> AsyncGenerator[AsyncSession, None]:
+    """Function-scoped async database session for individual tests."""
     async with async_session_maker() as session:
         yield session
         await session.rollback()  # Rollback any uncommitted changes after test
+
+
+@pytest.fixture(scope="session")
+def event_loop():
+    """Create session-scoped event loop for async tests.
+
+    This prevents "Task got Future attached to a different loop" errors
+    by ensuring all async fixtures share the same event loop.
+    """
+    policy = asyncio.get_event_loop_policy()
+    loop = policy.new_event_loop()
+    yield loop
+    loop.close()
 
 
 @pytest.fixture(scope="module")
 def client() -> Generator[TestClient, None, None]:
     with TestClient(app) as c:
         yield c
+
+
+@pytest_asyncio.fixture(scope="function")
+async def async_client() -> AsyncGenerator[AsyncClient, None]:
+    """Async HTTP client for testing FastAPI app.
+
+    Use this instead of TestClient to support async database sessions.
+    All test functions using this fixture must be async.
+
+    Example:
+        @pytest.mark.asyncio
+        async def test_something(async_client: AsyncClient):
+            response = await async_client.get("/api/v1/items/")
+            assert response.status_code == 200
+    """
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        yield client
 
 
 @pytest.fixture(scope="module")
@@ -50,6 +94,86 @@ def normal_user_token_headers(client: TestClient, db: Session) -> dict[str, str]
     return authentication_token_from_email(
         client=client, email=settings.EMAIL_TEST_USER, db=db
     )
+
+
+@pytest_asyncio.fixture(scope="function")
+async def async_superuser_token_headers(
+    async_client: AsyncClient, async_db_session_init
+) -> dict[str, str]:
+    """Async version of superuser token headers for async tests."""
+    login_data = {
+        "username": settings.FIRST_SUPERUSER,
+        "password": settings.FIRST_SUPERUSER_PASSWORD,
+    }
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/login/access-token",
+        data=login_data,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    tokens = r.json()
+    a_token = tokens["access_token"]
+    headers = {"Authorization": f"Bearer {a_token}"}
+    return headers
+
+
+@pytest_asyncio.fixture(scope="function")
+async def async_normal_user_token_headers(
+    async_client: AsyncClient, async_db: AsyncSession
+) -> dict[str, str]:
+    """Async version of normal user token headers for async tests."""
+    from sqlmodel import select
+
+    from app import crud
+    from app.models import UserCreate, UserUpdate
+    from tests.utils.utils import random_lower_string
+
+    # Ensure tenant exists
+    result = await async_db.execute(select(Tenant).limit(1))
+    tenant = result.scalar_one_or_none()
+    if not tenant:
+        tenant = Tenant()
+        async_db.add(tenant)
+        await async_db.commit()
+        await async_db.refresh(tenant)
+
+    password = random_lower_string()
+    user = await crud.get_user_by_email(
+        session=async_db, email=settings.EMAIL_TEST_USER
+    )
+    if not user:
+        user_in_create = UserCreate(email=settings.EMAIL_TEST_USER, password=password)
+        user = await crud.create_user(session=async_db, user_create=user_in_create)
+        # Assign tenant if not set
+        if not user.tenant_id:
+            user.tenant_id = tenant.id
+            async_db.add(user)
+            await async_db.commit()
+            await async_db.refresh(user)
+    else:
+        user_in_update = UserUpdate(password=password)
+        if not user.id:
+            raise Exception("User id not set")
+        user = await crud.update_user(
+            session=async_db, db_user=user, user_in=user_in_update
+        )
+        # Ensure tenant is set
+        if not user.tenant_id:
+            user.tenant_id = tenant.id
+            async_db.add(user)
+            await async_db.commit()
+            await async_db.refresh(user)
+
+    # Login with the user to get token
+    login_data = {"username": settings.EMAIL_TEST_USER, "password": password}
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/login/access-token",
+        data=login_data,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    response = r.json()
+    auth_token = response["access_token"]
+    headers = {"Authorization": f"Bearer {auth_token}"}
+    return headers
 
 
 # ============================================================================
@@ -107,36 +231,104 @@ def tenant(db: Session) -> Tenant:
 
 
 @pytest.fixture(scope="module")
-def owner_user_token_headers(
-    client: TestClient, db: Session, tenant: Tenant
-) -> dict[str, str]:
+def owner_user(client: TestClient, db: Session, tenant: Tenant) -> User:
+    """OWNER role user for testing."""
+    user, _ = _create_user_with_role(db, client, UserRole.OWNER, tenant.id)
+    return user
+
+
+@pytest.fixture(scope="module")
+def owner_user_token_headers(owner_user: User) -> dict[str, str]:
     """Authentication headers for OWNER role user."""
-    _, headers = _create_user_with_role(db, client, UserRole.OWNER, tenant.id)
-    return headers
+    from datetime import timedelta
+
+    from app.core.config import settings
+    from app.core.security import create_access_token
+
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        subject=str(owner_user.id),
+        expires_delta=access_token_expires,
+        tenant_id=owner_user.tenant_id,
+        role=owner_user.role.value,
+        email=owner_user.email,
+    )
+    return {"Authorization": f"Bearer {access_token}"}
 
 
 @pytest.fixture(scope="module")
-def manager_user_token_headers(
-    client: TestClient, db: Session, tenant: Tenant
-) -> dict[str, str]:
+def manager_user(client: TestClient, db: Session, tenant: Tenant) -> User:
+    """MANAGER role user for testing."""
+    user, _ = _create_user_with_role(db, client, UserRole.MANAGER, tenant.id)
+    return user
+
+
+@pytest.fixture(scope="module")
+def manager_user_token_headers(manager_user: User) -> dict[str, str]:
     """Authentication headers for MANAGER role user."""
-    _, headers = _create_user_with_role(db, client, UserRole.MANAGER, tenant.id)
-    return headers
+    from datetime import timedelta
+
+    from app.core.config import settings
+    from app.core.security import create_access_token
+
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        subject=str(manager_user.id),
+        expires_delta=access_token_expires,
+        tenant_id=manager_user.tenant_id,
+        role=manager_user.role.value,
+        email=manager_user.email,
+    )
+    return {"Authorization": f"Bearer {access_token}"}
 
 
 @pytest.fixture(scope="module")
-def analyst_user_token_headers(
-    client: TestClient, db: Session, tenant: Tenant
-) -> dict[str, str]:
+def analyst_user(client: TestClient, db: Session, tenant: Tenant) -> User:
+    """ANALYST role user for testing."""
+    user, _ = _create_user_with_role(db, client, UserRole.ANALYST, tenant.id)
+    return user
+
+
+@pytest.fixture(scope="module")
+def analyst_user_token_headers(analyst_user: User) -> dict[str, str]:
     """Authentication headers for ANALYST role user."""
-    _, headers = _create_user_with_role(db, client, UserRole.ANALYST, tenant.id)
-    return headers
+    from datetime import timedelta
+
+    from app.core.config import settings
+    from app.core.security import create_access_token
+
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        subject=str(analyst_user.id),
+        expires_delta=access_token_expires,
+        tenant_id=analyst_user.tenant_id,
+        role=analyst_user.role.value,
+        email=analyst_user.email,
+    )
+    return {"Authorization": f"Bearer {access_token}"}
 
 
 @pytest.fixture(scope="module")
-def viewer_user_token_headers(
-    client: TestClient, db: Session, tenant: Tenant
-) -> dict[str, str]:
+def viewer_user(client: TestClient, db: Session, tenant: Tenant) -> User:
+    """VIEWER role user for testing."""
+    user, _ = _create_user_with_role(db, client, UserRole.VIEWER, tenant.id)
+    return user
+
+
+@pytest.fixture(scope="module")
+def viewer_user_token_headers(viewer_user: User) -> dict[str, str]:
     """Authentication headers for VIEWER role user."""
-    _, headers = _create_user_with_role(db, client, UserRole.VIEWER, tenant.id)
-    return headers
+    from datetime import timedelta
+
+    from app.core.config import settings
+    from app.core.security import create_access_token
+
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        subject=str(viewer_user.id),
+        expires_delta=access_token_expires,
+        tenant_id=viewer_user.tenant_id,
+        role=viewer_user.role.value,
+        email=viewer_user.email,
+    )
+    return {"Authorization": f"Bearer {access_token}"}

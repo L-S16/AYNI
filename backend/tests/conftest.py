@@ -78,6 +78,90 @@ async def clear_redis():
     # Optional: Cleanup after test too (currently not needed)
 
 
+@pytest_asyncio.fixture(autouse=False, scope="function")
+async def cleanup_test_data_after_test(async_db_session_init):
+    """
+    Clean up test data after a test to prevent accumulation.
+
+    **IMPORTANT**: This fixture is NOT auto-enabled (autouse=False) because it's
+    incompatible with module-scoped fixtures (owner_user, manager_user, etc.).
+
+    To use this cleanup in specific tests, explicitly request it:
+    ```python
+    async def test_something(async_client, cleanup_test_data_after_test):
+        # Test code here
+        pass
+    ```
+
+    This fixture cleans:
+    - Test users (*@example.com, except superuser) and their data
+    - Orphaned tenants
+    - Prevents database accumulation over time
+
+    Note: This runs AFTER the test completes, so test data is available
+    during the test but removed afterward.
+
+    WARNING: Do NOT use with module-scoped fixtures as it will delete their data!
+    """
+    yield  # Run test first
+
+    # Cleanup after test completes
+    async with async_session_maker() as session:
+        try:
+            from sqlalchemy import and_, select
+
+            from app.models import RefreshToken
+
+            # Define test user pattern: any @example.com email EXCEPT superuser
+            # This matches: newuser@example.com, loginuser@example.com, test-xyz@example.com, etc.
+            # But excludes: brownbullforest@gmail.com (superuser)
+            test_user_condition = and_(
+                User.email.like("%@example.com"),
+                User.email != "brownbullforest@gmail.com",  # Preserve superuser
+            )
+
+            # Delete refresh tokens for test users
+            await session.execute(
+                delete(RefreshToken).where(
+                    RefreshToken.user_id.in_(select(User.id).where(test_user_condition))
+                )
+            )
+
+            # Delete items belonging to test users
+            await session.execute(
+                delete(Item).where(
+                    Item.owner_id.in_(select(User.id).where(test_user_condition))
+                )
+            )
+
+            # Get tenant IDs of test users before deleting them
+            result = await session.execute(
+                select(User.tenant_id).where(test_user_condition).distinct()
+            )
+            test_tenant_ids = [row[0] for row in result.all() if row[0] is not None]
+
+            # Delete test users
+            await session.execute(delete(User).where(test_user_condition))
+
+            # Delete orphaned tenants (tenants with no users)
+            from sqlalchemy import func
+
+            for tenant_id in test_tenant_ids:
+                result = await session.execute(
+                    select(func.count(User.id)).where(User.tenant_id == tenant_id)
+                )
+                user_count = result.scalar()
+
+                if user_count == 0:
+                    await session.execute(delete(Tenant).where(Tenant.id == tenant_id))
+
+            await session.commit()
+        except Exception:
+            # If cleanup fails, roll back and continue
+            # This prevents test failures from affecting the test suite
+            await session.rollback()
+
+
 @pytest.fixture(scope="session")
 def event_loop():
     """Create session-scoped event loop for async tests.

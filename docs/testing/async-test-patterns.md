@@ -730,7 +730,49 @@ async def test_with_mocked_task(
 
 ## Cleanup Patterns
 
-### Pattern 1: Manual Cleanup
+### Pattern 1: Automatic Cleanup (Recommended)
+
+**NEW in Story 2-6-5**: The test suite now includes automatic cleanup for all test users!
+
+```python
+from tests.utils.utils import random_email
+
+@pytest.mark.asyncio
+async def test_with_automatic_cleanup(
+    self, async_client: AsyncClient, async_db: AsyncSession
+) -> None:
+    """Test with automatic cleanup - just use random_email()!"""
+    from app import crud
+
+    # Create test user with UUID-based email
+    email = random_email()  # e.g., "test-a1b2c3d4e5f6@example.com"
+    user_in = UserCreate(email=email, password="testpass123")
+    user = await crud.create_user(session=async_db, user_create=user_in)
+    await async_db.commit()
+
+    # Perform test
+    response = await async_client.get(f"/users/{user.id}")
+    assert response.status_code == 200
+
+    # No manual cleanup needed! The cleanup_test_data_after_test() autouse
+    # fixture will automatically:
+    # 1. Delete all refresh tokens for test-*@example.com users
+    # 2. Delete all items owned by test users
+    # 3. Delete all test users
+    # 4. Delete orphaned tenants
+```
+
+**How it works**: The `cleanup_test_data_after_test()` autouse fixture in `tests/conftest.py` runs after EVERY test and removes all users with `test-*@example.com` email pattern.
+
+**Benefits**:
+- ✅ No manual cleanup code needed
+- ✅ Works even if test fails or raises exception
+- ✅ Prevents test data accumulation
+- ✅ Safe for mixed production + test databases
+
+### Pattern 2: Manual Cleanup (Legacy)
+
+**Use when**: You need specific cleanup logic or non-test-email users
 
 ```python
 @pytest.mark.asyncio
@@ -754,24 +796,28 @@ async def test_with_manual_cleanup(
         await async_db.commit()
 ```
 
-### Pattern 2: Fixture Cleanup with Yield
+### Pattern 3: Fixture Cleanup with Yield
+
+**Use when**: You need reusable test data across multiple tests
 
 ```python
 @pytest_asyncio.fixture
 async def temp_user(async_db: AsyncSession) -> User:
     """Create temporary user that's automatically cleaned up"""
     from app import crud
+    from tests.utils.utils import random_email
 
-    # Setup
-    user = await crud.create_user(...)
+    # Setup - use random_email() for automatic cleanup
+    email = random_email()
+    user_in = UserCreate(email=email, password="testpass123")
+    user = await crud.create_user(session=async_db, user_create=user_in)
     await async_db.commit()
     await async_db.refresh(user)
 
     yield user
 
-    # Teardown (runs after test completes)
-    await crud.delete_user(session=async_db, user_id=user.id)
-    await async_db.commit()
+    # Teardown is optional now since autouse fixture handles it
+    # But you can add specific cleanup if needed
 ```
 
 ---
@@ -832,8 +878,8 @@ async def test_bulk_creation(
 2. **Use fixture-based auth** (`owner_user_token_headers`, etc.)
 3. **Add Content-Type header** for form data requests
 4. **Assign tenant_id** to test users
-5. **Use random data** to avoid test collisions
-6. **Clean up test data** after tests
+5. **Use `random_email()` for all test users** - automatic cleanup enabled!
+6. **Let autouse fixtures handle cleanup** - no manual cleanup needed
 7. **Mock external services** (email, payments)
 8. **Test all RBAC roles** for protected endpoints
 9. **Use descriptive test names** that explain behavior

@@ -36,6 +36,12 @@ cd backend && uv run celery -A app.workers.celery_app flower --port=5555 --basic
 
 ---
 
+### Clean-up Data
+```
+cd backend
+uv run python scripts/cleanup_test_data.py
+uv run python scripts/cleanup_orphaned_tenants.py
+```
 ## Individual Service Setup
 
 ### 1. PostgreSQL Database

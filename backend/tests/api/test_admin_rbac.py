@@ -69,7 +69,9 @@ class TestUtilsTestEmailEndpoint:
         assert response.status_code == 403
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_send_test_email(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_send_test_email(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
         email_data = {"email_to": "test@example.com"}
         response = await async_client.post(
@@ -124,7 +126,9 @@ class TestTasksSampleEndpoint:
         assert response.status_code == 403
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_queue_task(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_queue_task(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
         response = await async_client.post(f"{settings.API_V1_STR}/tasks/sample")
         assert response.status_code == 401
@@ -215,5 +219,7 @@ class TestPrivateUserCreateEndpoint:
             "password": "securepass123",
             "full_name": "Hacker",
         }
-        response = await async_client.post(f"{settings.API_V1_STR}/private/users/", json=user_data)
+        response = await async_client.post(
+            f"{settings.API_V1_STR}/private/users/", json=user_data
+        )
         assert response.status_code == 401

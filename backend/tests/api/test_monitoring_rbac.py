@@ -62,7 +62,9 @@ class TestMonitoringMetricsEndpoint:
         assert response.status_code == 403
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_access_metrics(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_access_metrics(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
         response = await async_client.get(f"{settings.API_V1_STR}/monitoring/metrics")
         assert response.status_code == 401
@@ -116,9 +118,13 @@ class TestCeleryTasksEndpoint:
         assert response.status_code == 403
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_list_celery_tasks(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_list_celery_tasks(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
-        response = await async_client.get(f"{settings.API_V1_STR}/monitoring/celery/tasks")
+        response = await async_client.get(
+            f"{settings.API_V1_STR}/monitoring/celery/tasks"
+        )
         assert response.status_code == 401
 
 
@@ -163,7 +169,9 @@ class TestCeleryTaskByIdEndpoint:
         assert response.status_code == 403
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_get_celery_task(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_get_celery_task(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
         fake_task_id = "12345678-1234-1234-1234-123456789abc"
         response = await async_client.get(
@@ -225,5 +233,7 @@ class TestMonitoringTestErrorEndpoint:
         self, async_client: AsyncClient
     ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
-        response = await async_client.get(f"{settings.API_V1_STR}/monitoring/test-error")
+        response = await async_client.get(
+            f"{settings.API_V1_STR}/monitoring/test-error"
+        )
         assert response.status_code == 401

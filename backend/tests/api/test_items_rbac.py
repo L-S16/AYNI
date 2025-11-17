@@ -64,7 +64,9 @@ class TestItemListEndpoint:
         assert "data" in response.json()
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_list_items(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_list_items(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
         response = await async_client.get(f"{settings.API_V1_STR}/items/")
         assert response.status_code == 401
@@ -133,10 +135,14 @@ class TestItemCreateEndpoint:
         assert "detail" in response.json()
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_create_item(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_create_item(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
         item_data = {"title": "Hacker Item", "description": "Should fail"}
-        response = await async_client.post(f"{settings.API_V1_STR}/items/", json=item_data)
+        response = await async_client.post(
+            f"{settings.API_V1_STR}/items/", json=item_data
+        )
         assert response.status_code == 401
 
 
@@ -221,7 +227,9 @@ class TestItemGetByIdEndpoint:
         self, async_client: AsyncClient, sample_item_id: str
     ) -> None:
         """Unauthenticated request should get 401"""
-        response = await async_client.get(f"{settings.API_V1_STR}/items/{sample_item_id}")
+        response = await async_client.get(
+            f"{settings.API_V1_STR}/items/{sample_item_id}"
+        )
         assert response.status_code == 401
 
 
@@ -342,7 +350,9 @@ class TestItemDeleteEndpoint:
         self, async_client: AsyncClient, owner_user_token_headers: dict[str, str]
     ) -> None:
         """OWNER can delete item"""
-        item_id = await self._create_deletable_item(async_client, owner_user_token_headers)
+        item_id = await self._create_deletable_item(
+            async_client, owner_user_token_headers
+        )
         response = await async_client.delete(
             f"{settings.API_V1_STR}/items/{item_id}", headers=owner_user_token_headers
         )
@@ -356,7 +366,9 @@ class TestItemDeleteEndpoint:
         owner_user_token_headers: dict[str, str],
     ) -> None:
         """MANAGER can delete item"""
-        item_id = await self._create_deletable_item(async_client, owner_user_token_headers)
+        item_id = await self._create_deletable_item(
+            async_client, owner_user_token_headers
+        )
         response = await async_client.delete(
             f"{settings.API_V1_STR}/items/{item_id}",
             headers=manager_user_token_headers,
@@ -371,7 +383,9 @@ class TestItemDeleteEndpoint:
         owner_user_token_headers: dict[str, str],
     ) -> None:
         """ANALYST should get 403"""
-        item_id = await self._create_deletable_item(async_client, owner_user_token_headers)
+        item_id = await self._create_deletable_item(
+            async_client, owner_user_token_headers
+        )
         response = await async_client.delete(
             f"{settings.API_V1_STR}/items/{item_id}",
             headers=analyst_user_token_headers,
@@ -386,7 +400,9 @@ class TestItemDeleteEndpoint:
         owner_user_token_headers: dict[str, str],
     ) -> None:
         """VIEWER should get 403"""
-        item_id = await self._create_deletable_item(async_client, owner_user_token_headers)
+        item_id = await self._create_deletable_item(
+            async_client, owner_user_token_headers
+        )
         response = await async_client.delete(
             f"{settings.API_V1_STR}/items/{item_id}", headers=viewer_user_token_headers
         )
@@ -397,6 +413,8 @@ class TestItemDeleteEndpoint:
         self, async_client: AsyncClient, owner_user_token_headers: dict[str, str]
     ) -> None:
         """Unauthenticated request should get 401"""
-        item_id = await self._create_deletable_item(async_client, owner_user_token_headers)
+        item_id = await self._create_deletable_item(
+            async_client, owner_user_token_headers
+        )
         response = await async_client.delete(f"{settings.API_V1_STR}/items/{item_id}")
         assert response.status_code == 401

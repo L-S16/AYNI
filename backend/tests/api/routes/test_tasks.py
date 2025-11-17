@@ -67,9 +67,7 @@ def test_queue_sample_task_analyst_forbidden(
     assert "Insufficient permissions" in data["detail"]
 
 
-def test_get_task_status(
-    client: TestClient, owner_user_token_headers: dict[str, str]
-):
+def test_get_task_status(client: TestClient, owner_user_token_headers: dict[str, str]):
     """Test getting task status for queued task (no auth required)."""
     # First queue a task (requires auth)
     queue_response = client.post(

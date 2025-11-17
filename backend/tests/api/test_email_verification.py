@@ -352,7 +352,9 @@ async def test_resend_verification_rate_limit(async_client: AsyncClient) -> None
 
 
 @pytest.mark.asyncio
-async def test_resend_verification_no_email_enumeration(async_client: AsyncClient) -> None:
+async def test_resend_verification_no_email_enumeration(
+    async_client: AsyncClient,
+) -> None:
     """
     Test resend-verification doesn't reveal if email exists (always returns success).
 

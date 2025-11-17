@@ -8,18 +8,23 @@ from sqlmodel import select
 from app import crud
 from app.core.config import settings
 from app.core.security import verify_password
-from app.models import Tenant, User, UserCreate
+from app.models import Tenant, UserCreate
 from app.utils import generate_password_reset_token
 from tests.utils.utils import random_email, random_lower_string
 
 
 @pytest.mark.asyncio
-async def test_get_access_token(async_client: AsyncClient, async_db_session_init) -> None:
+async def test_get_access_token(
+    async_client: AsyncClient,
+    async_db_session_init,  # noqa: ARG001
+) -> None:
     login_data = {
         "username": settings.FIRST_SUPERUSER,
         "password": settings.FIRST_SUPERUSER_PASSWORD,
     }
-    r = await async_client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/login/access-token", data=login_data
+    )
     tokens = r.json()
     assert r.status_code == 200
     assert "access_token" in tokens
@@ -27,12 +32,17 @@ async def test_get_access_token(async_client: AsyncClient, async_db_session_init
 
 
 @pytest.mark.asyncio
-async def test_get_access_token_incorrect_password(async_client: AsyncClient, async_db_session_init) -> None:
+async def test_get_access_token_incorrect_password(
+    async_client: AsyncClient,
+    async_db_session_init,  # noqa: ARG001
+) -> None:
     login_data = {
         "username": settings.FIRST_SUPERUSER,
         "password": "incorrect",
     }
-    r = await async_client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/login/access-token", data=login_data
+    )
     assert r.status_code == 400
 
 
@@ -80,7 +90,9 @@ async def test_recovery_password_user_not_exits(
 
 
 @pytest.mark.asyncio
-async def test_reset_password(async_client: AsyncClient, async_db: AsyncSession) -> None:
+async def test_reset_password(
+    async_client: AsyncClient, async_db: AsyncSession
+) -> None:
     # Ensure tenant exists for the user
     result = await async_db.execute(select(Tenant).limit(1))
     tenant = result.scalar_one_or_none()
@@ -113,7 +125,9 @@ async def test_reset_password(async_client: AsyncClient, async_db: AsyncSession)
 
     # Get authentication headers by logging in
     login_data = {"username": email, "password": password}
-    r = await async_client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/login/access-token", data=login_data
+    )
     response = r.json()
     auth_token = response["access_token"]
     headers = {"Authorization": f"Bearer {auth_token}"}

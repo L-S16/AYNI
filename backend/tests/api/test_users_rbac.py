@@ -63,7 +63,9 @@ class TestUserListEndpoint:
         assert "detail" in response.json()
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_list_users(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_list_users(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
         response = await async_client.get(f"{settings.API_V1_STR}/users/")
         assert response.status_code == 401
@@ -126,10 +128,14 @@ class TestUserCreateEndpoint:
         assert response.status_code == 403
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_create_user(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_create_user(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401 Unauthorized"""
         user_data = {"email": "newuser4@example.com", "password": "securepassword123"}
-        response = await async_client.post(f"{settings.API_V1_STR}/users/", json=user_data)
+        response = await async_client.post(
+            f"{settings.API_V1_STR}/users/", json=user_data
+        )
         assert response.status_code == 401
 
 
@@ -181,7 +187,9 @@ class TestUserMeEndpoints:
         assert "email" in response.json()
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_read_profile(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_read_profile(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401"""
         response = await async_client.get(f"{settings.API_V1_STR}/users/me")
         assert response.status_code == 401
@@ -213,7 +221,9 @@ class TestUserMeEndpoints:
         assert response.json()["full_name"] == "Viewer Updated"
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_update_profile(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_update_profile(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401"""
         response = await async_client.patch(
             f"{settings.API_V1_STR}/users/me", json={"full_name": "Hacker"}
@@ -251,7 +261,9 @@ class TestUserPasswordEndpoint:
         assert response.status_code in [200, 400]
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_change_password(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_change_password(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401"""
         response = await async_client.patch(
             f"{settings.API_V1_STR}/users/me/password",
@@ -264,7 +276,9 @@ class TestUserDeleteMeEndpoint:
     """Test DELETE /api/v1/users/me - requires authenticated user"""
 
     @pytest.mark.asyncio
-    async def test_unauthenticated_cannot_delete_account(self, async_client: AsyncClient) -> None:
+    async def test_unauthenticated_cannot_delete_account(
+        self, async_client: AsyncClient
+    ) -> None:
         """Unauthenticated request should get 401"""
         response = await async_client.delete(f"{settings.API_V1_STR}/users/me")
         assert response.status_code == 401
@@ -397,7 +411,10 @@ class TestUserByIdEndpoints:
 
     @pytest.mark.asyncio
     async def test_owner_can_delete_user_by_id(
-        self, async_client: AsyncClient, owner_user_token_headers: dict[str, str], async_db: AsyncSession
+        self,
+        async_client: AsyncClient,
+        owner_user_token_headers: dict[str, str],
+        async_db: AsyncSession,
     ) -> None:
         """OWNER can delete specific user (DELETE /users/{id})"""
         # Create a temporary user to delete

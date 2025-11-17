@@ -17,7 +17,9 @@ from tests.utils.utils import random_email, random_lower_string
 async def test_get_users_superuser_me(
     async_client: AsyncClient, async_superuser_token_headers: dict[str, str]
 ) -> None:
-    r = await async_client.get(f"{settings.API_V1_STR}/users/me", headers=async_superuser_token_headers)
+    r = await async_client.get(
+        f"{settings.API_V1_STR}/users/me", headers=async_superuser_token_headers
+    )
     current_user = r.json()
     assert current_user
     assert current_user["is_active"] is True
@@ -29,7 +31,9 @@ async def test_get_users_superuser_me(
 async def test_get_users_normal_user_me(
     async_client: AsyncClient, async_normal_user_token_headers: dict[str, str]
 ) -> None:
-    r = await async_client.get(f"{settings.API_V1_STR}/users/me", headers=async_normal_user_token_headers)
+    r = await async_client.get(
+        f"{settings.API_V1_STR}/users/me", headers=async_normal_user_token_headers
+    )
     current_user = r.json()
     assert current_user
     assert current_user["is_active"] is True
@@ -39,7 +43,9 @@ async def test_get_users_normal_user_me(
 
 @pytest.mark.asyncio
 async def test_create_user_new_email(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     with (
         patch("app.api.routes.users.send_email", return_value=None),
@@ -63,7 +69,9 @@ async def test_create_user_new_email(
 
 @pytest.mark.asyncio
 async def test_get_existing_user(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     username = random_email()
     password = random_lower_string()
@@ -82,7 +90,9 @@ async def test_get_existing_user(
 
 
 @pytest.mark.asyncio
-async def test_get_existing_user_current_user(async_client: AsyncClient, async_db: AsyncSession) -> None:
+async def test_get_existing_user_current_user(
+    async_client: AsyncClient, async_db: AsyncSession
+) -> None:
     from app.models import Tenant, UserRole
 
     # Ensure tenant exists for the user
@@ -101,7 +111,9 @@ async def test_get_existing_user_current_user(async_client: AsyncClient, async_d
 
     # Assign tenant and MANAGER role to user (required to access GET /users/{user_id})
     user.tenant_id = tenant.id
-    user.role = UserRole.MANAGER  # User needs at least MANAGER role to access the endpoint
+    user.role = (
+        UserRole.MANAGER
+    )  # User needs at least MANAGER role to access the endpoint
     async_db.add(user)
     await async_db.commit()
     await async_db.refresh(user)
@@ -111,7 +123,9 @@ async def test_get_existing_user_current_user(async_client: AsyncClient, async_d
         "username": username,
         "password": password,
     }
-    r = await async_client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/login/access-token", data=login_data
+    )
     tokens = r.json()
     a_token = tokens["access_token"]
     headers = {"Authorization": f"Bearer {a_token}"}
@@ -137,12 +151,17 @@ async def test_get_existing_user_permissions_error(
     )
     assert r.status_code == 403
     response = r.json()
-    assert response["detail"] == "Insufficient permissions. Required roles: ['owner', 'manager']"
+    assert (
+        response["detail"]
+        == "Insufficient permissions. Required roles: ['owner', 'manager']"
+    )
 
 
 @pytest.mark.asyncio
 async def test_create_user_existing_username(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     username = random_email()
     # username = email
@@ -177,7 +196,9 @@ async def test_create_user_by_normal_user(
 
 @pytest.mark.asyncio
 async def test_retrieve_users(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     username = random_email()
     password = random_lower_string()
@@ -189,7 +210,9 @@ async def test_retrieve_users(
     user_in2 = UserCreate(email=username2, password=password2)
     await crud.create_user(session=async_db, user_create=user_in2)
 
-    r = await async_client.get(f"{settings.API_V1_STR}/users/", headers=async_superuser_token_headers)
+    r = await async_client.get(
+        f"{settings.API_V1_STR}/users/", headers=async_superuser_token_headers
+    )
     all_users = r.json()
 
     assert len(all_users["data"]) > 1
@@ -200,7 +223,9 @@ async def test_retrieve_users(
 
 @pytest.mark.asyncio
 async def test_update_user_me(
-    async_client: AsyncClient, async_normal_user_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_normal_user_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     full_name = "Updated Name"
     email = random_email()
@@ -225,7 +250,9 @@ async def test_update_user_me(
 
 @pytest.mark.asyncio
 async def test_update_password_me(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     new_password = random_lower_string()
     data = {
@@ -282,7 +309,9 @@ async def test_update_password_me_incorrect_password(
 
 @pytest.mark.asyncio
 async def test_update_user_me_email_exists(
-    async_client: AsyncClient, async_normal_user_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_normal_user_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     username = random_email()
     password = random_lower_string()
@@ -362,7 +391,9 @@ async def test_register_user_already_exists_error(async_client: AsyncClient) -> 
 
 @pytest.mark.asyncio
 async def test_update_user(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     username = random_email()
     password = random_lower_string()
@@ -404,7 +435,9 @@ async def test_update_user_not_exists(
 
 @pytest.mark.asyncio
 async def test_update_user_email_exists(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     username = random_email()
     password = random_lower_string()
@@ -427,7 +460,9 @@ async def test_update_user_email_exists(
 
 
 @pytest.mark.asyncio
-async def test_delete_user_me(async_client: AsyncClient, async_db: AsyncSession) -> None:
+async def test_delete_user_me(
+    async_client: AsyncClient, async_db: AsyncSession
+) -> None:
     from app.models import Tenant
 
     # Ensure tenant exists for the user
@@ -455,7 +490,9 @@ async def test_delete_user_me(async_client: AsyncClient, async_db: AsyncSession)
         "username": username,
         "password": password,
     }
-    r = await async_client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/login/access-token", data=login_data
+    )
     tokens = r.json()
     a_token = tokens["access_token"]
     headers = {"Authorization": f"Bearer {a_token}"}
@@ -489,7 +526,9 @@ async def test_delete_user_me_as_superuser(
 
 @pytest.mark.asyncio
 async def test_delete_user_super_user(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     username = random_email()
     password = random_lower_string()
@@ -522,9 +561,13 @@ async def test_delete_user_not_found(
 
 @pytest.mark.asyncio
 async def test_delete_user_current_super_user_error(
-    async_client: AsyncClient, async_superuser_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
-    super_user = await crud.get_user_by_email(session=async_db, email=settings.FIRST_SUPERUSER)
+    super_user = await crud.get_user_by_email(
+        session=async_db, email=settings.FIRST_SUPERUSER
+    )
     assert super_user
     user_id = super_user.id
 
@@ -538,7 +581,9 @@ async def test_delete_user_current_super_user_error(
 
 @pytest.mark.asyncio
 async def test_delete_user_without_privileges(
-    async_client: AsyncClient, async_normal_user_token_headers: dict[str, str], async_db: AsyncSession
+    async_client: AsyncClient,
+    async_normal_user_token_headers: dict[str, str],
+    async_db: AsyncSession,
 ) -> None:
     username = random_email()
     password = random_lower_string()

@@ -1,5 +1,6 @@
 import random
 import string
+import uuid
 
 from httpx import AsyncClient
 
@@ -11,7 +12,9 @@ def random_lower_string() -> str:
 
 
 def random_email() -> str:
-    return f"{random_lower_string()}@{random_lower_string()}.com"
+    """Generate a guaranteed unique email address using UUID."""
+    unique_id = uuid.uuid4().hex[:12]  # Use first 12 chars of UUID
+    return f"test-{unique_id}@example.com"
 
 
 async def get_superuser_token_headers(client: AsyncClient) -> dict[str, str]:

@@ -10,6 +10,7 @@ from sqlmodel import Session, delete
 
 from app.core.config import settings
 from app.core.db import async_session_maker, engine, init_db, init_db_async
+from app.core.redis import RedisClient
 from app.main import app
 from app.models import Item, Tenant, User, UserRole
 from tests.utils.user import authentication_token_from_email
@@ -40,10 +41,41 @@ async def async_db_session_init() -> AsyncGenerator[None, None]:
 
 @pytest_asyncio.fixture(scope="function")
 async def async_db(async_db_session_init) -> AsyncGenerator[AsyncSession, None]:
-    """Function-scoped async database session for individual tests."""
+    """
+    Function-scoped async database session for individual tests.
+
+    Creates a fresh session for each test and ensures cleanup afterward.
+    Combined with Redis cleanup and unique test data, this provides isolation.
+    """
     async with async_session_maker() as session:
         yield session
-        await session.rollback()  # Rollback any uncommitted changes after test
+        # Roll back any uncommitted changes
+        await session.rollback()
+        # Close the session explicitly to release database connections
+        await session.close()
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def clear_redis():
+    """
+    Clear Redis before each test to prevent data collisions.
+
+    This fixture runs automatically before every test to ensure:
+    - Rate limiting counters are reset
+    - Cached metrics are cleared
+    - No test data persists between tests
+
+    Autouse=True means this runs for ALL tests without explicit dependency.
+    """
+    try:
+        redis = await RedisClient.get_client()
+        await redis.flushdb()  # Clear all keys in the current database
+    except Exception:
+        # If Redis is not available (e.g., in some test environments),
+        # silently continue - tests will still work without Redis
+        pass
+    yield
+    # Optional: Cleanup after test too (currently not needed)
 
 
 @pytest.fixture(scope="session")

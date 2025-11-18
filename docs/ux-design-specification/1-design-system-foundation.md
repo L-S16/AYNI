@@ -26,7 +26,7 @@ npm install axios react-router-dom @tanstack/react-query zustand
 - **Perfect for dense layouts** inspired by Warcraft Logs
 - **Excellent for data tables** and analytics displays
 - **Dark mode first-class** support for gaming aesthetic
-- **Highly customizable** for unique Ayni brand
+- **Highly customizable** for unique MasMeCrece brand
 
 **What We Keep from Cookiecutter (for reference):**
 - Auth flow patterns from `hooks/useAuth.ts`
@@ -45,7 +45,7 @@ npm install axios react-router-dom @tanstack/react-query zustand
   - Dense data tables with heatmaps
 
 **Available Premium Resources:**
-- Tailwind UI components stored in `/home/khujta/projects/bmad/ayni/.ignore/tailwind_templates/`
+- Tailwind UI components stored in `/home/khujta/projects/bmad/masmecrece/.ignore/tailwind_templates/`
 - Can reference and adapt these for rapid development
 - Already optimized and production-ready
 

@@ -1,7 +1,6 @@
 ide: claude-code
-configured_date: '2025-11-11T14:50:16.430Z'
-last_updated: '2025-11-11T14:50:16.430Z'
+configured_date: '2025-11-18T13:57:46.505Z'
+last_updated: '2025-11-18T13:57:46.505Z'
 configuration:
-  subagentChoices:
-    install: all
-  installLocation: project
+  subagentChoices: null
+  installLocation: null

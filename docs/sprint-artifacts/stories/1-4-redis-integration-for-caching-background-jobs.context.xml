@@ -1,0 +1,247 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>4</storyId>
+    <title>Redis Integration for Caching & Background Jobs</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-12</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/1-4-redis-integration-for-caching-background-jobs.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>Redis integrated for caching and Celery task queue</iWant>
+    <soThat>we can cache expensive queries and process background jobs asynchronously</soThat>
+    <tasks>- Set up Redis connection and configuration (AC: 1)
+  - Install Redis dependencies (redis-py, celery[redis]==5.5.3)
+  - Add Redis configuration to backend/app/core/config.py (REDIS_URL environment variable)
+  - Create Redis client singleton in backend/app/core/redis.py with connection pooling
+  - Add Redis connection check to detailed health endpoint (/api/v1/health)
+  - Test Redis connection in health endpoint returns status and latency
+
+- Configure Celery with Redis broker and result backend (AC: 2)
+  - Create backend/app/workers/celery_app.py with Celery configuration
+  - Configure Redis as broker: broker_url = "redis://host:6379/0"
+  - Configure Redis as result backend: result_backend = "redis://host:6379/1"
+  - Set task routing and retry policies (max_retries=3, exponential backoff)
+  - Add Celery imports to main app for autodiscovery
+  - Document Celery worker startup command in README
+
+- Implement sample background task (AC: 3)
+  - Create backend/app/workers/tasks.py with sample task function
+  - Implement @celery_app.task decorator with bind=True and max_retries
+  - Create API endpoint POST /api/v1/tasks/sample to queue the sample task
+  - Return task ID to caller for status tracking
+  - Implement task status endpoint GET /api/v1/tasks/{task_id} using Celery AsyncResult
+  - Write pytest for queueing task and checking status
+
+- Create caching utilities for database queries (AC: 4)
+  - Create backend/app/core/cache.py with cache decorator
+  - Implement @cache_result(ttl=3600) decorator for function results
+  - Implement cache key generation from function name and arguments
+  - Implement cache invalidation helpers (invalidate_cache, invalidate_pattern)
+  - Add cache hit/miss logging for monitoring
+  - Write pytest for caching utilities (set, get, invalidate)
+
+- Local development setup with Docker Compose (AC: 1)
+  - Add Redis service to docker-compose.yml (redis:7-alpine image)
+  - Expose Redis port 6379 for local development
+  - Update backend service environment to include REDIS_URL
+  - Add Celery worker service to docker-compose.yml
+  - Test full stack startup with docker-compose up
+
+- Production deployment configuration (AC: 1)
+  - Add Redis service to Railway configuration
+  - Add REDIS_URL environment variable in Railway dashboard
+  - Configure Celery worker as separate Railway service
+  - Document Celery worker deployment command for Railway
+  - Test health endpoint shows Redis connection in production
+
+- Integration testing and validation (AC: All)
+  - Write integration test for Redis connection via health endpoint
+  - Write integration test for queueing and executing Celery task
+  - Write integration test for cache decorator (set, get, invalidate)
+  - Test Redis connection failure handling (graceful degradation)
+  - Test Celery task retry on failure
+  - Verify all tests pass in CI pipeline</tasks>
+  </story>
+
+  <acceptanceCriteria>**Given** Redis is running locally and in production
+**When** the application starts
+**Then** Redis connection is established and verified in health check
+
+**And** Celery worker is configured with Redis as broker and result backend
+
+**And** a sample background task can be queued and executed
+
+**And** caching utilities are available for database query results</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 1: Foundation &amp; Project Infrastructure</title>
+        <section>Story 1.4: Redis Integration for Caching &amp; Background Jobs</section>
+        <snippet>Use Redis integrated for caching and Celery task queue. Prerequisites: Story 1.1, 1.3. Technical Notes: Use redis-py for Python client. Configure Celery with task routing and retry policies. Set up Redis on Railway or similar managed service for production.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Technology Stack</title>
+        <section>Backend Stack</section>
+        <snippet>Background Jobs: Celery 5.5.3 - Python native, handles 5-min aggregation requirement. Message Broker/Cache: Redis 7.x - Required for Celery, enables dashboard caching. Server State: TanStack React Query 5.90.7 - Auto-refetch, cache management, loading states.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Project Structure</title>
+        <section>Backend Workers</section>
+        <snippet>workers/celery_app.py - Celery configuration. workers/tasks.py - Celery tasks (CSV processing, aggregation). Integration Points: Backend ↔ Celery/Redis with message broker Redis (same instance as cache), default queue for all tasks (MVP), result backend Redis.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>ADR-003: Celery + Redis for Background Processing</title>
+        <section>Architectural Decision</section>
+        <snippet>Decision: Use Celery with Redis as broker. Rationale: Proven Python async task system, Redis already needed for caching, handles retries/monitoring/scheduling, meets 5-minute aggregation requirement. Consequences: Adds Redis infrastructure dependency, requires separate Celery worker process, more complex deployment (3 services: API, Celery, Redis).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/core/config.py</path>
+        <kind>configuration</kind>
+        <symbol>Settings</symbol>
+        <lines>26-119</lines>
+        <reason>Settings class where REDIS_URL, CELERY_BROKER_URL, and CELERY_RESULT_BACKEND need to be added. Uses Pydantic BaseSettings for environment variable validation.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/health.py</path>
+        <kind>route</kind>
+        <symbol>detailed_health</symbol>
+        <lines>22-69</lines>
+        <reason>Detailed health check endpoint that needs Redis connection check added. Currently has database check and placeholder for Redis (lines 56-59). Must return 503 when Redis is unhealthy (degraded status).</reason>
+      </artifact>
+      <artifact>
+        <path>docker-compose.yml</path>
+        <kind>infrastructure</kind>
+        <symbol>services</symbol>
+        <lines>1-172</lines>
+        <reason>Docker Compose configuration where Redis service and Celery worker service need to be added. Currently has db, adminer, prestart, backend, and frontend services.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>test-fixture</kind>
+        <symbol>pytest configuration</symbol>
+        <lines>all</lines>
+        <reason>Test fixtures and configuration. Follow async test patterns from existing tests when creating Redis and Celery tests.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/api/routes/test_health.py</path>
+        <kind>test</kind>
+        <symbol>health endpoint tests</symbol>
+        <lines>all</lines>
+        <reason>Existing health endpoint tests to reference for Redis health check tests. Add test case for test_detailed_health_returns_503_when_redis_unhealthy to prevent regression from Story 1.3.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/pyproject.toml</path>
+        <kind>dependencies</kind>
+        <symbol>dependencies</symbol>
+        <lines>24-25</lines>
+        <reason>Dependencies already include celery[redis]==5.5.3 and redis>=5.0.0. No additional dependencies need to be installed.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="celery[redis]" version="5.5.3" status="already-installed" />
+        <package name="redis" version=">=5.0.0" status="already-installed" />
+        <package name="fastapi[standard]" version=">=0.114.2,<1.0.0" />
+        <package name="sqlalchemy" version="via sqlmodel" />
+        <package name="alembic" version=">=1.12.1,<2.0.0" />
+        <package name="pydantic" version=">2.0" />
+        <package name="pydantic-settings" version=">=2.2.1,<3.0.0" />
+      </python>
+      <infrastructure>
+        <service name="PostgreSQL" version="17" location="docker-compose" />
+        <service name="Redis" version="7-alpine" location="to-be-added" note="Will be added to docker-compose.yml" />
+      </infrastructure>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Use singleton pattern for Redis client to avoid connection pool exhaustion</constraint>
+    <constraint>Configure Redis max_connections=50 for production scalability</constraint>
+    <constraint>Application must handle Redis unavailability without crashing (graceful degradation)</constraint>
+    <constraint>Redis status must appear in /api/v1/health endpoint alongside database status</constraint>
+    <constraint>Use separate Redis databases for Celery broker (db0) and results (db1) to avoid key collisions</constraint>
+    <constraint>Celery tasks must use JSON serializer (not pickle) for security and cross-language compatibility</constraint>
+    <constraint>Task retry policy: max_retries=3, exponential backoff starting at 60s (2^retry_num * 60s)</constraint>
+    <constraint>Cache key format must include tenant_id to prevent cross-tenant data leaks: {function_name}:{tenant_id}:{args_hash}</constraint>
+    <constraint>CRITICAL: Health endpoint must return 503 (degraded) if Redis is down, not 200 (learned from Story 1.3 bug)</constraint>
+    <constraint>Use JSONResponse with explicit status_code to prevent status code calculation bugs</constraint>
+    <constraint>Follow async test patterns from existing tests in backend/tests/</constraint>
+    <constraint>All new files must follow project structure conventions defined in architecture.md</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>GET /api/v1/health</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/health → {status, timestamp, services: {database, redis}}</signature>
+      <path>backend/app/api/routes/health.py</path>
+      <notes>Returns 200 (healthy), 503 (degraded/unhealthy). Redis check must be added after database check.</notes>
+    </interface>
+    <interface>
+      <name>POST /api/v1/tasks/sample</name>
+      <kind>REST endpoint</kind>
+      <signature>POST /api/v1/tasks/sample → {task_id}</signature>
+      <path>backend/app/api/v1/endpoints/tasks.py (to be created)</path>
+      <notes>Queues sample background task and returns task_id for status tracking</notes>
+    </interface>
+    <interface>
+      <name>GET /api/v1/tasks/{task_id}</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/tasks/{task_id} → {status, result}</signature>
+      <path>backend/app/api/v1/endpoints/tasks.py (to be created)</path>
+      <notes>Returns task status using Celery AsyncResult (pending, success, failure, etc.)</notes>
+    </interface>
+    <interface>
+      <name>RedisClient.get_client()</name>
+      <kind>async function</kind>
+      <signature>async def get_client() → Redis</signature>
+      <path>backend/app/core/redis.py (to be created)</path>
+      <notes>Singleton pattern returning shared Redis client instance with connection pooling</notes>
+    </interface>
+    <interface>
+      <name>@cache_result decorator</name>
+      <kind>function decorator</kind>
+      <signature>@cache_result(ttl=3600, key_prefix="") → decorated function</signature>
+      <path>backend/app/core/cache.py (to be created)</path>
+      <notes>Decorator for caching function results with TTL and automatic key generation including tenant_id</notes>
+    </interface>
+    <interface>
+      <name>Settings.REDIS_URL</name>
+      <kind>configuration property</kind>
+      <signature>REDIS_URL: str</signature>
+      <path>backend/app/core/config.py</path>
+      <notes>Environment variable for Redis connection URL (required field)</notes>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest with async test patterns. Follow existing test structure in backend/tests/. Use real Redis container for integration tests, mock Redis for unit tests. Test files should be created: tests/core/test_redis.py, tests/core/test_cache.py, tests/workers/test_tasks.py, tests/api/routes/test_tasks.py. Add test case test_detailed_health_returns_503_when_redis_unhealthy to prevent regression from Story 1.3 bug. All tests must pass in CI pipeline before story completion.</standards>
+    <locations>
+      <location>backend/tests/core/ (for Redis client and cache utility tests)</location>
+      <location>backend/tests/workers/ (for Celery task tests)</location>
+      <location>backend/tests/api/routes/test_health.py (for Redis health check tests)</location>
+      <location>backend/tests/api/routes/test_tasks.py (for task endpoint tests)</location>
+    </locations>
+    <ideas>
+      <idea ac="1">Test Redis connection established and verified in health endpoint (test_redis_health_check_success, test_redis_health_check_failure_returns_503)</idea>
+      <idea ac="1">Test graceful degradation when Redis is unavailable (app should not crash)</idea>
+      <idea ac="2">Test Celery worker configuration with Redis broker and result backend (test_celery_app_configured, test_celery_broker_connection)</idea>
+      <idea ac="3">Test sample background task can be queued and executed (test_queue_sample_task, test_task_status_endpoint, test_task_execution_success)</idea>
+      <idea ac="3">Test Celery task retry on failure with exponential backoff (test_task_retry_on_failure)</idea>
+      <idea ac="4">Test cache decorator sets, gets, and invalidates cached results (test_cache_result_decorator, test_cache_hit, test_cache_miss, test_cache_invalidation)</idea>
+      <idea ac="4">Test cache key includes tenant_id to prevent cross-tenant leaks (test_cache_key_tenant_isolation)</idea>
+      <idea ac="all">Integration test: Full flow from queuing task to completion with caching (test_full_redis_celery_integration)</idea>
+    </ideas>
+  </tests>
+</story-context>

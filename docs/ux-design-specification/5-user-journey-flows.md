@@ -154,7 +154,7 @@
    - Clean report card
    - Key metrics visible
    - Percentile highlighted
-   - Ayni branding
+   - MasMeCrece branding
 
 3. **Add context**
    - "Mira nuestro progreso este mes"

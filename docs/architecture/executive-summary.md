@@ -1,6 +1,6 @@
 # Executive Summary
 
-Ayni is a multi-tenant SaaS platform that transforms retail analytics for Chilean and Latin American SMBs. This architecture document defines the technical foundation for building a scalable, secure system that handles multi-location analytics, cross-tenant benchmarking, and real-time dashboard performance.
+MasMeCrece is a multi-tenant SaaS platform that transforms retail analytics for Chilean and Latin American SMBs. This architecture document defines the technical foundation for building a scalable, secure system that handles multi-location analytics, cross-tenant benchmarking, and real-time dashboard performance.
 
 **Key Architectural Principles:**
 - **Multi-tenant isolation** via PostgreSQL Row-Level Security

@@ -8,7 +8,7 @@
 cookiecutter https://github.com/tiangolo/full-stack-fastapi-postgresql
 
 # 2. Commit to preserve reference
-cd ayni
+cd masmecrece
 git init && git add . && git commit -m "Original FastAPI template"
 git tag v0.1-cookiecutter
 

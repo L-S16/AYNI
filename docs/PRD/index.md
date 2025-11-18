@@ -1,8 +1,8 @@
-# ayni - Product Requirements Document
+# masmecrece - Product Requirements Document
 
 ## Table of Contents
 
-- [ayni - Product Requirements Document](#table-of-contents)
+- [masmecrece - Product Requirements Document](#table-of-contents)
   - [Executive Summary](./executive-summary.md)
     - [What Makes This Special](./executive-summary.md#what-makes-this-special)
   - [Project Classification](./project-classification.md)

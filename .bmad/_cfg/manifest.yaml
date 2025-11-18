@@ -1,7 +1,7 @@
 installation:
-  version: 6.0.0-alpha.8
-  installDate: '2025-11-11T14:50:16.308Z'
-  lastUpdated: '2025-11-11T14:50:16.308Z'
+  version: 6.0.0-alpha.10
+  installDate: '2025-11-18T13:57:46.397Z'
+  lastUpdated: '2025-11-18T13:57:46.397Z'
 modules:
   - core
   - bmb
@@ -9,3 +9,4 @@ modules:
   - cis
 ides:
   - claude-code
+  - github-copilot

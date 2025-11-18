@@ -1,0 +1,142 @@
+## generated: 2025-11-12
+# project: masmecrece
+# project_key: masmecrece
+# tracking_system: file-system
+# story_location: "{project-root}/docs/stories"
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic exists in epic file but not contexted
+#   - contexted: Epic tech context created (required before drafting stories)
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - drafted: Story file created in stories folder
+#   - ready-for-dev: Draft approved and story context created
+#   - in-progress: Developer actively working on implementation
+#   - review: Under SM review (via code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - completed: Retrospective has been done
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epics should be 'contexted' before stories can be 'drafted'
+# - Stories can be worked in parallel if team capacity allows
+# - SM typically drafts next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', SM reviews, then Dev moves to 'done'
+
+generated: 2025-11-12
+project: masmecrece
+project_key: masmecrece
+tracking_system: file-system
+story_location: "{project-root}/docs/stories"
+
+development_status:
+  epic-1: done
+  1-1-project-initialization-monorepo-setup: done
+  1-2-postgresql-database-setup-with-rls-foundation: done
+  1-3-core-api-structure-health-endpoints: done
+  1-4-redis-integration-for-caching-background-jobs: done
+  1-5-cicd-pipeline-deployment-to-railway: done
+  1-6-environment-configuration-secrets-management: done
+  1-7-database-seeding-migration-strategy: done
+  1-8-multi-tenant-security-audit-suite: done
+  1-9-observability-monitoring-setup: done
+  epic-1-retrospective: completed
+
+  epic-2: contexted
+  2-1-email-password-registration-login: done
+  2-2-email-verification-flow: done
+  2-3-jwt-token-generation-refresh: done
+  2-4-password-reset-flow: done
+  2-5-google-oauth-20-integration: done
+  2-6-role-based-access-control-rbac-implementation: done
+  2-6-1-rbac-endpoint-security-audit-tool: done
+  2-6-2-add-rbac-protection-to-existing-endpoints: done
+  2-6-3-update-rbac-test-fixtures: done
+  2-6-4-fix-remaining-rbac-test-failures: done
+  2-6-5-complete-async-test-migration-and-cleanup: done
+  2-7-user-invitation-system: done
+  2-8-frontend-auth-ui-components: done
+  2-9-database-cleanup-and-email-provider-consolidation: done
+  2-9-1-production-deployment-and-testing: done
+  epic-2-retrospective: completed
+
+  # Epic 2 Retrospective Action Items (Deadline: Before Epic 3 starts)
+  epic-2-action-1-epic-planning-checklist: pending  # Owner: Bob + Alice | Deliverable: .bmad-ephemeral/templates/epic-planning-checklist.md
+  epic-2-action-2-production-testing-constraints-doc: pending  # Owner: Dana | Deliverable: docs/TESTING_STRATEGY.md | Deadline: Nov 22
+  epic-2-action-3-epic-3-cleanup-scripts: pending  # Owner: Charlie | Deliverable: Story 3-0-test-infrastructure-setup.md
+  epic-2-action-4-e2e-tests-in-dod: done  # Owner: Bob | Deliverable: CONTRIBUTING.md | ✅ Completed: 2025-11-18
+  epic-2-action-5-rate-limiting-story: pending  # Owner: Alice | Deliverable: Story 2-10-rate-limiting-for-auth-endpoints.md | Deadline: Nov 22
+  epic-2-action-6-pre-review-checklist: done  # Owner: Charlie | Deliverable: CONTRIBUTING.md | ✅ Completed: 2025-11-18 (included with Action #4)
+  epic-2-action-7-async-testing-patterns-doc: pending  # Owner: Charlie + Dana | Deliverable: docs/TESTING_STRATEGY.md | Deadline: Nov 22
+
+  # Technical Debt (from Epic 2 Retrospective)
+  2-10-rate-limiting-for-auth-endpoints: backlog  # Priority: HIGH | Source: Epic 1 & Epic 2 Retrospectives | Target: Epic 2.5 or pre-launch
+
+  epic-3: planning
+  3-0-test-infrastructure-setup: backlog  # Source: Epic 2 Retrospective Action Item #3
+  3-1-company-creation-flow-with-first-location: backlog
+  3-2-playground-demo-company-auto-creation: backlog
+  3-3-multi-location-management-progressive-enhancement: backlog
+  3-4-company-switcher-for-multi-company-users: backlog
+  3-5-company-settings-management: backlog
+  3-6-chilean-rut-validation-display: backlog
+  3-7-frontend-company-location-ui: backlog
+  epic-3-retrospective: optional
+
+  epic-4: backlog
+  4-1-csv-upload-with-drag-and-drop-ui: backlog
+  4-2-column-mapping-interface-with-chilean-pos-intelligence: backlog
+  4-3-format-detection-normalization-chilean-vs-us: backlog
+  4-4-csv-validation-before-processing: backlog
+  4-5-transactions-table-data-import: backlog
+  4-6-multi-temporal-aggregation-pipeline-the-moat: backlog
+  4-6-1-incremental-aggregation-strategy: backlog
+  4-7-csv-file-deletion-after-processing-15-day-retention: backlog
+  4-8-upload-progress-tracking-status-ui: backlog
+  4-9-saved-mapping-templates: backlog
+  4-10-chilean-pos-detection-badge: backlog
+  epic-4-retrospective: optional
+
+  epic-5: backlog
+  5-1-annual-dashboard-backend-api: backlog
+  5-2-annual-dashboard-frontend-ui: backlog
+  5-3-monthly-dashboard-backend-api: backlog
+  5-4-monthly-dashboard-frontend-ui-with-drill-down: backlog
+  5-5-location-breakdown-panel-multi-location-support: backlog
+  5-6-hybrid-time-granularity-navigation: backlog
+  5-7-dashboard-empty-states-error-handling: backlog
+  5-8-dashboard-performance-optimization-caching: backlog
+  epic-5-retrospective: optional
+
+  epic-6: backlog
+  6-1-performance-index-calculation-engine: backlog
+  6-2-color-coded-ranking-tiers: backlog
+  6-3-animated-rank-reveal: backlog
+  6-4-performance-index-historical-trends: backlog
+  epic-6-retrospective: optional
+
+  epic-7: backlog
+  7-1-k-anonymity-aggregation-engine: backlog
+  7-2-opt-in-opt-out-onboarding-flow: backlog
+  7-3-percentile-ranking-calculation-display: backlog
+  7-4-opt-out-user-experience-conversion-funnel: backlog
+  7-5-sector-consolidation-strategy-3-initial-sectors: backlog
+  7-6-cold-start-with-demo-data: backlog
+  epic-7-retrospective: optional
+
+  epic-8: backlog
+  8-1-english-spanish-language-toggle: backlog
+  8-2-chilean-peso-clp-currency-formatting: backlog
+  8-3-dark-light-mode-toggle: backlog
+  8-4-mercadopago-integration-subscription-setup: backlog
+  8-5-usage-tracking-freemium-limits: backlog
+  8-6-subscription-management-ui: backlog
+  8-7-mercadopago-webhook-monitoring-retry: backlog
+  8-8-annual-billing-discount-20-off: backlog
+  epic-8-retrospective: optional

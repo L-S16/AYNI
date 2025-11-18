@@ -1,0 +1,211 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>3</storyId>
+    <title>Core API Structure & Health Endpoints</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-12</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/1-3-core-api-structure-health-endpoints.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>a developer</asA>
+    <iWant>a FastAPI application with core middleware and health check endpoints</iWant>
+    <soThat>we have a working API foundation with proper error handling and monitoring</soThat>
+    <tasks>
+      <task id="1" status="pending">Design API structure and middleware architecture (AC: All)</task>
+      <task id="2" status="pending">Implement basic health endpoint (AC: 1)</task>
+      <task id="3" status="pending">Implement detailed health endpoint (AC: 2)</task>
+      <task id="4" status="pending">Configure CORS middleware (AC: 3)</task>
+      <task id="5" status="pending">Implement request logging middleware (AC: 4)</task>
+      <task id="6" status="pending">Implement global exception handlers (AC: 5)</task>
+      <task id="7" status="pending">Verify API documentation auto-generation (AC: 6)</task>
+      <task id="8" status="pending">Integration testing and validation (AC: All)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">
+      <given>the FastAPI backend is running</given>
+      <when>API requests are made</when>
+      <then>GET /health returns 200 with {"status": "healthy"}</then>
+    </criterion>
+    <criterion id="AC2">
+      <given>the FastAPI backend is running</given>
+      <when>API requests are made</when>
+      <then>GET /api/v1/health returns detailed health info (database connection, Redis status)</then>
+    </criterion>
+    <criterion id="AC3">
+      <description>CORS middleware is configured for frontend origin</description>
+    </criterion>
+    <criterion id="AC4">
+      <description>Request logging middleware captures all requests with request IDs</description>
+    </criterion>
+    <criterion id="AC5">
+      <description>Global exception handlers catch and format errors consistently</description>
+    </criterion>
+    <criterion id="AC6">
+      <description>API documentation is auto-generated at /docs (Swagger UI)</description>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Ayni Architecture Document</title>
+        <section>Backend Stack</section>
+        <snippet>FastAPI (latest from cookiecutter) with Uvicorn ASGI server, Python ≥3.9. Uses structlog or loguru for structured logging. SQLAlchemy 2.0.44 ORM with async support via asyncpg driver.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Ayni Architecture Document</title>
+        <section>Project Structure</section>
+        <snippet>API endpoints in api/v1/endpoints/, middleware patterns, core/logging.py for structured logging setup, main.py as FastAPI app entry point with middleware stack.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Story 1.3: Core API Structure & Health Endpoints</section>
+        <snippet>Acceptance criteria include: GET /health returns 200 with {"status": "healthy"}, GET /api/v1/health returns detailed health info (database, Redis), CORS middleware configured, request logging with request IDs, global exception handlers, API docs at /docs.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Ayni Architecture Document</title>
+        <section>Decision Summary</section>
+        <snippet>Use FastAPI with async PostgreSQL, pytest for testing. Early deployment strategy to Railway. Async-first design for performance.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/main.py</path>
+        <kind>application</kind>
+        <symbol>app</symbol>
+        <lines>1-34</lines>
+        <reason>Existing FastAPI app initialization with CORS middleware already configured. This story will add request logging middleware, exception handlers, and basic health endpoint.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/config.py</path>
+        <kind>config</kind>
+        <symbol>Settings</symbol>
+        <lines>26-119</lines>
+        <reason>Settings class with CORS origins (all_cors_origins property). May need to verify FRONTEND_HOST configuration for CORS.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependencies</kind>
+        <symbol>get_db, set_tenant_context</symbol>
+        <lines>69-98</lines>
+        <reason>Async database session dependency (get_db) exists and will be used for detailed health endpoint database checks.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/db.py</path>
+        <kind>database</kind>
+        <symbol>async_engine, async_session_maker</symbol>
+        <lines>9-32</lines>
+        <reason>Async database engine with connection pooling already configured (pool_size=5, max_overflow=15). Health checks will use this for database connectivity tests.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>models</kind>
+        <symbol>Tenant, Company, User</symbol>
+        <lines>1-50</lines>
+        <reason>Database models exist with RLS policies. Health check can use simple SELECT 1 query without requiring specific models.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/test_rls_tenant_isolation.py</path>
+        <kind>test</kind>
+        <symbol>async test fixtures</symbol>
+        <lines>all</lines>
+        <reason>Existing async test patterns and fixtures for database connections. Follow these patterns for health endpoint tests.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="fastapi" version=">=0.114.2,<1.0.0" />
+        <package name="uvicorn" version="included in fastapi[standard]" />
+        <package name="sqlalchemy" version="2.0.44 (from existing)" />
+        <package name="asyncpg" version="postgresql driver" />
+        <package name="pydantic" version=">2.0" />
+        <package name="pytest" version=">=7.4.3,<8.0.0" />
+        <package name="httpx" version=">=0.25.1,<1.0.0 (for test client)" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Middleware execution order is critical: 1) CORSMiddleware (first), 2) Request Logging Middleware, 3) Application Logic, 4) Exception Handlers, 5) Response Logging</constraint>
+    <constraint>CORS already configured in main.py - verify it works correctly, do not duplicate</constraint>
+    <constraint>Use structured JSON logging (loguru or structlog) for machine-readable logs</constraint>
+    <constraint>Request ID must be UUID v4, included in all logs and error responses</constraint>
+    <constraint>Do NOT log request bodies or headers containing sensitive data (passwords, tokens)</constraint>
+    <constraint>Health checks: Basic /health has no dependencies (for load balancers), detailed /api/v1/health checks database and Redis</constraint>
+    <constraint>Error response format must be consistent: {"error": "...", "detail": {...}, "request_id": "...", "timestamp": "..."}</constraint>
+    <constraint>Use async patterns throughout - get_db() returns AsyncSession, use await for all database operations</constraint>
+    <constraint>Follow existing project structure: api/v1/endpoints/ for routes, middleware/ for middleware, core/ for shared utilities</constraint>
+    <constraint>Use dependency injection (Depends) for database sessions, following existing pattern in api/deps.py</constraint>
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>GET /health</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /health → 200 {"status": "healthy"}</signature>
+      <path>backend/app/main.py (root level endpoint)</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/health</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/health → 200 {"status": "healthy"|"degraded"|"unhealthy", "timestamp": "...", "services": {"database": {...}, "redis": {...}}}</signature>
+      <path>backend/app/api/v1/endpoints/health.py (new file)</path>
+    </interface>
+    <interface>
+      <name>get_db</name>
+      <kind>FastAPI dependency</kind>
+      <signature>async def get_db() -> AsyncGenerator[AsyncSession, None]</signature>
+      <path>backend/app/api/deps.py:90-97</path>
+    </interface>
+    <interface>
+      <name>LoggingMiddleware</name>
+      <kind>FastAPI middleware</kind>
+      <signature>class LoggingMiddleware(BaseHTTPMiddleware): async def dispatch(request, call_next)</signature>
+      <path>backend/app/middleware/logging.py (to be created)</path>
+    </interface>
+    <interface>
+      <name>Exception Handlers</name>
+      <kind>FastAPI exception handler</kind>
+      <signature>@app.exception_handler(HTTPException), @app.exception_handler(RequestValidationError), @app.exception_handler(Exception)</signature>
+      <path>backend/app/middleware/error_handlers.py (to be created)</path>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>Use pytest with pytest-asyncio for async test support. Follow existing patterns from tests/test_rls_tenant_isolation.py with async fixtures for database connections. Use httpx test client for FastAPI endpoint testing. Tests should be isolated via transaction rollback. Write both unit tests (with mocked dependencies) and integration tests (with test database). Aim for clear test names that describe the scenario being tested.</standards>
+    <locations>
+      <location>backend/tests/api/routes/test_health.py</location>
+      <location>backend/tests/middleware/test_logging.py</location>
+      <location>backend/tests/middleware/test_error_handlers.py</location>
+      <location>backend/tests/integration/test_middleware_stack.py</location>
+    </locations>
+    <ideas>
+      <test_idea ac="AC1">Test basic /health endpoint returns 200 with {"status": "healthy"} without any dependencies</test_idea>
+      <test_idea ac="AC1">Test basic /health endpoint is accessible without authentication</test_idea>
+      <test_idea ac="AC2">Test detailed /api/v1/health endpoint with healthy database connection returns 200 with service status</test_idea>
+      <test_idea ac="AC2">Test detailed /api/v1/health endpoint with database connection failure returns 503 with error details</test_idea>
+      <test_idea ac="AC2">Test detailed /api/v1/health includes latency_ms for each service check</test_idea>
+      <test_idea ac="AC3">Test CORS preflight OPTIONS request returns correct headers for allowed origins</test_idea>
+      <test_idea ac="AC3">Test CORS allows credentials and expected methods (GET, POST, PUT, DELETE)</test_idea>
+      <test_idea ac="AC4">Test request logging middleware generates unique UUID request_id for each request</test_idea>
+      <test_idea ac="AC4">Test request logging captures method, path, and timestamp in structured JSON format</test_idea>
+      <test_idea ac="AC4">Test response logging includes status_code, duration_ms, and same request_id</test_idea>
+      <test_idea ac="AC5">Test HTTPException handler returns consistent error format with request_id</test_idea>
+      <test_idea ac="AC5">Test RequestValidationError handler formats Pydantic validation errors consistently</test_idea>
+      <test_idea ac="AC5">Test catch-all exception handler logs unexpected errors and returns safe error response</test_idea>
+      <test_idea ac="AC5">Test exception handlers include request_id from logging middleware in error responses</test_idea>
+      <test_idea ac="AC6">Test /docs endpoint is accessible and returns Swagger UI HTML</test_idea>
+      <test_idea ac="AC6">Test /redoc endpoint is accessible and returns ReDoc HTML</test_idea>
+      <test_idea ac="AC6">Test OpenAPI schema includes health endpoints with correct request/response schemas</test_idea>
+      <test_idea ac="All">Integration test: Make request through full middleware stack and verify all middleware executes in correct order</test_idea>
+      <test_idea ac="All">Integration test: Trigger error and verify logging middleware request_id appears in error response</test_idea>
+    </ideas>
+  </tests>
+</story-context>

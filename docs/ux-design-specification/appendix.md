@@ -2,20 +2,20 @@
 
 ## Related Documents
 
-- Product Requirements: `/home/khujta/projects/bmad/ayni/docs/*prd*.md`
-- Product Brief: `/home/khujta/projects/bmad/ayni/docs/*brief*.md`
-- Brainstorming: `/home/khujta/projects/bmad/ayni/docs/*brainstorm*.md`
+- Product Requirements: `/home/khujta/projects/bmad/masmecrece/docs/*prd*.md`
+- Product Brief: `/home/khujta/projects/bmad/masmecrece/docs/*brief*.md`
+- Brainstorming: `/home/khujta/projects/bmad/masmecrece/docs/*brainstorm*.md`
 
 ## Core Interactive Deliverables
 
 This UX Design Specification was created through visual collaboration:
 
-- **Color Theme Visualizer**: /home/khujta/projects/bmad/ayni/docs/ux-color-themes.html
+- **Color Theme Visualizer**: /home/khujta/projects/bmad/masmecrece/docs/ux-color-themes.html
   - Interactive HTML showing all color theme options explored
   - Live UI component examples in each theme
   - Side-by-side comparison and semantic color usage
 
-- **Design Direction Mockups**: /home/khujta/projects/bmad/ayni/docs/ux-design-directions.html
+- **Design Direction Mockups**: /home/khujta/projects/bmad/masmecrece/docs/ux-design-directions.html
   - Interactive HTML with 6-8 complete design approaches
   - Full-screen mockups of key screens
   - Design philosophy and rationale for each direction

@@ -1,8 +1,0 @@
-[phases.setup]
-nixPkgs = ["python312", "uv"]
-
-[phases.install]
-cmds = ["cd backend && uv sync"]
-
-[start]
-cmd = "cd backend && uv run celery -A app.workers.celery_app flower --port=5555 --basic-auth=$FLOWER_BASIC_AUTH"

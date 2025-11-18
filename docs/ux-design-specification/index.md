@@ -1,8 +1,8 @@
-# ayni UX Design Specification
+# masmecrece UX Design Specification
 
 ## Table of Contents
 
-- [ayni UX Design Specification](#table-of-contents)
+- [masmecrece UX Design Specification](#table-of-contents)
   - [Executive Summary](./executive-summary.md)
     - [Project Vision](./executive-summary.md#project-vision)
     - [Technical Approach](./executive-summary.md#technical-approach)

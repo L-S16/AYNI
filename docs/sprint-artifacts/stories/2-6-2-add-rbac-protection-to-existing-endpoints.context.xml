@@ -1,0 +1,287 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>2.6.2</storyId>
+    <title>Add RBAC Protection to Existing Endpoints</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-16</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/2-6-2-add-rbac-protection-to-existing-endpoints.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>security engineer</asA>
+    <iWant>systematically add RBAC protection to all unprotected endpoints identified by the audit tool</iWant>
+    <soThat>we eliminate privilege escalation vulnerabilities across the entire API</soThat>
+    <tasks>
+      <phase priority="immediate">
+        <name>Phase 1: Add CRITICAL endpoint protection</name>
+        <tasks>
+          <task>Add RBAC to authentication endpoints (refresh, logout, resend-verification)</task>
+          <task>Add RBAC to user password/profile endpoints (me, me/password, delete me)</task>
+          <task>Add RBAC to user creation endpoints (users, private/users - OWNER only)</task>
+          <task>Add RBAC to data operation endpoints (items create/update/delete - OWNER/MANAGER)</task>
+          <task>Add RBAC to admin/utility endpoints (test-email, sample task - OWNER/MANAGER)</task>
+          <task>Update exceptions config for public signup</task>
+        </tasks>
+      </phase>
+      <phase priority="high">
+        <name>Phase 2: Add HIGH priority endpoint protection</name>
+        <tasks>
+          <task>GET /api/v1/users/{user_id} → OWNER/MANAGER</task>
+          <task>PATCH /api/v1/users/{user_id} → OWNER only</task>
+          <task>DELETE /api/v1/users/{user_id} → OWNER only</task>
+        </tasks>
+      </phase>
+      <phase priority="medium">
+        <name>Phase 3: Add MEDIUM priority endpoint protection</name>
+        <tasks>
+          <task>Add viewer-level protection to read endpoints (users/me, users list, items)</task>
+          <task>Add appropriate protection to monitoring endpoints</task>
+          <task>Evaluate health check endpoints and add to exceptions</task>
+          <task>Add OAuth flow endpoints to exceptions</task>
+        </tasks>
+      </phase>
+      <phase priority="testing">
+        <name>Phase 4: Update tests for all protected endpoints</name>
+        <tasks>
+          <task>Update existing API tests to include authentication</task>
+          <task>Add role-based access tests for each endpoint</task>
+        </tasks>
+      </phase>
+      <phase priority="validation">
+        <name>Phase 5: Run full validation</name>
+        <tasks>
+          <task>Run RBAC audit tool and verify 0 CRITICAL/HIGH issues</task>
+          <task>Run full test suite and ensure all tests pass</task>
+          <task>Manual testing of key user flows with different roles</task>
+          <task>Security regression testing</task>
+          <task>Update documentation with new RBAC requirements</task>
+        </tasks>
+      </phase>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">
+      <given>the RBAC audit tool has identified 36 unprotected endpoints (20 CRITICAL, 3 HIGH, 13 MEDIUM)</given>
+      <when>I add appropriate @require_role decorators to each endpoint</when>
+      <then>the RBAC audit report shows 0 CRITICAL and 0 HIGH risk issues</then>
+    </criterion>
+    <criterion id="AC2">
+      <description>Each endpoint is protected with the minimum required role (principle of least privilege)</description>
+    </criterion>
+    <criterion id="AC3">
+      <description>All existing tests continue to pass with updated authentication mocks</description>
+    </criterion>
+    <criterion id="AC4">
+      <description>New tests verify role-based access control for each protected endpoint</description>
+    </criterion>
+    <criterion id="AC5">
+      <description>The security audit passes with no regressions</description>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 2: Authentication &amp; User Management</title>
+        <section>Story 2.6: Role-Based Access Control (RBAC) Implementation</section>
+        <snippet>Permissions enforced at API level: Owner (full access), Manager (no billing), Analyst (read+export), Viewer (limited read-only). Role checks via FastAPI dependencies. Story 2.6.1 provides RBAC audit tool to scan endpoints for missing permission checks.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 2: Authentication &amp; User Management</title>
+        <section>Story 2.6.1: RBAC Endpoint Security Audit Tool</section>
+        <snippet>Automated tool scans all FastAPI routes for missing @require_role decorators. Reports protected/unprotected endpoints with risk levels. Tool runs in CI pipeline and warns on missing permissions.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture/security-architecture.md</path>
+        <title>Security Architecture</title>
+        <section>Authentication &amp; Authorization</section>
+        <snippet>JWT token structure includes sub, tenant_id, role, permissions. Access token: 24h expiration. Password security: bcrypt cost factor 12. Multi-tenant isolation via PostgreSQL RLS.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture/testing-strategy.md</path>
+        <title>Testing Strategy</title>
+        <section>Backend Testing</section>
+        <snippet>Coverage target: 70% overall, 90% for critical paths (auth, RLS). At most 1 mocking test per function, at least 1 integration test using real components. RLS tests verify tenant isolation.</snippet>
+      </doc>
+      <doc>
+        <path>.bmad-ephemeral/stories/2-6-1-rbac-endpoint-security-audit-tool.md</path>
+        <title>Story 2.6.1: RBAC Endpoint Security Audit Tool</title>
+        <section>Complete Story</section>
+        <snippet>Prerequisite story that created the RBAC audit tool. Tool discovered 36 unprotected endpoints (20 CRITICAL, 3 HIGH, 13 MEDIUM). Provides automated security auditing for FastAPI endpoints.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/core/permissions.py</path>
+        <kind>documentation</kind>
+        <symbol>RBAC Permissions Matrix</symbol>
+        <lines>1-144</lines>
+        <reason>Complete permissions matrix documenting role hierarchy and implementation patterns for @require_role decorator</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>require_role</symbol>
+        <lines>183-226</lines>
+        <reason>Factory function that creates RBAC dependency. Returns role_checker function that validates user role against allowed_roles. Used as Depends(require_role(UserRole.OWNER))</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>get_current_user</symbol>
+        <lines>116-164</lines>
+        <reason>Core authentication dependency that validates JWT, fetches user, and sets tenant context. All protected endpoints use this via CurrentUser = Annotated[User, Depends(get_current_user)]</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/security/rbac_audit.py</path>
+        <kind>module</kind>
+        <symbol>run_audit, generate_audit_report</symbol>
+        <lines>463-512</lines>
+        <reason>RBAC audit tool implementation. Used to identify unprotected endpoints and generate security audit reports with risk classifications</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/security/rbac_audit.py</path>
+        <kind>module</kind>
+        <symbol>classify_risk</symbol>
+        <lines>257-325</lines>
+        <reason>Risk classification logic: CRITICAL (POST/PUT/DELETE without RBAC), HIGH (company/billing/user mgmt), MEDIUM (analytics/data), LOW (public), INFO (protected)</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>route</kind>
+        <symbol>POST /auth/register</symbol>
+        <lines>64-80</lines>
+        <reason>Example public endpoint (registration). Shows pattern for endpoints that should NOT have RBAC protection</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/users.py</path>
+        <kind>route</kind>
+        <symbol>GET /users/, POST /users/</symbol>
+        <lines>32-77</lines>
+        <reason>Example protected endpoints using get_current_active_superuser dependency. Need to migrate to require_role pattern for proper RBAC</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>UserRole</symbol>
+        <lines>unknown</lines>
+        <reason>Enum defining user roles: OWNER, MANAGER, ANALYST, VIEWER. Used in @require_role decorator</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/security/test_rbac_audit.py</path>
+        <kind>test</kind>
+        <symbol>RBAC audit tests</symbol>
+        <lines>all</lines>
+        <reason>Test suite for RBAC audit tool. Shows patterns for testing role-based access control</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="fastapi" version="&gt;=0.114.2,&lt;1.0.0">FastAPI framework with dependency injection for RBAC decorators</package>
+        <package name="pyjwt" version="&gt;=2.8.0,&lt;3.0.0">JWT token validation for authentication</package>
+        <package name="sqlmodel" version="&gt;=0.0.21,&lt;1.0.0">ORM for database models including User with role field</package>
+        <package name="pytest" version="&gt;=7.4.3,&lt;8.0.0">Testing framework for role-based access tests</package>
+        <package name="pyyaml" version="&gt;=6.0.2">For loading rbac_exceptions.yaml configuration</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      <category>Security - Principle of Least Privilege</category>
+      <description>Each endpoint must be protected with the MINIMUM required role. Use hierarchical role checking: if OWNER can access, explicitly list all allowed roles rather than allowing all authenticated users.</description>
+    </constraint>
+    <constraint>
+      <category>Testing - Coverage Requirements</category>
+      <description>All protected endpoints must have tests for: (1) success case with correct role, (2) 403 for insufficient permissions, (3) 401 for no authentication, (4) all allowed roles can access.</description>
+    </constraint>
+    <constraint>
+      <category>Pattern - RBAC Decorator Usage</category>
+      <description>Use Depends(require_role(UserRole.X)) pattern, not get_current_active_superuser. Import require_role from app.api.deps. Example: current_user: User = Depends(require_role(UserRole.OWNER))</description>
+    </constraint>
+    <constraint>
+      <category>Configuration - Public Endpoints</category>
+      <description>Intentionally public endpoints must be documented in backend/app/security/rbac_exceptions.yaml with path, methods, and justification. This prevents false positives in audit reports.</description>
+    </constraint>
+    <constraint>
+      <category>Validation - RBAC Audit</category>
+      <description>After adding RBAC protection, run the audit tool to verify 0 CRITICAL and 0 HIGH risk issues. Audit results must show all endpoints either protected or documented as exceptions.</description>
+    </constraint>
+    <constraint>
+      <category>Migration - Existing Tests</category>
+      <description>Update existing API tests to include authentication. Add test fixtures for users with different roles. Update test client to include JWT tokens in Authorization header.</description>
+    </constraint>
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>require_role</name>
+      <kind>FastAPI Dependency Factory</kind>
+      <signature>def require_role(*allowed_roles: UserRole) -&gt; Callable[[CurrentUser], User]</signature>
+      <path>backend/app/api/deps.py:183-226</path>
+      <usage>current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER))</usage>
+    </interface>
+    <interface>
+      <name>CurrentUser</name>
+      <kind>Type Annotation</kind>
+      <signature>Annotated[User, Depends(get_current_user)]</signature>
+      <path>backend/app/api/deps.py:166</path>
+      <usage>Used for endpoints that require any authenticated user without role restrictions</usage>
+    </interface>
+    <interface>
+      <name>UserRole Enum</name>
+      <kind>Enum</kind>
+      <signature>enum UserRole: OWNER, MANAGER, ANALYST, VIEWER</signature>
+      <path>backend/app/models.py</path>
+      <usage>from app.models import UserRole; then use UserRole.OWNER in require_role</usage>
+    </interface>
+    <interface>
+      <name>RBAC Exceptions YAML</name>
+      <kind>Configuration File</kind>
+      <signature>public_endpoints: [{path: str, methods: list[str], justification: str}]</signature>
+      <path>backend/app/security/rbac_exceptions.yaml</path>
+      <usage>Document intentionally public endpoints to exclude from audit warnings</usage>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>
+      <paragraph>Testing follows the backend testing strategy with 70% overall coverage target and 90% for critical paths (auth, RBAC). Use pytest for unit and integration tests. Each protected endpoint requires: (1) at most 1 mocking test, (2) at least 1 integration test using real components. Role-based access tests verify proper 403/401 responses.</paragraph>
+    </standards>
+    <locations>
+      <location>backend/tests/api/ - API endpoint tests</location>
+      <location>backend/tests/security/ - Security and RBAC tests</location>
+      <location>backend/tests/security/test_rbac_audit.py - RBAC audit tool tests</location>
+      <location>backend/tests/api/test_rbac.py - Role-based access control tests</location>
+    </locations>
+    <ideas>
+      <test criterion="AC1">
+        <description>Test RBAC audit report shows 0 CRITICAL/HIGH issues after protection added</description>
+        <approach>Run rbac_audit.run_audit() and verify critical_count == 0 and high_count == 0</approach>
+      </test>
+      <test criterion="AC2">
+        <description>Test each protected endpoint enforces minimum required role</description>
+        <approach>For each endpoint, verify only specified roles can access (test with each role + unauthenticated)</approach>
+      </test>
+      <test criterion="AC3">
+        <description>Test existing API tests pass with authentication updates</description>
+        <approach>Update test fixtures to include auth tokens, verify all existing tests still pass</approach>
+      </test>
+      <test criterion="AC4">
+        <description>Test role-based access control for CRITICAL endpoints</description>
+        <approach>Test POST /api/v1/auth/refresh with valid user (200), invalid token (401). Test POST /api/v1/users/ with OWNER (200), MANAGER (403), unauthenticated (401)</approach>
+      </test>
+      <test criterion="AC4">
+        <description>Test role-based access control for HIGH priority endpoints</description>
+        <approach>Test GET /api/v1/users/{user_id} with OWNER (200), MANAGER (200), VIEWER (403), unauthenticated (401)</approach>
+      </test>
+      <test criterion="AC5">
+        <description>Test security regression - verify RLS policies still work after RBAC changes</description>
+        <approach>Run existing tenant isolation tests, verify cross-tenant access still blocked</approach>
+      </test>
+    </ideas>
+  </tests>
+</story-context>

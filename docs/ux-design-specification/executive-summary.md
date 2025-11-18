@@ -2,7 +2,7 @@
 
 ## Project Vision
 
-**Ayni** transforms how multi-location retail SMBs in Chile and Latin America understand their business performance. By replacing teams of data engineers, scientists, and analysts with automated analytics infrastructure, Ayni delivers enterprise-grade insights at SMB-friendly prices.
+**MasMeCrece** transforms how multi-location retail SMBs in Chile and Latin America understand their business performance. By replacing teams of data engineers, scientists, and analysts with automated analytics infrastructure, MasMeCrece delivers enterprise-grade insights at SMB-friendly prices.
 
 The platform solves a critical blind spot: retail business owners with 3-10 locations have transaction data scattered across multiple POS systems but lack the analytical infrastructure to turn this data into competitive intelligence. We're essentially building "Warcraft Logs for Business" - making performance analytics engaging through gamification while delivering serious business value.
 

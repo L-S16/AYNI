@@ -9,13 +9,13 @@
 **Rationale:**
 - Cookiecutter provides production-ready backend (auth, DB, Docker)
 - Deleting frontend avoids weeks of Chakra migration
-- Fresh Tailwind build is cleaner and Ayni-specific
+- Fresh Tailwind build is cleaner and MasMeCrece-specific
 - Same development time, better long-term maintainability
 
 **Consequences:**
 - First story must delete frontend and rebuild
 - Need to reference cookiecutter auth patterns
-- Cleaner codebase optimized for Ayni
+- Cleaner codebase optimized for MasMeCrece
 
 ## ADR-002: PostgreSQL RLS for Multi-Tenant Isolation
 

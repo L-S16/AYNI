@@ -1,0 +1,328 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>9</storyId>
+    <title>Observability & Monitoring Setup</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-13</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/1-9-observability-monitoring-setup.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>comprehensive observability and monitoring</iWant>
+    <soThat>we detect and fix issues before users experience them</soThat>
+    <tasks>
+      - Set up Sentry error tracking (AC: 2)
+        - Install Sentry SDK dependencies (sentry-sdk[fastapi], @sentry/react)
+        - Add Sentry configuration to backend/app/core/config.py (SENTRY_DSN environment variable)
+        - Initialize Sentry in backend (backend/app/main.py) with FastAPI integration
+        - Initialize Sentry in frontend (frontend/src/main.tsx) with React integration
+        - Configure error grouping and release tracking
+        - Test backend exception capture (trigger test error via endpoint)
+        - Test frontend error capture (trigger test React error)
+
+      - Implement performance monitoring middleware (AC: 3)
+        - Create backend/app/api/middleware/performance.py with request timing middleware
+        - Track API response times (p50, p95, p99) using Sentry performance monitoring
+        - Add slow query logging for database queries >500ms
+        - Configure Sentry to capture frontend page load times and web vitals
+        - Add performance metrics to /api/v1/health endpoint (request count, avg response time)
+        - Write pytest for performance middleware
+
+      - Configure Celery task monitoring (AC: 4)
+        - Add Celery event monitoring configuration to backend/app/workers/celery_app.py
+        - Install Flower for Celery monitoring UI (flower)
+        - Create API endpoint GET /api/v1/monitoring/celery/tasks to expose task status
+        - Track task queue depth via Celery inspect API
+        - Track failed task retry attempts in Sentry
+        - Configure Flower authentication (basic auth with env variables)
+        - Document Flower startup command in README
+
+      - Configure monitoring alerts (AC: 5)
+        - Set up Sentry alert rules for API error rate >1%
+        - Configure Sentry alert for aggregation job failures (tag: task_name=aggregation)
+        - Configure Sentry alert for database connection failures
+        - Add webhook delivery failure detection (placeholder for Story 8.7)
+        - Configure alert channels (email notifications to team)
+        - Test alert triggers with simulated errors
+
+      - Create monitoring dashboard endpoint (AC: 6)
+        - Create GET /api/v1/monitoring/metrics endpoint returning key metrics
+        - Metrics: uptime (seconds since start), error rate (errors/total requests), avg response time
+        - Include Celery task stats: pending tasks, completed (24h), failed (24h)
+        - Include Redis health status and connection count
+        - Cache metrics with 1-minute TTL (use existing cache utilities)
+        - Write pytest for metrics endpoint
+
+      - Local development monitoring setup (AC: All)
+        - Add Sentry DSN to .env.example with placeholder
+        - Document Sentry project setup in README (create free account)
+        - Add Flower service to docker-compose.yml (port 5555)
+        - Test full monitoring stack locally (Sentry + Flower + metrics endpoint)
+
+      - Production deployment configuration (AC: All)
+        - Add SENTRY_DSN environment variable in Railway dashboard
+        - Add Flower service to Railway (separate service, same codebase)
+        - Configure Sentry releases for deployment tracking (GitHub Actions integration)
+        - Document monitoring access: Sentry dashboard URL, Flower URL
+        - Test monitoring in production (verify errors appear in Sentry)
+
+      - Integration testing and validation (AC: All)
+        - Write integration test for Sentry error capture (backend + frontend)
+        - Write integration test for performance middleware timing
+        - Write integration test for metrics endpoint (verify all metrics present)
+        - Test Celery task monitoring via Flower UI
+        - Test alert delivery (trigger test error, verify email received)
+        - Verify all tests pass in CI pipeline
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC1: Given the application is running in production, when errors or performance issues occur, then monitoring systems capture and alert on critical events
+
+    AC2: Error tracking is configured (Sentry or similar):
+    - JavaScript errors from frontend
+    - Python exceptions from backend
+    - Error grouping and stack traces
+
+    AC3: Performance monitoring tracks:
+    - API response times (p50, p95, p99)
+    - Database query performance
+    - Frontend page load times
+
+    AC4: Celery task monitoring shows:
+    - Aggregation job status (running, failed, completed)
+    - Task queue depth
+    - Failed task retry attempts
+
+    AC5: Alerts are configured for:
+    - API error rate >1%
+    - Aggregation job failures
+    - Database connection failures
+    - Webhook delivery failures (Story 8.7)
+
+    AC6: Dashboard displays key metrics: uptime, error rates, response times
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 1 - Story 1.9 Requirements</title>
+        <section>Story 1.9: Observability & Monitoring Setup</section>
+        <snippet>Sentry for error tracking (JavaScript + Python), performance monitoring (p50/p95/p99), Celery monitoring via Flower, alerts for API error rate >1%, aggregation failures, database failures. Prevents silent failures that cause churn.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Monitoring & Logging Architecture</title>
+        <section>Monitoring</section>
+        <snippet>Railway Logs for MVP operations monitoring, Sentry for future error tracking. Structured logging with tenant context using structlog/loguru.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Integration Points - Backend ↔ gabeda_core</title>
+        <section>Logging Configuration</section>
+        <snippet>Configure gabeda_core logger to use app logger, log data quality metrics with tenant_id context.</snippet>
+      </doc>
+      <doc>
+        <path>.bmad-ephemeral/stories/tech-spec-epic-1.md</path>
+        <title>Epic 1 Technical Specification - Observability</title>
+        <section>Observability</section>
+        <snippet>Error tracking with Sentry (frontend JS errors, backend Python exceptions). Performance monitoring tracks API response times, database queries, Celery tasks from Day 1. Railway Logs for MVP, Datadog/NewRelic post-MVP.</snippet>
+      </doc>
+      <doc>
+        <path>.bmad-ephemeral/stories/tech-spec-epic-1.md</path>
+        <title>Non-Functional Requirements - Error Handling</title>
+        <section>NFR - Error Handling (NFR3.8-3.11)</section>
+        <snippet>Global exception handler, user-facing errors in Spanish, structured logging with tenant_id/user_id/request_id. Critical errors trigger alerts via Sentry (Story 1.9).</snippet>
+      </doc>
+      <doc>
+        <path>.bmad-ephemeral/stories/tech-spec-epic-1.md</path>
+        <title>Non-Functional Requirements - Background Jobs</title>
+        <section>NFR - Background Job Processing (NFR3.12-3.16)</section>
+        <snippet>Celery tasks retry 3x with exponential backoff. Failed jobs logged with context. Monitoring dashboard shows queue depth, processing time, failure rate (Story 1.9).</snippet>
+      </doc>
+      <doc>
+        <path>.bmad-ephemeral/stories/1-9-observability-monitoring-setup.md</path>
+        <title>Story Dev Notes - Learnings from Story 1.4</title>
+        <section>Learnings from Previous Story</section>
+        <snippet>Leverage existing health endpoint, Redis client, Celery app, caching utilities. Use @cache_result(ttl=60) for metrics. Critical bug prevention: ensure monitoring endpoint returns 503 if critical services down.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/core/config.py</path>
+        <kind>configuration</kind>
+        <symbol>Settings</symbol>
+        <lines>26-134</lines>
+        <reason>Settings class with Pydantic validation. Already has SENTRY_DSN (line 52) configured but not fully integrated. Need to add SENTRY_ENVIRONMENT, SENTRY_TRACES_SAMPLE_RATE, FLOWER_BASIC_AUTH settings.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/health.py</path>
+        <kind>api_endpoint</kind>
+        <symbol>detailed_health</symbol>
+        <lines>22-85</lines>
+        <reason>Existing health check endpoint with database and Redis connectivity checks. Provides pattern for latency measurement and status code handling. Story 1.9 adds separate /monitoring/metrics endpoint.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/redis.py</path>
+        <kind>service</kind>
+        <symbol>RedisClient</symbol>
+        <lines>all</lines>
+        <reason>Redis client singleton for caching and monitoring metrics storage. Use RedisClient.get_client() for storing monitoring data.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/cache.py</path>
+        <kind>utility</kind>
+        <symbol>cache_result</symbol>
+        <lines>55-123</lines>
+        <reason>Caching decorator with TTL and tenant isolation. Use @cache_result(ttl=60) for monitoring metrics endpoint (1-minute cache).</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/workers/celery_app.py</path>
+        <kind>worker_config</kind>
+        <symbol>celery_app</symbol>
+        <lines>14-44</lines>
+        <reason>Celery configuration with Redis broker/backend. Need to add worker_send_task_events=True, task_send_sent_event=True, task_track_started=True for Flower monitoring.</reason>
+      </artifact>
+      <artifact>
+        <path>docker-compose.yml</path>
+        <kind>infrastructure</kind>
+        <symbol>celery service</symbol>
+        <lines>182-213</lines>
+        <reason>Existing Celery worker service. Need to add Flower service (port 5555) with similar configuration for monitoring dashboard.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/pyproject.toml</path>
+        <kind>dependencies</kind>
+        <symbol>dependencies</symbol>
+        <lines>6-29</lines>
+        <reason>Project dependencies. Sentry SDK already included (line 22). Need to add 'flower' package for Celery monitoring.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/package.json</path>
+        <kind>dependencies</kind>
+        <symbol>dependencies</symbol>
+        <lines>12-21</lines>
+        <reason>Frontend dependencies. Need to add '@sentry/react' for frontend error tracking.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="sentry-sdk" version="&lt;2.0.0,&gt;=1.40.6" extras="[fastapi]" status="installed" />
+        <package name="celery" version="5.5.3" extras="[redis]" status="installed" />
+        <package name="redis" version="&gt;=5.0.0" status="installed" />
+        <package name="flower" version="latest" status="to_install" note="Celery monitoring dashboard" />
+      </python>
+      <node>
+        <package name="@sentry/react" version="latest" status="to_install" note="Frontend error tracking and performance monitoring" />
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Error Context: Include tenant_id, user_id, request_id in all error reports for debugging</constraint>
+    <constraint>Release Tracking: Tag errors with git commit SHA for deployment correlation</constraint>
+    <constraint>Sampling Strategy: 100% error capture, 10% performance transaction sampling (configurable)</constraint>
+    <constraint>Privacy: Scrub sensitive data (passwords, JWT tokens, PII) from error reports using before_send hook</constraint>
+    <constraint>Performance Baseline: Establish p95 &lt;500ms for dashboard APIs after deployment</constraint>
+    <constraint>Slow Query Threshold: Log database queries &gt;500ms with full SQL and parameters</constraint>
+    <constraint>Alert Thresholds: API error rate &gt;1% over 5-minute window, immediate alert on critical task failures</constraint>
+    <constraint>Monitoring Endpoint: Separate /api/v1/monitoring/metrics endpoint (don't overload /health)</constraint>
+    <constraint>Status Codes: Monitoring metrics endpoint returns 503 if critical services down (learned from Story 1.4 bug)</constraint>
+    <constraint>Metrics Caching: Cache monitoring metrics with 1-minute TTL using existing cache utilities</constraint>
+    <constraint>Flower Authentication: Protect Flower UI with basic auth (FLOWER_BASIC_AUTH env variable)</constraint>
+    <constraint>Task History Retention: Store Celery task history for 7 days (Flower default)</constraint>
+    <constraint>Structured Logging: All logs in JSON format with tenant context (following architecture.md guidance)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>GET /api/v1/monitoring/metrics</name>
+      <kind>REST endpoint</kind>
+      <signature>
+{
+  "status": "healthy",
+  "uptime_seconds": 86400,
+  "error_rate_percent": 0.05,
+  "api_metrics": {
+    "total_requests_24h": 12450,
+    "avg_response_time_ms": 125,
+    "p95_response_time_ms": 450,
+    "p99_response_time_ms": 890
+  },
+  "celery_metrics": {
+    "pending_tasks": 3,
+    "completed_24h": 156,
+    "failed_24h": 2,
+    "active_workers": 4
+  },
+  "services": {
+    "database": {"status": "healthy", "latency_ms": 5},
+    "redis": {"status": "healthy", "latency_ms": 2}
+  }
+}
+      </signature>
+      <path>backend/app/api/v1/endpoints/monitoring.py (to be created)</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/monitoring/celery/tasks</name>
+      <kind>REST endpoint</kind>
+      <signature>Returns current Celery task status from celery_app.control.inspect()</signature>
+      <path>backend/app/api/v1/endpoints/monitoring.py (to be created)</path>
+    </interface>
+    <interface>
+      <name>Sentry.init()</name>
+      <kind>Initialization function</kind>
+      <signature>sentry_sdk.init(dsn, environment, traces_sample_rate, integrations, before_send, release)</signature>
+      <path>backend/app/main.py (to be modified)</path>
+    </interface>
+    <interface>
+      <name>Performance Middleware</name>
+      <kind>FastAPI middleware</kind>
+      <signature>async def performance_middleware(request: Request, call_next) -&gt; Response</signature>
+      <path>backend/app/api/middleware/performance.py (to be created)</path>
+    </interface>
+    <interface>
+      <name>celery_app.control.inspect()</name>
+      <kind>Celery API</kind>
+      <signature>inspect().stats(), inspect().active(), inspect().scheduled(), inspect().reserved()</signature>
+      <path>backend/app/workers/celery_app.py (existing)</path>
+    </interface>
+    <interface>
+      <name>@cache_result decorator</name>
+      <kind>Caching utility</kind>
+      <signature>@cache_result(ttl: int, key_prefix: str, tenant_key: str | None)</signature>
+      <path>backend/app/core/cache.py (existing - line 55)</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>pytest with pytest-asyncio for backend async tests. Follow existing patterns from tests/core/test_redis.py and tests/api/routes/test_tasks.py. Integration tests verify Sentry error capture, performance middleware timing, and metrics endpoint responses. Test alert delivery with simulated errors. Ensure monitoring endpoint returns 503 when critical services are down (prevents Story 1.4 bug pattern).</standards>
+    <locations>
+      <location>backend/tests/api/routes/test_monitoring.py (new)</location>
+      <location>backend/tests/api/middleware/test_performance.py (new)</location>
+      <location>backend/tests/integration/test_sentry.py (new)</location>
+    </locations>
+    <ideas>
+      <test_idea ac="AC2">test_sentry_backend_exception_capture - Trigger test endpoint error, verify captured in Sentry</test_idea>
+      <test_idea ac="AC2">test_sentry_frontend_error_capture - Trigger React error boundary, verify captured in Sentry</test_idea>
+      <test_idea ac="AC2">test_sentry_error_grouping - Verify identical errors grouped by stack trace</test_idea>
+      <test_idea ac="AC2">test_sentry_scrubs_sensitive_data - Verify passwords/tokens not in error reports</test_idea>
+      <test_idea ac="AC3">test_performance_middleware_timing - Verify X-Response-Time header present</test_idea>
+      <test_idea ac="AC3">test_performance_middleware_slow_request_logged - Trigger slow request (&gt;500ms), verify warning logged</test_idea>
+      <test_idea ac="AC3">test_metrics_endpoint_percentiles - Verify p50, p95, p99 response times calculated correctly</test_idea>
+      <test_idea ac="AC4">test_celery_monitoring_metrics - Verify celery_app.control.inspect() returns task stats</test_idea>
+      <test_idea ac="AC4">test_flower_ui_authentication - Verify Flower UI requires basic auth credentials</test_idea>
+      <test_idea ac="AC4">test_failed_task_retry_tracking - Trigger task failure, verify retry attempts logged in Sentry</test_idea>
+      <test_idea ac="AC5">test_sentry_alert_api_error_rate - Configure alert rule, verify triggers when error rate &gt;1%</test_idea>
+      <test_idea ac="AC5">test_alert_email_delivery - Simulate critical error, verify email sent to team</test_idea>
+      <test_idea ac="AC6">test_monitoring_metrics_endpoint_success - Verify all metrics present in response</test_idea>
+      <test_idea ac="AC6">test_monitoring_metrics_returns_503_when_critical_services_down - Database down → 503 (learned from Story 1.4)</test_idea>
+      <test_idea ac="AC6">test_monitoring_metrics_cached - Verify 1-minute TTL caching via Redis</test_idea>
+      <test_idea ac="All">test_integration_full_monitoring_stack - End-to-end test: error → Sentry, metrics → cached, alerts → delivered</test_idea>
+    </ideas>
+  </tests>
+</story-context>

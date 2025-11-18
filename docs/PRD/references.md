@@ -2,7 +2,7 @@
 
 ## Source Documentation
 
-- **Product Brief:** [docs/product-brief-ayni-2025-11-11.md](docs/product-brief-ayni-2025-11-11.md)
+- **Product Brief:** [docs/product-brief-masmecrece-2025-11-11.md](docs/product-brief-masmecrece-2025-11-11.md)
 - **Market Research:** [docs/bmm-research-market-2025-11-10.md](docs/bmm-research-market-2025-11-10.md)
 - **User Research:** [docs/bmm-research-user-2025-11-10.md](docs/bmm-research-user-2025-11-10.md)
 - **Competitive Analysis:** [docs/bmm-research-competitive-2025-11-10.md](docs/bmm-research-competitive-2025-11-10.md)

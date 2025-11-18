@@ -1,6 +1,6 @@
-# Ayni - Architecture Document
+# MasMeCrece - Architecture Document
 
-**Project:** Ayni - Multi-location retail analytics SaaS platform
+**Project:** MasMeCrece - Multi-location retail analytics SaaS platform
 **Author:** Gabe (with BMM Architect agent)
 **Date:** 2025-11-12
 **Version:** 1.0
@@ -9,7 +9,7 @@
 
 ## Executive Summary
 
-Ayni is a multi-tenant SaaS platform that transforms retail analytics for Chilean and Latin American SMBs. This architecture document defines the technical foundation for building a scalable, secure system that handles multi-location analytics, cross-tenant benchmarking, and real-time dashboard performance.
+MasMeCrece is a multi-tenant SaaS platform that transforms retail analytics for Chilean and Latin American SMBs. This architecture document defines the technical foundation for building a scalable, secure system that handles multi-location analytics, cross-tenant benchmarking, and real-time dashboard performance.
 
 **Key Architectural Principles:**
 - **Multi-tenant isolation** via PostgreSQL Row-Level Security
@@ -33,7 +33,7 @@ Ayni is a multi-tenant SaaS platform that transforms retail analytics for Chilea
 cookiecutter https://github.com/tiangolo/full-stack-fastapi-postgresql
 
 # 2. Commit to preserve reference
-cd ayni
+cd masmecrece
 git init && git add . && git commit -m "Original FastAPI template"
 git tag v0.1-cookiecutter
 
@@ -132,7 +132,7 @@ This establishes the base architecture with these decisions already made:
 ## Project Structure
 
 ```
-ayni/
+masmecrece/
 ├── backend/                      # FastAPI application
 │   ├── app/
 │   │   ├── api/
@@ -364,7 +364,7 @@ ayni/
 ### Backend ↔ Frontend
 
 **Protocol:** REST API with JSON
-**Base URL:** `https://api.ayni.cl/api/v1/` (production)
+**Base URL:** `https://api.masmecrece.cl/api/v1/` (production)
 **Authentication:** JWT Bearer tokens in `Authorization` header
 
 **Request Format:**
@@ -1813,8 +1813,8 @@ services:
   postgres:
     image: postgres:17.5
     environment:
-      POSTGRES_DB: ayni_dev
-      POSTGRES_USER: ayni
+      POSTGRES_DB: masmecrece_dev
+      POSTGRES_USER: masmecrece
       POSTGRES_PASSWORD: dev_password
     ports:
       - "5432:5432"
@@ -1835,7 +1835,7 @@ services:
       - postgres
       - redis
     environment:
-      DATABASE_URL: postgresql+asyncpg://ayni:dev_password@postgres/ayni_dev
+      DATABASE_URL: postgresql+asyncpg://masmecrece:dev_password@postgres/masmecrece_dev
       REDIS_URL: redis://redis:6379
 
   celery:
@@ -1883,7 +1883,7 @@ type = "redis"
 
 **Environment Variables (Railway):**
 ```bash
-DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/ayni
+DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/masmecrece
 REDIS_URL=redis://host:6379
 SECRET_KEY=<random-secret>
 GOOGLE_OAUTH_CLIENT_ID=<google-client-id>
@@ -1896,7 +1896,7 @@ ENVIRONMENT=production
 # render.yaml
 services:
   - type: web
-    name: ayni-frontend
+    name: masmecrece-frontend
     env: static
     buildCommand: cd frontend && npm install && npm run build
     staticPublishPath: frontend/dist
@@ -1915,7 +1915,7 @@ services:
 
 **Environment Variables (Render):**
 ```bash
-VITE_API_URL=https://api.ayni.cl
+VITE_API_URL=https://api.masmecrece.cl
 VITE_ENVIRONMENT=production
 ```
 
@@ -1969,7 +1969,7 @@ def downgrade():
 railway db:backup download
 
 # Restore to local
-psql -U ayni ayni_dev < backup.sql
+psql -U masmecrece masmecrece_dev < backup.sql
 ```
 
 ### Monitoring & Alerts
@@ -2008,7 +2008,7 @@ psql -U ayni ayni_dev < backup.sql
 ```bash
 # Clone repository
 git clone <repository-url>
-cd ayni
+cd masmecrece
 
 # Backend setup
 cd backend
@@ -2096,13 +2096,13 @@ docker-compose down
 **Rationale:**
 - Cookiecutter provides production-ready backend (auth, DB, Docker)
 - Deleting frontend avoids weeks of Chakra migration
-- Fresh Tailwind build is cleaner and Ayni-specific
+- Fresh Tailwind build is cleaner and MasMeCrece-specific
 - Same development time, better long-term maintainability
 
 **Consequences:**
 - First story must delete frontend and rebuild
 - Need to reference cookiecutter auth patterns
-- Cleaner codebase optimized for Ayni
+- Cleaner codebase optimized for MasMeCrece
 
 ### ADR-002: PostgreSQL RLS for Multi-Tenant Isolation
 
@@ -2227,9 +2227,9 @@ docker-compose down
 
 ## Summary
 
-**Ayni Architecture is Ready for Implementation**
+**MasMeCrece Architecture is Ready for Implementation**
 
-This architecture document provides the complete technical foundation for building Ayni, from authentication to analytics, from multi-tenancy to mobile-first UX.
+This architecture document provides the complete technical foundation for building MasMeCrece, from authentication to analytics, from multi-tenancy to mobile-first UX.
 
 **Key Architectural Strengths:**
 1. ✅ **Multi-tenant isolation** enforced at database level (PostgreSQL RLS)

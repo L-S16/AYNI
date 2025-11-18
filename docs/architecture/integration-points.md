@@ -3,7 +3,7 @@
 ## Backend ↔ Frontend
 
 **Protocol:** REST API with JSON
-**Base URL:** `https://api.ayni.cl/api/v1/` (production)
+**Base URL:** `https://api.masmecrece.cl/api/v1/` (production)
 **Authentication:** JWT Bearer tokens in `Authorization` header
 
 **Request Format:**

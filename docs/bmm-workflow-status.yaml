@@ -1,13 +1,7 @@
 # Workflow Status Template
-# This tracks progress through BMM methodology phases
-# Phase 3/4 (Implementation) is tracked separately in sprint-status.yaml
 
-# generated: 2025-11-11
-# project: ayni
-# project_type: software
-# selected_track: method
-# field_type: greenfield
-# workflow_path: method-greenfield.yaml
+# This tracks progress through BMM methodology Analysis, Planning, and Solutioning phases.
+# Implementation phase is tracked separately in sprint-status.yaml
 
 # STATUS DEFINITIONS:
 # ==================
@@ -21,31 +15,48 @@
 #   - {file-path}: File created/found (e.g., "docs/product-brief.md")
 #   - skipped: Optional/conditional workflow that was skipped
 
-generated: "2025-11-11"
-project: "ayni"
+generated: "2025-11-18"
+project: "masmecrece"
 project_type: "software"
-selected_track: "method"
+selected_track: "bmad-method"
 field_type: "greenfield"
 workflow_path: "method-greenfield.yaml"
 
 workflow_status:
-  # Phase 0: Discovery (Optional)
-  brainstorm-project: docs/brainstorming-session-results-2025-11-10.md  # agent: analyst
-  research-market: docs/bmm-research-market-2025-11-10.md  # agent: analyst
-  research-user: docs/bmm-research-user-2025-11-10.md  # agent: analyst
-  research-competitive: docs/bmm-research-competitive-2025-11-10.md  # agent: analyst
-  research-technical: docs/bmm-research-technical-2025-11-10.md  # agent: analyst
-  product-brief: docs/product-brief-ayni-2025-11-11.md  # agent: analyst
+  # Phase 0: Discovery (Optional) - COMPLETED FROM ARCHIVE
+  brainstorm-project: "docs/discovery/brainstorming-session-results-2025-11-10.md"  # agent: analyst
+  research: "docs/discovery/bmm-research-competitive-2025-11-10.md"  # agent: analyst (Can have multiple)
+  product-brief: "docs/discovery/product-brief-ayni-2025-11-11.md"  # agent: analyst
 
-  # Phase 1: Planning
-  prd: docs/PRD.md  # agent: pm
-  validate-prd: optional  # agent: pm
-  create-ux-design: docs/ux-design-specification.md  # agent: ux-designer
+  # Phase 1: Planning - MIGRATED FROM ARCHIVE
+  prd: "docs/PRD/index.md"  # agent: pm - COMPLETED (migrated from archive)
+  validate-prd: "skipped"  # agent: pm
+  create-epics-and-stories: "skipped"  # agent: pm - Optional early epic creation
+  create-design: "docs/ux-design-specification/index.md"  # agent: ux-designer - COMPLETED (migrated)
+  create-epics-and-stories-after-ux: "skipped"  # agent: pm - Optional epic creation with UX
 
-  # Phase 2: Solutioning
-  architecture: docs/architecture.md  # agent: architect
-  validate-architecture: optional  # agent: architect
-  solutioning-gate-check: docs/implementation-readiness-report-2025-11-12.md  # agent: architect
+  # Phase 2: Solutioning - PARTIALLY COMPLETED
+  create-architecture: "docs/architecture/index.md"  # agent: architect - COMPLETED (migrated)
+  create-epics-and-stories-final: "required"  # agent: pm - NEEDS REGENERATION (v6 migration requirement)
+  test-design: "recommended"  # agent: tea - NEW in v6
+  validate-architecture: "optional"  # agent: architect
+  implementation-readiness: "required"  # agent: architect - NEW workflow name (was solutioning-gate-check)
 
-  # Phase 3: Implementation
-  sprint-planning: .bmad-ephemeral/sprint-status.yaml  # agent: sm
+  # Phase 3: Implementation - IN PROGRESS
+  sprint-planning: "docs/sprint-artifacts/sprint-status.yaml"  # agent: sm - COMPLETED (migrated)
+
+# Migration Notes:
+# ================
+# - Project renamed from "Ayni" to "masmecrece"
+# - All planning artifacts (PRD, UX, Architecture) migrated from archive
+# - Sprint artifacts migrated from .bmad-ephemeral/ to docs/sprint-artifacts/
+# - Epics need regeneration using new create-epics-and-stories workflow (v6 requirement)
+# - Implementation-readiness replaces solutioning-gate-check (new name in v6)
+# - Sprint status shows Epic 1 and Epic 2 are in progress/done
+# - Track updated from "method" to "bmad-method" (v6 terminology)
+
+# Next Steps:
+# ===========
+# 1. Run create-epics-and-stories workflow to regenerate epics with full PRD+UX+Architecture context
+# 2. Run implementation-readiness workflow to validate cohesion before continuing implementation
+# 3. Continue sprint execution with existing sprint-status.yaml tracking

@@ -1,4 +1,4 @@
-# ayni UX Design Specification
+# masmecrece UX Design Specification
 
 _Created on 2025-11-11 by Gabe_
 _Generated using BMad Method - Create UX Design Workflow v1.0_
@@ -9,7 +9,7 @@ _Generated using BMad Method - Create UX Design Workflow v1.0_
 
 ### Project Vision
 
-**Ayni** transforms how multi-location retail SMBs in Chile and Latin America understand their business performance. By replacing teams of data engineers, scientists, and analysts with automated analytics infrastructure, Ayni delivers enterprise-grade insights at SMB-friendly prices.
+**MasMeCrece** transforms how multi-location retail SMBs in Chile and Latin America understand their business performance. By replacing teams of data engineers, scientists, and analysts with automated analytics infrastructure, MasMeCrece delivers enterprise-grade insights at SMB-friendly prices.
 
 The platform solves a critical blind spot: retail business owners with 3-10 locations have transaction data scattered across multiple POS systems but lack the analytical infrastructure to turn this data into competitive intelligence. We're essentially building "Warcraft Logs for Business" - making performance analytics engaging through gamification while delivering serious business value.
 
@@ -133,7 +133,7 @@ npm install axios react-router-dom @tanstack/react-query zustand
 - **Perfect for dense layouts** inspired by Warcraft Logs
 - **Excellent for data tables** and analytics displays
 - **Dark mode first-class** support for gaming aesthetic
-- **Highly customizable** for unique Ayni brand
+- **Highly customizable** for unique MasMeCrece brand
 
 **What We Keep from Cookiecutter (for reference):**
 - Auth flow patterns from `hooks/useAuth.ts`
@@ -152,7 +152,7 @@ npm install axios react-router-dom @tanstack/react-query zustand
   - Dense data tables with heatmaps
 
 **Available Premium Resources:**
-- Tailwind UI components stored in `/home/khujta/projects/bmad/ayni/.ignore/tailwind_templates/`
+- Tailwind UI components stored in `/home/khujta/projects/bmad/masmecrece/.ignore/tailwind_templates/`
 - Can reference and adapt these for rapid development
 - Already optimized and production-ready
 
@@ -176,7 +176,7 @@ The core experience is **The Percentile Reveal** - that moment when users discov
 - Color-coded tier appears (Green/Blue/Purple/Grey)
 - Immediate understanding: "I'm doing better than 68% of similar businesses"
 
-**Why This Defines Ayni:**
+**Why This Defines MasMeCrece:**
 - **Unique differentiator** - No Chilean SMB tool shows competitive rankings
 - **Emotional hook** - Triggers competitive motivation
 - **Network effect** - Every new user makes rankings more valuable
@@ -463,7 +463,7 @@ Based on analytics insights and Chilean SMB reality:
    - Clean report card
    - Key metrics visible
    - Percentile highlighted
-   - Ayni branding
+   - MasMeCrece branding
 
 3. **Add context**
    - "Mira nuestro progreso este mes"
@@ -998,20 +998,20 @@ This UX design prioritizes the reality of Chilean retail SMBs: owners checking m
 
 ### Related Documents
 
-- Product Requirements: `/home/khujta/projects/bmad/ayni/docs/*prd*.md`
-- Product Brief: `/home/khujta/projects/bmad/ayni/docs/*brief*.md`
-- Brainstorming: `/home/khujta/projects/bmad/ayni/docs/*brainstorm*.md`
+- Product Requirements: `/home/khujta/projects/bmad/masmecrece/docs/*prd*.md`
+- Product Brief: `/home/khujta/projects/bmad/masmecrece/docs/*brief*.md`
+- Brainstorming: `/home/khujta/projects/bmad/masmecrece/docs/*brainstorm*.md`
 
 ### Core Interactive Deliverables
 
 This UX Design Specification was created through visual collaboration:
 
-- **Color Theme Visualizer**: /home/khujta/projects/bmad/ayni/docs/ux-color-themes.html
+- **Color Theme Visualizer**: /home/khujta/projects/bmad/masmecrece/docs/ux-color-themes.html
   - Interactive HTML showing all color theme options explored
   - Live UI component examples in each theme
   - Side-by-side comparison and semantic color usage
 
-- **Design Direction Mockups**: /home/khujta/projects/bmad/ayni/docs/ux-design-directions.html
+- **Design Direction Mockups**: /home/khujta/projects/bmad/masmecrece/docs/ux-design-directions.html
   - Interactive HTML with 6-8 complete design approaches
   - Full-screen mockups of key screens
   - Design philosophy and rationale for each direction

@@ -14,7 +14,7 @@ The core experience is **The Percentile Reveal** - that moment when users discov
 - Color-coded tier appears (Green/Blue/Purple/Grey)
 - Immediate understanding: "I'm doing better than 68% of similar businesses"
 
-**Why This Defines Ayni:**
+**Why This Defines MasMeCrece:**
 - **Unique differentiator** - No Chilean SMB tool shows competitive rankings
 - **Emotional hook** - Triggers competitive motivation
 - **Network effect** - Every new user makes rankings more valuable

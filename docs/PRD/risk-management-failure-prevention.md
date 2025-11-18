@@ -2,7 +2,7 @@
 
 ## Pre-mortem Analysis: Critical Failure Paths Identified
 
-**Scenario: December 2026 - What if Ayni fails?**
+**Scenario: December 2026 - What if MasMeCrece fails?**
 
 To prevent failure, we've identified 5 critical risk paths and built mitigation strategies into requirements:
 

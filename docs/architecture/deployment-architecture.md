@@ -19,8 +19,8 @@ services:
   postgres:
     image: postgres:17.5
     environment:
-      POSTGRES_DB: ayni_dev
-      POSTGRES_USER: ayni
+      POSTGRES_DB: masmecrece_dev
+      POSTGRES_USER: masmecrece
       POSTGRES_PASSWORD: dev_password
     ports:
       - "5432:5432"
@@ -41,7 +41,7 @@ services:
       - postgres
       - redis
     environment:
-      DATABASE_URL: postgresql+asyncpg://ayni:dev_password@postgres/ayni_dev
+      DATABASE_URL: postgresql+asyncpg://masmecrece:dev_password@postgres/masmecrece_dev
       REDIS_URL: redis://redis:6379
 
   celery:
@@ -89,7 +89,7 @@ type = "redis"
 
 **Environment Variables (Railway):**
 ```bash
-DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/ayni
+DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/masmecrece
 REDIS_URL=redis://host:6379
 SECRET_KEY=<random-secret>
 GOOGLE_OAUTH_CLIENT_ID=<google-client-id>
@@ -102,7 +102,7 @@ ENVIRONMENT=production
 # render.yaml
 services:
   - type: web
-    name: ayni-frontend
+    name: masmecrece-frontend
     env: static
     buildCommand: cd frontend && npm install && npm run build
     staticPublishPath: frontend/dist
@@ -121,7 +121,7 @@ services:
 
 **Environment Variables (Render):**
 ```bash
-VITE_API_URL=https://api.ayni.cl
+VITE_API_URL=https://api.masmecrece.cl
 VITE_ENVIRONMENT=production
 ```
 
@@ -175,7 +175,7 @@ def downgrade():
 railway db:backup download
 
 # Restore to local
-psql -U ayni ayni_dev < backup.sql
+psql -U masmecrece masmecrece_dev < backup.sql
 ```
 
 ## Monitoring & Alerts

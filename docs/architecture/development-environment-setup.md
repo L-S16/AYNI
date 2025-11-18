@@ -20,7 +20,7 @@
 ```bash
 # Clone repository
 git clone <repository-url>
-cd ayni
+cd masmecrece
 
 # Backend setup
 cd backend

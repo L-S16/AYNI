@@ -1,8 +1,8 @@
-# Ayni - Architecture Document
+# MasMeCrece - Architecture Document
 
 ## Table of Contents
 
-- [Ayni - Architecture Document](#table-of-contents)
+- [MasMeCrece - Architecture Document](#table-of-contents)
   - [Executive Summary](./executive-summary.md)
   - [Project Initialization](./project-initialization.md)
     - [First Implementation Story: Setup Foundation](./project-initialization.md#first-implementation-story-setup-foundation)

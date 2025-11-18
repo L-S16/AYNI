@@ -1,0 +1,146 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2.6</epicId>
+    <storyId>2.6.3</storyId>
+    <title>Update Test Fixtures for Role-Based RBAC Authentication</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-16</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/2-6-3-update-rbac-test-fixtures.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>to update the test infrastructure to support role-based authentication</iWant>
+    <soThat>all API tests properly verify RBAC protection and the CI/CD pipeline passes</soThat>
+    <tasks>
+      - Task 1: Create role-based user fixtures (owner, manager, analyst, viewer)
+      - Task 2: Create role-based client fixtures with JWT tokens
+      - Task 3: Update items endpoint tests (11 tests)
+      - Task 4: Update users endpoint tests (20 tests)
+      - Task 5: Update monitoring endpoint tests (6 tests)
+      - Task 6: Update tasks endpoint tests (4 tests)
+      - Task 7: Update private endpoint tests (1 test)
+      - Task 8: Update utilities endpoint tests
+      - Task 9: Verify RBAC coverage and run full test suite
+      - Task 10: Update test documentation
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    - All API tests pass with proper role-based JWT tokens
+    - Test fixtures exist for OWNER, MANAGER, ANALYST, and VIEWER roles
+    - Each protected endpoint has test coverage for:
+      * Success case with correct role
+      * 403 Forbidden for insufficient permissions
+      * 401 Unauthorized for missing authentication
+      * All allowed roles can successfully access
+    - CI/CD pipeline passes with 0 test failures
+    - Test coverage remains above 80% for all protected endpoints
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Epic 2: Authentication &amp; User Management - Story 2.6</section>
+        <snippet>Story 2.6 implements Role-Based Access Control with 4 roles (Owner, Manager, Analyst, Viewer). Permissions enforced at API level via FastAPI dependencies. Story 2.6.1 created RBAC audit tool to prevent privilege escalation vulnerabilities by scanning endpoints for missing @require_role decorators.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture/testing-strategy.md</path>
+        <title>Testing Strategy</title>
+        <section>Backend Testing - Integration Tests</section>
+        <snippet>Key principles: At most 1 mocking test per function, at least 1 integration test using real components. Backend uses pytest + TestClient. Coverage target: 70% overall, 90% for critical paths (auth, RLS, CSV processing). RLS tests verify tenant isolation.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture/testing-strategy.md</path>
+        <title>Testing Strategy</title>
+        <section>Testing Philosophy</section>
+        <snippet>Prioritize real-world testing over mocked tests. Critical paths MUST be tested with Playwright + Chrome DevTools. Verify actual page renders, not blank screens. Integration tests use real test database.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>test fixture</kind>
+        <symbol>owner_user_token_headers, manager_user_token_headers, analyst_user_token_headers, viewer_user_token_headers</symbol>
+        <lines>101-134</lines>
+        <reason>Existing role-based fixture pattern that creates authenticated users with different roles. Story 2.6.2 already created these fixtures - they need to be used consistently across all test files.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>helper function</kind>
+        <symbol>_create_user_with_role</symbol>
+        <lines>60-86</lines>
+        <reason>Factory function for creating test users with specific roles and auth headers. Pattern to follow for any additional role-based fixtures.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>require_role</symbol>
+        <lines>183-225</lines>
+        <reason>Factory function that creates RBAC enforcement dependency. Used in endpoint decorators to restrict access by role. Critical for understanding how endpoints are protected.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>enum</kind>
+        <symbol>UserRole</symbol>
+        <lines>76-83</lines>
+        <reason>Enum defining the four RBAC roles: OWNER, MANAGER, ANALYST, VIEWER. Must be used consistently in all tests.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/api/test_rbac.py</path>
+        <kind>test</kind>
+        <symbol>create_test_user_with_role</symbol>
+        <lines>31-74</lines>
+        <reason>Async fixture factory showing pattern for creating users with roles in async tests. Alternative pattern to conftest.py fixtures for async-specific tests.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="pytest" version=">=7.4.3,<8.0.0" />
+        <package name="pytest-cov" version=">=6.3.0" />
+        <package name="fastapi" version=">=0.114.2,<1.0.0" />
+        <package name="sqlmodel" version=">=0.0.21,<1.0.0" />
+        <package name="asyncpg" version=">=0.29.0,<1.0.0" />
+        <package name="pyjwt" version=">=2.8.0,<3.0.0" />
+        <package name="httpx" version=">=0.25.1,<1.0.0" note="for TestClient" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - All test fixtures must use the existing role-based fixtures from conftest.py (owner_user_token_headers, manager_user_token_headers, analyst_user_token_headers, viewer_user_token_headers)
+    - Tests must verify both success cases (correct role) AND failure cases (403 Forbidden for insufficient permissions)
+    - Async tests must properly use AsyncSession and await database operations
+    - Test coverage must remain above 80% for all protected endpoints
+    - All role-based tests must use UserRole enum, not hardcoded strings
+    - Tests must validate error response format: {"detail": "Insufficient permissions. Required roles: [...]"}
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>require_role decorator</name>
+      <kind>FastAPI dependency</kind>
+      <signature>require_role(*allowed_roles: UserRole) -> Callable[[CurrentUser], User]</signature>
+      <path>backend/app/api/deps.py:183-225</path>
+    </interface>
+    <interface>
+      <name>Role-based fixture pattern</name>
+      <kind>pytest fixture</kind>
+      <signature>_create_user_with_role(db: Session, client: TestClient, role: UserRole, tenant_id: int | None = None) -> tuple[User, dict[str, str]]</signature>
+      <path>backend/tests/conftest.py:60-86</path>
+    </interface>
+    <interface>
+      <name>Authentication headers</name>
+      <kind>test utility</kind>
+      <signature>{"Authorization": f"Bearer {access_token}"}</signature>
+      <path>backend/tests/conftest.py:105-134</path>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>Backend testing uses pytest with TestClient for integration tests. Key principles: At most 1 mocking test per function, at least 1 integration test using real components. Coverage target: 70% overall, 90% for critical paths (auth, RLS, CSV). Use AsyncSession for async database operations. All role-based tests must use UserRole enum. Test both success cases (correct role) and failure cases (403 Forbidden). Fixtures scope: module for performance.</standards>
+    <locations>backend/tests/conftest.py, backend/tests/api/routes/test_items.py, backend/tests/api/routes/test_users.py, backend/tests/api/routes/test_monitoring.py, backend/tests/api/routes/test_tasks.py, backend/tests/api/routes/test_private.py, backend/tests/api/routes/test_utils.py, backend/tests/api/test_rbac.py</locations>
+    <ideas>Test all role fixtures create valid tokens. For OWNER-only endpoints: test success with owner, 403 with manager/analyst/viewer. For OWNER+MANAGER endpoints: test success with both, 403 with analyst/viewer. For authenticated endpoints: test success with any role, 401 without token. Run full test suite with pytest backend/tests/api/ -v. Verify coverage above 80% with pytest --cov=app --cov-report=term-missing.</ideas>
+  </tests>
+</story-context>

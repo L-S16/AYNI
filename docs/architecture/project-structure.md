@@ -1,7 +1,7 @@
 # Project Structure
 
 ```
-ayni/
+masmecrece/
 ├── backend/                      # FastAPI application
 │   ├── app/
 │   │   ├── api/

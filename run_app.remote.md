@@ -8,13 +8,13 @@ This guide covers the production deployment on Railway (backend) and Render (fro
 
 | Service | Platform | URL | Status |
 |---------|----------|-----|--------|
-| **Frontend** | Render | https://ayni-frontend.onrender.com |  Live |
-| **Backend API** | Railway | https://ayni-backend-production.up.railway.app |  Live |
-| **Celery Worker** | Railway | (Background service) |  Running |
+| **Frontend** | Render | https://ayni-frontend.onrender.com | ✓ Live |
+| **Backend API** | Railway | https://ayni-backend-production.up.railway.app | ✓ Live |
+| **Celery Worker** | Railway | (Background service) | ✓ Running |
 | **Flower UI** | Railway | https://ayni-flower-production.up.railway.app |  Live |
 | **Sentry** | Sentry.io | https://sentry.io/organizations/ayni |  Monitoring |
-| **PostgreSQL** | Railway | (Managed service) |  Connected |
-| **Redis** | Railway | (Managed service) |  Connected |
+| **PostgreSQL** | Railway | (Managed service) | ✓ Connected |
+| **Redis** | Railway | (Managed service) | ✓ Connected |
 
 ---
 
@@ -97,7 +97,7 @@ GitHub Repository (Brownbull/ayni)
    - Railway auto-deploys backend + Celery worker
    - Render auto-deploys frontend
 4. **Health checks verify services**
-5. **Deployment complete** 
+5. **Deployment complete** ✓
 
 ### CI Status Badges
 
@@ -376,7 +376,7 @@ railway rollback --service ayni-backend
 4. Click **"..."** menu on working deployment
 5. Click **"Redeploy"**
 
-**-> Important**: Railway rollback only reverts application code, NOT database migrations. See Database Rollback section below.
+⚠️ **Important**: Railway rollback only reverts application code, NOT database migrations. See Database Rollback section below.
 
 ### Render Frontend Rollback
 
@@ -389,7 +389,7 @@ railway rollback --service ayni-backend
 
 ### Database Migration Rollback
 
-**-> CAUTION**: Database rollbacks are potentially destructive. Always test in staging first.
+⚠️ **CAUTION**: Database rollbacks are potentially destructive. Always test in staging first.
 
 #### Step 1: Check Current Migration
 ```bash
@@ -796,17 +796,17 @@ INFO stats
 
 ### Database Security
 
--  Row-Level Security (RLS) enabled
--  Non-superuser database role
--  SSL connections enforced
--  Regular backups automated
+- ✓ Row-Level Security (RLS) enabled
+- ✓ Non-superuser database role
+- ✓ SSL connections enforced
+- ✓ Regular backups automated
 
 ### API Security
 
--  CORS configured correctly
--  JWT authentication enabled
--  Rate limiting (via Railway)
--  HTTPS only (enforced by Railway/Render)
+- ✓ CORS configured correctly
+- ✓ JWT authentication enabled
+- ✓ Rate limiting (via Railway)
+- ✓ HTTPS only (enforced by Railway/Render)
 
 ---
 
@@ -848,4 +848,4 @@ For production emergencies:
 ---
 
 **Last Updated**: 2025-11-13
-**Production Status**:  All services operational
+**Production Status**: ✓ All services operational

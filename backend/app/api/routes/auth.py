@@ -25,6 +25,7 @@ from app import utils
 from app.api.deps import CurrentUser
 from app.core.config import settings
 from app.core.db import get_async_session
+from app.core.rate_limit import limiter
 from app.core.redis import RedisClient
 from app.core.security import (
     create_access_token,
@@ -69,7 +70,9 @@ logger = logging.getLogger(__name__)
     status_code=status.HTTP_201_CREATED,
     tags=["auth"],
 )
+@limiter.limit("3 per hour")  # Story 2.10 AC#2: 3 registrations per hour per IP
 async def register(
+    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
     user_in: UserRegister,
     invitation_token: str | None = None,
     session: AsyncSession = Depends(get_async_session),
@@ -228,7 +231,11 @@ async def register(
 
 
 @router.post("/auth/login", response_model=Token, tags=["auth"])
+@limiter.limit(
+    "5 per 15 minutes"
+)  # Story 2.10 AC#2: 5 login attempts per 15 min per IP
 async def login(
+    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
     session: AsyncSession = Depends(get_async_session),
     form_data: OAuth2PasswordRequestForm = Depends(),
 ) -> Any:
@@ -531,8 +538,10 @@ async def verify_email(
 
 
 @router.post("/auth/resend-verification", response_model=Message, tags=["auth"])
+@limiter.limit("3 per hour")  # Story 2.10 AC#2: 3 requests per hour per email
 async def resend_verification(
-    request: ResendVerificationRequest,
+    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
+    verification_request: ResendVerificationRequest,
     session: AsyncSession = Depends(get_async_session),
 ) -> Any:
     """
@@ -556,20 +565,9 @@ async def resend_verification(
 
     **Response:**
     - 200: Success message (always, even if email doesn't exist)
-    - 429: Rate limit exceeded
+    - 429: Rate limit exceeded (handled by SlowAPI middleware)
     """
-    email = request.email
-
-    # Rate limiting: check Redis cache
-    redis = await RedisClient.get_client()
-    rate_limit_key = f"resend_verification:{email}"
-
-    if await redis.get(rate_limit_key):
-        logger.warning(f"Rate limit exceeded for email verification resend: {email}")
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Please wait 60 seconds before requesting another email",
-        )
+    email = verification_request.email
 
     # Find user by email
     result = await session.execute(select(User).where(User.email == email))
@@ -609,9 +607,6 @@ async def resend_verification(
                 f"Email disabled - verification token for {user.email}: {token[:30]}..."
             )
 
-        # Set rate limit in Redis (60 second TTL)
-        await redis.setex(rate_limit_key, 60, "1")
-
         # Log resend attempt
         sentry_sdk.add_breadcrumb(
             category="auth",
@@ -643,8 +638,9 @@ async def resend_verification(
     response_model=dict[str, str],
     tags=["auth"],
 )
+@limiter.limit("20 per minute")  # Story 2.10 AC#2: 20 OAuth requests per minute per IP
 async def google_authorize(
-    request: Request,
+    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
     redis: Redis = Depends(RedisClient.get_client),
 ) -> dict[str, str]:
     """
@@ -677,27 +673,6 @@ async def google_authorize(
                 detail="Google OAuth is not configured. Please set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET environment variables.",
             )
 
-        # Rate limiting: 10 requests per minute per IP
-        client_ip = request.client.host if request.client else "unknown"
-        rate_limit_key = f"oauth_authorize:{client_ip}"
-
-        # Get current count
-        current_count = await redis.get(rate_limit_key)
-        if current_count and int(current_count) >= 10:
-            logger.warning(
-                f"Rate limit exceeded for OAuth authorize from IP: {client_ip}"
-            )
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many OAuth authorization requests. Please try again in 1 minute.",
-            )
-
-        # Increment rate limit counter (60 second TTL)
-        if current_count:
-            await redis.incr(rate_limit_key)
-        else:
-            await redis.setex(rate_limit_key, 60, "1")
-
         # Generate random state parameter for CSRF protection
         import secrets
 
@@ -713,6 +688,7 @@ async def google_authorize(
             scope=["openid", "email", "profile"],
         )
 
+        client_ip = request.client.host if request.client else "unknown"
         logger.info(
             f"Generated Google OAuth authorization URL with state: {state[:8]}... from IP: {client_ip}"
         )
@@ -737,10 +713,11 @@ async def google_authorize(
     "/auth/google/callback",
     tags=["auth"],
 )
+@limiter.limit("20 per minute")  # Story 2.10 AC#2: 20 OAuth requests per minute per IP
 async def google_callback(
     code: str,
     state: str,
-    request: Request,
+    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
     session: AsyncSession = Depends(get_async_session),
     redis: Redis = Depends(RedisClient.get_client),
 ) -> RedirectResponse:
@@ -771,25 +748,6 @@ async def google_callback(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Google OAuth is not configured",
         )
-
-    # Rate limiting: 10 requests per minute per IP
-    client_ip = request.client.host if request.client else "unknown"
-    rate_limit_key = f"oauth_callback:{client_ip}"
-
-    # Get current count
-    current_count = await redis.get(rate_limit_key)
-    if current_count and int(current_count) >= 10:
-        logger.warning(f"Rate limit exceeded for OAuth callback from IP: {client_ip}")
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many OAuth callback requests. Please try again in 1 minute.",
-        )
-
-    # Increment rate limit counter (60 second TTL)
-    if current_count:
-        await redis.incr(rate_limit_key)
-    else:
-        await redis.setex(rate_limit_key, 60, "1")
 
     # Validate state parameter (CSRF protection)
     stored_state = await redis.get(f"oauth_state:{state}")
@@ -1012,7 +970,11 @@ async def google_callback(
 
 
 @router.post("/auth/reset-password", response_model=Message, tags=["auth"])
+@limiter.limit(
+    "3 per hour"
+)  # Story 2.10 AC#2: 3 password reset requests per hour per IP
 async def request_password_reset(
+    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
     *,
     request_data: PasswordResetRequest,
     session: AsyncSession = Depends(get_async_session),

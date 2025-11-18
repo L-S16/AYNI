@@ -11,8 +11,8 @@
   },
   "styles": {
     "strokeWidth": 2,
-    "fontSize": 18,
-    "fontFamily": 2,
+    "fontSize": 14,
+    "fontFamily": 4,
     "roughness": 0,
     "strokeSharpness": "sharp",
     "fillStyle": "solid"

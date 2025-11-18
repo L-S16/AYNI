@@ -31,6 +31,32 @@ This directory contains Excalidraw architecture diagrams for the MasMeCrece plat
 
 **Use Case:** Understanding the complete CSV processing workflow and validation steps
 
+### 3. Authentication & User Registration Flow (`auth-flow-20251118-160000.excalidraw`)
+**Purpose:** Complete authentication flows including email/password and Google OAuth
+
+**Contents:**
+- Email/Password Registration (bcrypt hashing)
+- Email/Password Login (JWT generation)
+- Google OAuth Login (httpx-oauth)
+- JWT token lifecycle (24h expiration)
+- Axios interceptor integration
+- fastapi-users endpoints
+
+**Use Case:** Understanding user authentication, registration, and OAuth integration
+
+### 4. Multi-Temporal Aggregation Pipeline (`aggregation-flow-20251118-160100.excalidraw`)
+**Purpose:** How transaction data is aggregated across multiple time periods
+
+**Contents:**
+- Trigger events (CSV upload, nightly tasks, manual)
+- Hourly aggregation from transactions
+- Rollup cascade (hourly → daily → weekly → monthly → quarterly → yearly)
+- UPSERT logic for re-aggregation
+- Redis cache invalidation
+- Dashboard data refresh flow
+
+**Use Case:** Understanding how aggregates are calculated and maintained for analytics dashboards
+
 ## How to View
 
 1. **Option 1: Excalidraw.com**
@@ -68,8 +94,8 @@ Based on the comprehensive architecture, additional diagrams could include:
 - Backend Services Detail (API endpoints and services)
 - Frontend Component Architecture (React components and state)
 - Deployment Infrastructure (CI/CD, Railway, Render)
-- Security Architecture (RLS, JWT flow, OAuth)
-- Database Schema Relationships
+- Database Schema Relationships (ERD with RLS policies)
+- Benchmarking & Cross-Tenant Analytics Flow
 
 ## Maintenance
 

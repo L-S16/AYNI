@@ -637,6 +637,77 @@ curl https://ayni-backend-production.up.railway.app/api/v1/health | jq '.service
 
 ---
 
+## Production Smoke Tests
+
+### Automated E2E Smoke Tests
+
+Run the production smoke test suite to verify deployment:
+
+```bash
+# From project root
+cd frontend && npm run test:e2e -- production-smoke.spec.ts
+```
+
+**Tests Included:**
+1. ✅ Backend health endpoint (`/health`)
+2. ✅ Detailed health check (`/api/v1/health`) - Database and Redis
+3. ✅ Frontend accessibility
+4. ✅ User login via UI (with test user)
+5. ✅ Authenticated API call (`/api/v1/users/me`)
+6. ✅ Email provider configuration validation
+7. ✅ Frontend-to-backend connectivity (CORS)
+
+**Test User Credentials:**
+- Email: `brownbullforest@gmail.com`
+- Password: `password.123`
+- Role: owner (SuperAdmin)
+
+**Expected Results:**
+- 7-8 tests should pass
+- UI login test may fail due to selector changes (check screenshot in test results)
+- All API tests should pass
+
+**View Test Results:**
+```bash
+# After tests run, view HTML report
+# Report automatically opens at: http://localhost:9323
+```
+
+### Manual Smoke Tests
+
+If you need to test manually:
+
+**1. Test Backend Health**
+```bash
+curl https://ayni-backend-production.up.railway.app/health
+# Expected: {"status":"healthy"}
+
+curl https://ayni-backend-production.up.railway.app/api/v1/health | jq
+# Expected: Database and Redis both "healthy"
+```
+
+**2. Test Frontend**
+```bash
+# Visit: https://ayni-frontend.onrender.com/
+# Expected: Login page loads
+```
+
+**3. Test Login Flow**
+```bash
+# Login with: brownbullforest@gmail.com / password.123
+# Expected: Dashboard loads, user is authenticated
+```
+
+**4. Test API Authentication**
+```bash
+# Get access token via login, then:
+curl -H "Authorization: Bearer <token>" \
+  https://ayni-backend-production.up.railway.app/api/v1/users/me | jq
+# Expected: Returns user data with role="owner"
+```
+
+---
+
 ## Production Checklist
 
 ### Pre-Deployment
@@ -654,6 +725,7 @@ curl https://ayni-backend-production.up.railway.app/api/v1/health | jq '.service
 - [ ] Frontend loading correctly
 - [ ] No CORS errors in browser console
 - [ ] API endpoints responding correctly
+- [ ] Run production smoke tests: `cd frontend && npm run test:e2e -- production-smoke.spec.ts`
 - [ ] Check logs for errors
 
 ### Weekly Maintenance

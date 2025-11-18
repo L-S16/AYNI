@@ -8,7 +8,7 @@ import { type FC, type ReactNode } from 'react'
 interface AuthLayoutProps {
   children: ReactNode
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
 }
 
 export const AuthLayout: FC<AuthLayoutProps> = ({ children, title, subtitle }) => {

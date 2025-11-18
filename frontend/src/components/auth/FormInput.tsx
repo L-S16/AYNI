@@ -2,7 +2,7 @@
  * Reusable form input component with validation error display
  */
 
-import { type FC, type InputHTMLAttributes, forwardRef } from 'react'
+import { type InputHTMLAttributes, forwardRef } from 'react'
 
 interface FormInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string

@@ -2,7 +2,7 @@
  * Password input component with show/hide toggle and strength indicator
  */
 
-import { type FC, useState, forwardRef } from 'react'
+import { useState, forwardRef } from 'react'
 import { FormInput } from './FormInput'
 import { calculatePasswordStrength } from '../../utils/validation'
 

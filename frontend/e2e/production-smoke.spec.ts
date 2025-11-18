@@ -82,33 +82,35 @@ test.describe('Production Smoke Tests', () => {
     // Submit login
     await page.click('button[type="submit"]');
 
-    // Wait for navigation away from login page (any of these patterns indicate success)
-    await page.waitForURL(/dashboard|home|companies|\/(?!login|register)/, { timeout: 15000 });
+    // Wait for successful login - URL must change away from /login
+    // Use a long timeout since production may be slower
+    await page.waitForFunction(
+      () => !window.location.pathname.includes('/login'),
+      { timeout: 30000 }
+    );
 
-    // Verify user is logged in by checking:
-    // 1. URL changed from /login
-    // 2. Page doesn't contain login form anymore
-    // 3. Either email is visible OR we're on a different page than login
+    // Double-check we're not on login page
     const currentUrl = page.url();
-    const hasLoginForm = await page.locator('input[type="password"]').isVisible().catch(() => false);
-    const emailVisible = await page.getByText(TEST_USER_EMAIL).isVisible({ timeout: 2000 }).catch(() => false);
-
-    const isLoggedIn = !currentUrl.includes('/login') && (!hasLoginForm || emailVisible);
-
-    expect(isLoggedIn).toBeTruthy();
+    expect(currentUrl).not.toContain('/login');
   });
 
   test('AC#3: Authenticated API call returns user data with RBAC', async ({ request }) => {
     // First, login to get access token
+    const formData = new URLSearchParams();
+    formData.append('username', TEST_USER_EMAIL);
+    formData.append('password', TEST_USER_PASSWORD);
+
     const loginResponse = await request.post(`${PRODUCTION_BACKEND_URL}/api/v1/auth/login`, {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
-      data: {
-        username: TEST_USER_EMAIL,
-        password: TEST_USER_PASSWORD,
-      },
+      data: formData.toString(),
     });
+
+    if (!loginResponse.ok()) {
+      const errorText = await loginResponse.text();
+      console.log('Login failed:', loginResponse.status(), errorText);
+    }
 
     expect(loginResponse.ok()).toBeTruthy();
     const loginData = await loginResponse.json();

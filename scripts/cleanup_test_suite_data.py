@@ -91,7 +91,9 @@ async def find_test_suite_users(session: AsyncSession) -> list[tuple]:
     return result.all()
 
 
-async def cleanup_test_suite_data(session: AsyncSession, user_ids: list, tenant_ids: list) -> dict[str, int]:
+async def cleanup_test_suite_data(
+    session: AsyncSession, user_ids: list, tenant_ids: list
+) -> dict[str, int]:
     """Delete all test suite data. Returns deletion counts."""
     counts = {
         "locations": 0,
@@ -108,19 +110,25 @@ async def cleanup_test_suite_data(session: AsyncSession, user_ids: list, tenant_
     # Get company_ids for cascade
     company_ids = []
     if tenant_ids:
-        result = await session.execute(select(Company.id).where(Company.tenant_id.in_(tenant_ids)))
+        result = await session.execute(
+            select(Company.id).where(Company.tenant_id.in_(tenant_ids))
+        )
         company_ids = [row[0] for row in result.all()]
 
     # 1. Delete locations
     if company_ids:
-        result = await session.execute(select(Location).where(Location.company_id.in_(company_ids)))
+        result = await session.execute(
+            select(Location).where(Location.company_id.in_(company_ids))
+        )
         for loc in result.scalars().all():
             await session.delete(loc)
             counts["locations"] += 1
 
     # 2. Delete companies
     if tenant_ids:
-        result = await session.execute(select(Company).where(Company.tenant_id.in_(tenant_ids)))
+        result = await session.execute(
+            select(Company).where(Company.tenant_id.in_(tenant_ids))
+        )
         for company in result.scalars().all():
             await session.delete(company)
             counts["companies"] += 1
@@ -128,6 +136,7 @@ async def cleanup_test_suite_data(session: AsyncSession, user_ids: list, tenant_
     # 3. Delete user invitations
     if user_ids or tenant_ids:
         from sqlalchemy import or_
+
         conditions = []
         if user_ids:
             conditions.append(UserInvitation.invited_by.in_(user_ids))
@@ -135,14 +144,18 @@ async def cleanup_test_suite_data(session: AsyncSession, user_ids: list, tenant_
             conditions.append(UserInvitation.tenant_id.in_(tenant_ids))
 
         if conditions:
-            result = await session.execute(select(UserInvitation).where(or_(*conditions)))
+            result = await session.execute(
+                select(UserInvitation).where(or_(*conditions))
+            )
             for inv in result.scalars().all():
                 await session.delete(inv)
                 counts["user_invitations"] += 1
 
     # 4. Delete refresh tokens
     if user_ids:
-        result = await session.execute(select(RefreshToken).where(RefreshToken.user_id.in_(user_ids)))
+        result = await session.execute(
+            select(RefreshToken).where(RefreshToken.user_id.in_(user_ids))
+        )
         for token in result.scalars().all():
             await session.delete(token)
             counts["refresh_tokens"] += 1
@@ -159,13 +172,17 @@ async def cleanup_test_suite_data(session: AsyncSession, user_ids: list, tenant_
         for tenant_id in tenant_ids:
             # Check if tenant still has users
             result = await session.execute(
-                select(func.count()).select_from(User).where(User.tenant_id == tenant_id)
+                select(func.count())
+                .select_from(User)
+                .where(User.tenant_id == tenant_id)
             )
             user_count = result.scalar_one()
 
             if user_count == 0:
                 # No users left - safe to delete tenant
-                result = await session.execute(select(Tenant).where(Tenant.id == tenant_id))
+                result = await session.execute(
+                    select(Tenant).where(Tenant.id == tenant_id)
+                )
                 tenant = result.scalar_one_or_none()
                 if tenant:
                     await session.delete(tenant)
@@ -177,7 +194,11 @@ async def cleanup_test_suite_data(session: AsyncSession, user_ids: list, tenant_
 async def run_cleanup(dry_run: bool = True):
     """Main cleanup function"""
     print("=" * 80)
-    print("DRY RUN MODE - No changes will be made" if dry_run else "⚠️  ACTUAL DELETION MODE")
+    print(
+        "DRY RUN MODE - No changes will be made"
+        if dry_run
+        else "⚠️  ACTUAL DELETION MODE"
+    )
     print("=" * 80)
     print("\nTest Suite Data Cleanup")
     print("Deletes: ALL emails ending with @example.com")
@@ -207,7 +228,7 @@ async def run_cleanup(dry_run: bool = True):
                 print(f"  {table}: {count} records")
 
             # Find test suite users
-            print(f"\n🔍 Searching for test suite data (@example.com emails)...")
+            print("\n🔍 Searching for test suite data (@example.com emails)...")
             test_users = await find_test_suite_users(session)
             user_ids = [uid for uid, _, _ in test_users]
             tenant_ids = list(set([tid for _, _, tid in test_users if tid is not None]))
@@ -229,7 +250,9 @@ async def run_cleanup(dry_run: bool = True):
                 print("\nRun with --confirm to actually delete.")
             else:
                 # Actual deletion
-                print(f"\n⚠️  About to delete {len(test_users)} test users and their data!")
+                print(
+                    f"\n⚠️  About to delete {len(test_users)} test users and their data!"
+                )
                 confirm = input("\nType 'DELETE TEST DATA' to confirm: ")
                 if confirm != "DELETE TEST DATA":
                     print("Deletion cancelled.")
@@ -278,9 +301,14 @@ It only deletes @example.com emails (except brownbullforest@gmail.com).
     )
 
     parser.add_argument(
-        "--dry-run", action="store_true", default=True, help="Preview what would be deleted (default)"
+        "--dry-run",
+        action="store_true",
+        default=True,
+        help="Preview what would be deleted (default)",
     )
-    parser.add_argument("--confirm", action="store_true", help="Actually delete (disables dry-run)")
+    parser.add_argument(
+        "--confirm", action="store_true", help="Actually delete (disables dry-run)"
+    )
 
     args = parser.parse_args()
     dry_run = not args.confirm

@@ -8,7 +8,7 @@ import time
 from datetime import datetime
 from typing import Any
 
-from sqlmodel import select, update
+from sqlmodel import update
 
 from app.core.db import engine
 from app.models import InvitationStatus, UserInvitation

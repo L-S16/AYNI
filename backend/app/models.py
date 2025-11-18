@@ -161,7 +161,7 @@ class User(UserBase, table=True):
     )
     sent_invitations: list["UserInvitation"] = Relationship(
         sa_relationship_kwargs={"foreign_keys": "UserInvitation.invited_by"},
-        cascade_delete=True
+        cascade_delete=True,
     )
 
 
@@ -246,7 +246,11 @@ class UserInvitation(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     email: EmailStr = Field(max_length=320, nullable=False, index=True)
     token: str = Field(
-        max_length=255, nullable=False, unique=True, index=True, default_factory=lambda: str(uuid.uuid4())
+        max_length=255,
+        nullable=False,
+        unique=True,
+        index=True,
+        default_factory=lambda: str(uuid.uuid4()),
     )
     tenant_id: int = Field(foreign_key="tenants.id", nullable=False, index=True)
     role: UserRole = Field(
@@ -257,7 +261,9 @@ class UserInvitation(SQLModel, table=True):
         description="Role to assign to invited user",
     )
     invited_by: uuid.UUID = Field(
-        foreign_key="user.id", nullable=False, description="User who sent the invitation"
+        foreign_key="user.id",
+        nullable=False,
+        description="User who sent the invitation",
     )
     status: InvitationStatus = Field(
         sa_column=Column(

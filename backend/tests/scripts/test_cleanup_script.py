@@ -11,9 +11,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "scripts"))
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.models import Company, Location, RefreshToken, Tenant, User, UserInvitation
 
 # Import cleanup script functions
 from cleanup_test_data import (
@@ -23,6 +20,9 @@ from cleanup_test_data import (
     find_cascade_records,
     find_test_users,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Company, Location, RefreshToken, Tenant, User, UserInvitation
 
 
 class TestCleanupReport:
@@ -330,9 +330,7 @@ class TestDeleteTestData:
         async_session.add(location)
         await async_session.commit()
 
-        token = RefreshToken(
-            token="refresh_123", user_id=test_user.id, expires_at=None
-        )
+        token = RefreshToken(token="refresh_123", user_id=test_user.id, expires_at=None)
         async_session.add(token)
         await async_session.commit()
 

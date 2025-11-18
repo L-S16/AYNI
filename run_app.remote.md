@@ -246,7 +246,7 @@ railway logs --service ayni-flower -f
 #### Render Frontend Logs
 ```bash
 # Via Render dashboard
-# https://dashboard.render.com � ayni-frontend � Logs
+# https://dashboard.render.com -> ayni-frontend -> Logs
 ```
 
 ### Railway CLI Setup
@@ -328,13 +328,13 @@ Required environment variable in Render dashboard:
 railway up --service ayni-backend
 
 # Via Railway dashboard
-# https://railway.app � ayni-backend � Deployments � Redeploy
+# https://railway.app -> ayni-backend -> Deployments -> Redeploy
 ```
 
 #### Redeploy Frontend
 ```bash
 # Via Render dashboard
-# https://dashboard.render.com � ayni-frontend � Manual Deploy � Deploy latest commit
+# https://dashboard.render.com -> ayni-frontend -> Manual Deploy -> Deploy latest commit
 ```
 
 ### Updating Environment Variables
@@ -345,13 +345,13 @@ railway up --service ayni-backend
 railway variables set JWT_SECRET=new_value --service ayni-backend
 
 # Or via Railway dashboard
-# https://railway.app � ayni-backend � Variables � Add Variable
+# https://railway.app -> ayni-backend -> Variables -> Add Variable
 ```
 
 #### Render (Frontend)
 ```bash
 # Via Render dashboard only
-# https://dashboard.render.com � ayni-frontend � Environment � Add Environment Variable
+# https://dashboard.render.com -> ayni-frontend -> Environment -> Add Environment Variable
 ```
 
 ---
@@ -376,7 +376,7 @@ railway rollback --service ayni-backend
 4. Click **"..."** menu on working deployment
 5. Click **"Redeploy"**
 
-**� Important**: Railway rollback only reverts application code, NOT database migrations. See Database Rollback section below.
+**-> Important**: Railway rollback only reverts application code, NOT database migrations. See Database Rollback section below.
 
 ### Render Frontend Rollback
 
@@ -389,7 +389,7 @@ railway rollback --service ayni-backend
 
 ### Database Migration Rollback
 
-**� CAUTION**: Database rollbacks are potentially destructive. Always test in staging first.
+**-> CAUTION**: Database rollbacks are potentially destructive. Always test in staging first.
 
 #### Step 1: Check Current Migration
 ```bash
@@ -418,7 +418,7 @@ railway up --service ayni-backend
 **Alternative: Restore from Database Backup**
 
 Railway automatically backs up PostgreSQL databases. To restore:
-1. Go to Railway dashboard � **Postgres** service
+1. Go to Railway dashboard -> **Postgres** service
 2. Go to **Backups** tab
 3. Select backup point
 4. Click **"Restore"**
@@ -442,10 +442,10 @@ railway logs --service ayni-backend --lines 100
 ```
 
 **Common causes:**
-- Database connection failure � Check `POSTGRES_*` env vars
-- Redis connection failure � Check `REDIS_URL` env var
-- Memory limit exceeded � Check Railway metrics
-- Deployment failed � Check build logs
+- Database connection failure -> Check `POSTGRES_*` env vars
+- Redis connection failure -> Check `REDIS_URL` env var
+- Memory limit exceeded -> Check Railway metrics
+- Deployment failed -> Check build logs
 
 **Resolution:**
 1. Check Railway dashboard for service status
@@ -468,7 +468,7 @@ railway logs --service ayni-backend --lines 100
 **Resolution:**
 ```bash
 # Check PostgreSQL service status in Railway dashboard
-# https://railway.app � Postgres service
+# https://railway.app -> Postgres service
 
 # Verify environment variables
 railway variables --service ayni-backend | grep POSTGRES
@@ -491,7 +491,7 @@ railway run --service ayni-backend psql $DATABASE_URL
 **Resolution:**
 ```bash
 # Check Redis service status in Railway dashboard
-# https://railway.app � Redis service
+# https://railway.app -> Redis service
 
 # Verify REDIS_URL
 railway variables --service ayni-backend | grep REDIS
@@ -744,7 +744,7 @@ curl -H "Authorization: Bearer <token>" \
 To handle more traffic:
 ```bash
 # Scale backend to multiple instances
-# Via Railway dashboard: Settings � Instances � Adjust count
+# Via Railway dashboard: Settings -> Instances -> Adjust count
 ```
 
 ### Database Performance
@@ -839,7 +839,7 @@ For production emergencies:
    - Render: https://status.render.com
 
 2. **Review incident response plan:**
-   - See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) � "Troubleshooting"
+   - See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) -> "Troubleshooting"
 
 3. **Rollback if necessary:**
    - Use procedures outlined above

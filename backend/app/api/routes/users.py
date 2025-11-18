@@ -282,19 +282,25 @@ async def list_invitations(
     # Filter by status unless include_all is true
     if not include_all:
         statement = statement.where(
-            UserInvitation.status.in_([InvitationStatus.PENDING, InvitationStatus.ACCEPTED])
+            UserInvitation.status.in_(
+                [InvitationStatus.PENDING, InvitationStatus.ACCEPTED]
+            )
         )
 
     # Order by creation date (newest first)
     statement = statement.order_by(UserInvitation.created_at.desc())
 
     # Get count
-    count_statement = select(func.count()).select_from(UserInvitation).where(
-        UserInvitation.tenant_id == current_user.tenant_id
+    count_statement = (
+        select(func.count())
+        .select_from(UserInvitation)
+        .where(UserInvitation.tenant_id == current_user.tenant_id)
     )
     if not include_all:
         count_statement = count_statement.where(
-            UserInvitation.status.in_([InvitationStatus.PENDING, InvitationStatus.ACCEPTED])
+            UserInvitation.status.in_(
+                [InvitationStatus.PENDING, InvitationStatus.ACCEPTED]
+            )
         )
 
     result = await session.execute(count_statement)
@@ -501,5 +507,3 @@ async def delete_user(
 # ============================================================================
 # User Invitation Endpoints
 # ============================================================================
-
-

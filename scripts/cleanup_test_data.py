@@ -28,9 +28,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.core.db import async_engine
-from app.models import Company, Location, RefreshToken, Tenant, User, UserInvitation
+from app.models import Company, Location, RefreshToken, User, UserInvitation
 
 # NOTE: This script uses PATTERN-BASED deletion, not whitelisting
 # It deletes users whose emails match the specified patterns (test, example.com, demo, localhost)
@@ -105,9 +104,7 @@ class CleanupReport:
             percent = (self.deletion_counts["users"] / self.total_users_before) * 100
             report.append(f"Safety Check: {percent:.1f}% of total users")
             if percent > 50:
-                report.append(
-                    "  ⚠️  WARNING: More than 50% of users would be deleted!"
-                )
+                report.append("  ⚠️  WARNING: More than 50% of users would be deleted!")
         report.append("")
         report.append("=" * 60)
 
@@ -203,10 +200,9 @@ async def find_cascade_records(
 
     if conditions:
         from sqlalchemy import or_
+
         result = await session.execute(
-            select(func.count())
-            .select_from(UserInvitation)
-            .where(or_(*conditions))
+            select(func.count()).select_from(UserInvitation).where(or_(*conditions))
         )
         counts["user_invitations"] = result.scalar_one()
 
@@ -303,9 +299,8 @@ async def delete_test_data(
 
     if conditions:
         from sqlalchemy import or_
-        result = await session.execute(
-            select(UserInvitation).where(or_(*conditions))
-        )
+
+        result = await session.execute(select(UserInvitation).where(or_(*conditions)))
         invitations = result.scalars().all()
         for invitation in invitations:
             await session.delete(invitation)

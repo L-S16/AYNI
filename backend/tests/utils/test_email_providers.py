@@ -4,7 +4,6 @@ Tests for email provider functionality (console and SendGrid)
 Tests AC#2 (console provider) and AC#3 (SendGrid provider)
 """
 
-import re
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -180,7 +179,9 @@ class TestSendGridEmailProvider:
 
             # Act & Assert
             with pytest.raises(RuntimeError, match="Failed to send email via SendGrid"):
-                send_email(email_to=email_to, subject=subject, html_content=html_content)
+                send_email(
+                    email_to=email_to, subject=subject, html_content=html_content
+                )
 
     def test_sendgrid_provider_requires_api_key(self):
         """Test that SendGrid provider raises error if API key missing"""
@@ -217,7 +218,9 @@ class TestSendGridEmailProvider:
 
             # Act
             with pytest.raises(RuntimeError):
-                send_email(email_to=email_to, subject=subject, html_content=html_content)
+                send_email(
+                    email_to=email_to, subject=subject, html_content=html_content
+                )
 
             # Assert - error logged
             assert error_message in caplog.text

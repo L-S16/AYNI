@@ -117,7 +117,9 @@ async def cleanup_everything_except_production(session: AsyncSession) -> dict[st
     # 3. Delete user invitations (except production tenant's)
     if production_tenant_id:
         result = await session.execute(
-            select(UserInvitation).where(UserInvitation.tenant_id != production_tenant_id)
+            select(UserInvitation).where(
+                UserInvitation.tenant_id != production_tenant_id
+            )
         )
     else:
         result = await session.execute(select(UserInvitation))
@@ -140,7 +142,9 @@ async def cleanup_everything_except_production(session: AsyncSession) -> dict[st
 
     # 5. Delete all users (except production user)
     if production_user_id:
-        result = await session.execute(select(User).where(User.id != production_user_id))
+        result = await session.execute(
+            select(User).where(User.id != production_user_id)
+        )
     else:
         result = await session.execute(select(User))
 
@@ -166,7 +170,11 @@ async def cleanup_everything_except_production(session: AsyncSession) -> dict[st
 async def run_cleanup(dry_run: bool = True, force: bool = False):
     """Main cleanup function"""
     print("=" * 80)
-    print("DRY RUN MODE - No changes will be made" if dry_run else "⚠️  ACTUAL DELETION MODE")
+    print(
+        "DRY RUN MODE - No changes will be made"
+        if dry_run
+        else "⚠️  ACTUAL DELETION MODE"
+    )
     print("=" * 80)
     print(f"\nProduction user (will be KEPT): {PRODUCTION_USER_EMAIL}")
     print("Production data preserved:")
@@ -191,7 +199,9 @@ async def run_cleanup(dry_run: bool = True, force: bool = False):
             else:
                 # Actual deletion
                 if not force:
-                    print(f"\n⚠️  About to delete EVERYTHING except {PRODUCTION_USER_EMAIL}!")
+                    print(
+                        f"\n⚠️  About to delete EVERYTHING except {PRODUCTION_USER_EMAIL}!"
+                    )
                     confirm = input("\nType 'DELETE ALL' to confirm: ")
                     if confirm != "DELETE ALL":
                         print("Deletion cancelled.")
@@ -239,10 +249,17 @@ Examples:
     )
 
     parser.add_argument(
-        "--dry-run", action="store_true", default=True, help="Preview what would be deleted (default)"
+        "--dry-run",
+        action="store_true",
+        default=True,
+        help="Preview what would be deleted (default)",
     )
-    parser.add_argument("--confirm", action="store_true", help="Actually delete (disables dry-run)")
-    parser.add_argument("--force", action="store_true", help="Skip confirmation (DANGEROUS!)")
+    parser.add_argument(
+        "--confirm", action="store_true", help="Actually delete (disables dry-run)"
+    )
+    parser.add_argument(
+        "--force", action="store_true", help="Skip confirmation (DANGEROUS!)"
+    )
 
     args = parser.parse_args()
     dry_run = not args.confirm

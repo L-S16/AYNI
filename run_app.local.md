@@ -537,18 +537,175 @@ cd backend && uv run celery -A app.workers.celery_app worker --loglevel=info
 
 ### Testing Workflow
 
+#### Backend Tests (pytest)
+
+**Prerequisites:**
 ```bash
 # Ensure Redis and PostgreSQL are running
 docker compose up -d redis db
+```
 
-# Run tests
+**Run All Tests:**
+```bash
 cd backend && uv run pytest -v
+```
 
-# Run tests with coverage
-cd backend && uv run pytest --cov=app tests/
+**Run Tests with Coverage:**
+```bash
+cd backend && uv run pytest --cov=app tests/ --cov-report=term-missing
+# Expected: 70%+ coverage
+```
 
-# Run specific test category
+**Run Specific Test Categories:**
+```bash
+# API tests
+cd backend && uv run pytest tests/api/ -v
+
+# Core/utility tests
 cd backend && uv run pytest tests/core/ -v
+
+# Email provider tests
+cd backend && uv run pytest tests/utils/test_email_providers.py -v
+
+# Database cleanup script tests
+cd backend && uv run pytest tests/scripts/test_cleanup_script.py -v
+
+# Specific test file
+cd backend && uv run pytest tests/api/test_auth.py -v
+
+# Specific test function
+cd backend && uv run pytest tests/api/test_auth.py::test_login -v
+```
+
+**Watch Mode (run tests on file changes):**
+```bash
+cd backend && uv run pytest-watch
+```
+
+#### Frontend Tests (Vitest)
+
+**Unit Tests:**
+```bash
+cd frontend && npm run test:unit
+# Or with UI:
+cd frontend && npm run test:ui
+```
+
+**Coverage:**
+```bash
+cd frontend && npm run test:coverage
+# Expected: 70%+ coverage
+# Opens coverage/index.html automatically
+```
+
+**Watch Mode:**
+```bash
+cd frontend && npm run test:unit -- --watch
+```
+
+**Specific Test Files:**
+```bash
+# Test specific component
+cd frontend && npm run test:unit -- src/components/auth/__tests__/FormInput.test.tsx
+
+# Test all auth components
+cd frontend && npm run test:unit -- src/components/auth/
+```
+
+#### E2E Tests (Playwright)
+
+**Install Browsers (first time only):**
+```bash
+cd frontend && npx playwright install chromium
+```
+
+**Run E2E Tests:**
+```bash
+cd frontend && npm run test:e2e
+```
+
+**Run Specific E2E Test:**
+```bash
+cd frontend && npm run test:e2e -- auth-login.spec.ts
+```
+
+**Run E2E in UI Mode (interactive):**
+```bash
+cd frontend && npx playwright test --ui
+```
+
+**Run E2E in Headed Mode (see browser):**
+```bash
+cd frontend && npx playwright test --headed
+```
+
+**View Test Report:**
+```bash
+cd frontend && npx playwright show-report
+# Opens HTML report with screenshots and traces
+```
+
+#### Type Checking
+
+**Backend (mypy):**
+```bash
+cd backend && uv run mypy app/
+```
+
+**Frontend (TypeScript):**
+```bash
+cd frontend && npm run type-check
+```
+
+#### Linting
+
+**Backend (ruff):**
+```bash
+cd backend && uv run ruff check .
+# Auto-fix:
+cd backend && uv run ruff check --fix .
+```
+
+**Frontend (ESLint + Biome):**
+```bash
+cd frontend && npm run lint
+# Auto-fix:
+cd frontend && npm run lint:fix
+```
+
+#### Pre-commit Hooks
+
+**Run all pre-commit hooks manually:**
+```bash
+pre-commit run --all-files
+```
+
+**Install pre-commit hooks (first time):**
+```bash
+pre-commit install
+```
+
+#### Complete Test Suite
+
+**Run everything (CI-like):**
+```bash
+# Backend
+cd backend && uv run pytest --cov=app tests/ && uv run mypy app/ && uv run ruff check .
+
+# Frontend
+cd frontend && npm run type-check && npm run lint && npm run test:coverage && npm run test:e2e
+```
+
+#### Database Cleanup After Tests
+
+After running backend tests, you may want to clean up test data:
+
+```bash
+# Safe cleanup (only removes test suite generated data)
+cd backend && uv run python scripts/cleanup_test_suite_data.py --dry-run
+cd backend && uv run python scripts/cleanup_test_suite_data.py
+
+# See run_app.local.md "Database Cleanup Scripts" section for more options
 ```
 
 ---

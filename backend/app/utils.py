@@ -4,7 +4,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-import emails  # type: ignore
 import jwt
 from jinja2 import Template
 from jwt.exceptions import InvalidTokenError
@@ -69,7 +68,9 @@ def send_email(
             # Simple extraction of the link
             import re
 
-            link_match = re.search(r'href="([^"]*(?:reset-password|verify)[^"]*)"', html_content)
+            link_match = re.search(
+                r'href="([^"]*(?:reset-password|verify)[^"]*)"', html_content
+            )
             if link_match:
                 link = link_match.group(1)
                 print(f"Link: {link}")
@@ -85,7 +86,9 @@ def send_email(
     elif settings.EMAIL_PROVIDER == "sendgrid":
         # SendGrid mode: Send actual email (production)
         if not settings.SENDGRID_API_KEY:
-            error_msg = "EMAIL_PROVIDER is 'sendgrid' but SENDGRID_API_KEY is not configured"
+            error_msg = (
+                "EMAIL_PROVIDER is 'sendgrid' but SENDGRID_API_KEY is not configured"
+            )
             logger.error(error_msg)
             raise RuntimeError(error_msg)
 

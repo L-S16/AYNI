@@ -1,4 +1,4 @@
-# Ayni - Local Development Setup
+# Masmecrece -  Local Development Setup
 
 This guide covers running all services locally for development: PostgreSQL, Redis, Celery workers, Backend API, and Frontend.
 

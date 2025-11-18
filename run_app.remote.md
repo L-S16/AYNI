@@ -1,4 +1,4 @@
-# Ayni - Production Deployment Guide
+# Masmecrece - Production Deployment Guide
 
 This guide covers the production deployment on Railway (backend) and Render (frontend), including monitoring, troubleshooting, and rollback procedures.
 

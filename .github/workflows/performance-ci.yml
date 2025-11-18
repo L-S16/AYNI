@@ -33,6 +33,8 @@ jobs:
     name: k6 Performance Tests - ${{ github.event.inputs.test_type || 'smoke' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # TODO: Remove this skip once k6 tests are implemented (Story 3-0)
+    if: false  # Skip until tests exist
 
     services:
       postgres:

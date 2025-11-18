@@ -1,0 +1,394 @@
+name: Burn-In Tests (Flakiness Detection)
+
+on:
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Run weekly on Sunday at 1 AM UTC
+    - cron: '0 1 * * 0'
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: 'Number of iterations'
+        required: false
+        default: '10'
+        type: choice
+        options:
+          - '3'
+          - '10'
+          - '25'
+          - '50'
+          - '100'
+
+jobs:
+  burn-in-backend:
+    name: Backend Burn-In (Python) - ${{ github.event.inputs.iterations || '10' }} iterations
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    services:
+      postgres:
+        image: postgres:17.5
+        env:
+          POSTGRES_USER: masmecrece
+          POSTGRES_PASSWORD: masmecrece
+          POSTGRES_DB: test_masmecrece
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements*.txt') }}
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          pip install pytest-repeat pytest-json-report
+
+      - name: Setup database
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://masmecrece:masmecrece@localhost:5432/test_masmecrece
+        run: |
+          alembic upgrade head
+
+      - name: Run burn-in loop
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://masmecrece:masmecrece@localhost:5432/test_masmecrece
+          REDIS_URL: redis://localhost:6379
+        run: |
+          ITERATIONS="${{ github.event.inputs.iterations || '10' }}"
+          echo "🔥 Running burn-in with $ITERATIONS iterations"
+
+          # Create results directory
+          mkdir -p burn-in-results
+
+          # Run tests multiple times to detect flakiness
+          for i in $(seq 1 $ITERATIONS); do
+            echo "🔥 Burn-in iteration $i/$ITERATIONS"
+
+            # Run tests with JSON output for analysis
+            pytest tests/ \
+              --json-report \
+              --json-report-file=burn-in-results/iteration-$i.json \
+              --tb=short \
+              -v || true
+
+            # Also run async-specific tests
+            pytest tests/ -k "async" \
+              --json-report \
+              --json-report-file=burn-in-results/async-iteration-$i.json \
+              --tb=short \
+              -v || true
+          done
+
+      - name: Analyze burn-in results
+        working-directory: backend
+        run: |
+          python -c "
+          import json
+          import glob
+          from collections import defaultdict
+
+          # Analyze all iteration results
+          test_results = defaultdict(list)
+          flaky_tests = []
+
+          for file in glob.glob('burn-in-results/*.json'):
+              with open(file) as f:
+                  data = json.load(f)
+                  for test in data.get('tests', []):
+                      test_name = test['nodeid']
+                      test_results[test_name].append(test['outcome'])
+
+          # Identify flaky tests
+          for test_name, outcomes in test_results.items():
+              unique_outcomes = set(outcomes)
+              if len(unique_outcomes) > 1:  # Test had different outcomes
+                  flaky_tests.append({
+                      'test': test_name,
+                      'outcomes': outcomes,
+                      'flakiness_rate': outcomes.count('failed') / len(outcomes)
+                  })
+
+          # Generate report
+          print('## 🔥 Burn-In Test Results\n')
+          print(f'Total iterations: ${{ github.event.inputs.iterations || '10' }}')
+          print(f'Total unique tests: {len(test_results)}')
+          print(f'Flaky tests detected: {len(flaky_tests)}\n')
+
+          if flaky_tests:
+              print('### ⚠️ Flaky Tests Detected:\n')
+              for test in sorted(flaky_tests, key=lambda x: x['flakiness_rate'], reverse=True):
+                  print(f\"- **{test['test']}**\")
+                  print(f\"  - Flakiness rate: {test['flakiness_rate']:.1%}\")
+                  print(f\"  - Outcomes: {test['outcomes'][:5]}...\")
+
+              # Save to file for artifact
+              with open('burn-in-results/flaky-tests.json', 'w') as f:
+                  json.dump(flaky_tests, f, indent=2)
+          else:
+              print('✅ No flaky tests detected!')
+          "
+
+      - name: Upload burn-in results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burn-in-backend-results
+          path: backend/burn-in-results/
+          retention-days: 30
+
+  burn-in-frontend:
+    name: Frontend Burn-In (Vitest) - ${{ github.event.inputs.iterations || '10' }} iterations
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run burn-in loop
+        working-directory: frontend
+        run: |
+          ITERATIONS="${{ github.event.inputs.iterations || '10' }}"
+          echo "🔥 Running frontend burn-in with $ITERATIONS iterations"
+
+          mkdir -p burn-in-results
+
+          for i in $(seq 1 $ITERATIONS); do
+            echo "🔥 Burn-in iteration $i/$ITERATIONS"
+
+            # Run Vitest with JSON reporter
+            npm run test -- --reporter=json --outputFile=burn-in-results/iteration-$i.json || true
+          done
+
+      - name: Analyze frontend burn-in results
+        working-directory: frontend
+        run: |
+          node -e "
+          const fs = require('fs');
+          const path = require('path');
+
+          // Analyze test results
+          const testResults = {};
+          const flaky = [];
+
+          for (let i = 1; i <= ${{ github.event.inputs.iterations || '10' }}; i++) {
+              try {
+                  const data = JSON.parse(fs.readFileSync(\`burn-in-results/iteration-\${i}.json\`, 'utf8'));
+                  data.testResults?.forEach(result => {
+                      result.assertionResults?.forEach(test => {
+                          const name = test.fullName;
+                          if (!testResults[name]) testResults[name] = [];
+                          testResults[name].push(test.status);
+                      });
+                  });
+              } catch (e) {}
+          }
+
+          // Find flaky tests
+          Object.entries(testResults).forEach(([name, results]) => {
+              const unique = [...new Set(results)];
+              if (unique.length > 1) {
+                  flaky.push({
+                      test: name,
+                      flakiness: results.filter(r => r === 'failed').length / results.length
+                  });
+              }
+          });
+
+          console.log('## 🔥 Frontend Burn-In Results');
+          console.log(\`Flaky tests: \${flaky.length}\`);
+          flaky.forEach(t => console.log(\`- \${t.test} (flakiness: \${(t.flakiness * 100).toFixed(1)}%)\`));
+          "
+
+      - name: Upload frontend burn-in results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burn-in-frontend-results
+          path: frontend/burn-in-results/
+          retention-days: 30
+
+  burn-in-e2e:
+    name: E2E Burn-In (Playwright) - ${{ github.event.inputs.iterations || '10' }} iterations
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    services:
+      postgres:
+        image: postgres:17.5
+        env:
+          POSTGRES_USER: masmecrece
+          POSTGRES_PASSWORD: masmecrece
+          POSTGRES_DB: test_masmecrece
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup environment
+        run: |
+          # Setup Python for backend
+          python -m pip install -r backend/requirements.txt
+
+          # Setup Node for frontend
+          cd frontend && npm ci
+
+          # Install Playwright
+          npx playwright install --with-deps chromium
+
+      - name: Start services
+        run: |
+          # Start backend
+          cd backend && uvicorn app.main:app --port 8000 &
+
+          # Start frontend
+          cd frontend && npm run dev &
+
+          # Wait for services
+          sleep 10
+
+      - name: Run E2E burn-in loop
+        working-directory: frontend
+        run: |
+          ITERATIONS="${{ github.event.inputs.iterations || '10' }}"
+          echo "🔥 Running E2E burn-in with $ITERATIONS iterations"
+
+          mkdir -p burn-in-e2e-results
+
+          for i in $(seq 1 $ITERATIONS); do
+            echo "🔥 E2E Burn-in iteration $i/$ITERATIONS"
+
+            # Run critical path tests only for burn-in
+            npx playwright test tests/e2e/critical/ \
+              --reporter=json \
+              --output=burn-in-e2e-results/iteration-$i.json || true
+
+            # Clear browser state between iterations
+            rm -rf playwright/.auth/
+            rm -rf test-results/
+          done
+
+      - name: Analyze E2E burn-in results
+        run: |
+          echo "## 🔥 E2E Burn-In Analysis" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Iterations: ${{ github.event.inputs.iterations || '10' }}" >> $GITHUB_STEP_SUMMARY
+          echo "Focus: Critical user paths" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Tests Analyzed:" >> $GITHUB_STEP_SUMMARY
+          echo "- Login flow" >> $GITHUB_STEP_SUMMARY
+          echo "- Dashboard loading" >> $GITHUB_STEP_SUMMARY
+          echo "- CSV upload" >> $GITHUB_STEP_SUMMARY
+          echo "- Multi-tenant switching" >> $GITHUB_STEP_SUMMARY
+          echo "- RBAC enforcement" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload E2E burn-in results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burn-in-e2e-results
+          path: frontend/burn-in-e2e-results/
+          retention-days: 30
+
+  burn-in-summary:
+    name: Burn-In Summary
+    runs-on: ubuntu-latest
+    needs: [burn-in-backend, burn-in-frontend, burn-in-e2e]
+    if: always()
+
+    steps:
+      - name: Download all burn-in artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Generate flakiness report
+        run: |
+          echo "## 🔥 Burn-In Test Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Configuration" >> $GITHUB_STEP_SUMMARY
+          echo "- Iterations: ${{ github.event.inputs.iterations || '10' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Test Suites: Backend, Frontend, E2E" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Flakiness Detection" >> $GITHUB_STEP_SUMMARY
+          echo "Any test that fails intermittently is considered flaky and must be fixed." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Next Steps" >> $GITHUB_STEP_SUMMARY
+          echo "1. Review artifacts for detailed flakiness analysis" >> $GITHUB_STEP_SUMMARY
+          echo "2. Fix any flaky tests before merging" >> $GITHUB_STEP_SUMMARY
+          echo "3. Add retry logic or improve test stability" >> $GITHUB_STEP_SUMMARY
+
+      - name: Comment on PR with burn-in results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const iterations = '${{ github.event.inputs.iterations || '10' }}';
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 🔥 Burn-In Test Results
+
+              Ran ${iterations} iterations to detect flaky tests.
+
+              **Test Suites:**
+              - Backend (pytest)
+              - Frontend (Vitest)
+              - E2E (Playwright)
+
+              Check the workflow artifacts for detailed flakiness analysis.
+
+              **Policy:** Any flaky test must be fixed before merging.`
+            });
+
+      - name: Fail if flaky tests detected
+        run: |
+          # Check for flaky test reports
+          if [ -f "burn-in-backend-results/flaky-tests.json" ]; then
+            echo "❌ Flaky tests detected in backend!"
+            exit 1
+          fi
+
+          echo "✅ No flaky tests detected"

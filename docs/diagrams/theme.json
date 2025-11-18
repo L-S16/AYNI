@@ -1,0 +1,20 @@
+{
+  "name": "Professional",
+  "colors": {
+    "component": "#e3f2fd",
+    "database": "#e8f5e9",
+    "service": "#fff3e0",
+    "border": "#1976d2",
+    "text": "#212121",
+    "arrow": "#757575",
+    "background": "#ffffff"
+  },
+  "styles": {
+    "strokeWidth": 2,
+    "fontSize": 16,
+    "fontFamily": 2,
+    "roughness": 0,
+    "strokeSharpness": "sharp",
+    "fillStyle": "solid"
+  }
+}

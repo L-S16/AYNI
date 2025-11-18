@@ -1,0 +1,284 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>10</storyId>
+    <title>Rate Limiting for Authentication Endpoints</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-18</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/2-10-rate-limiting-for-auth-endpoints.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>platform administrator</asA>
+    <iWant>rate limiting implemented on all authentication endpoints</iWant>
+    <soThat>the platform is protected from brute force attacks, credential stuffing, and denial-of-service attempts</soThat>
+    <tasks>
+      <task id="1" name="Install and Configure SlowAPI" ac="1">
+        <subtask>Add slowapi to backend dependencies</subtask>
+        <subtask>Configure SlowAPI with Redis backend storage</subtask>
+        <subtask>Set up global rate limiter instance</subtask>
+        <subtask>Configure default rate limit settings</subtask>
+        <subtask>Test Redis connection and key storage</subtask>
+      </task>
+      <task id="2" name="Implement Authentication Rate Limits" ac="2">
+        <subtask>Apply rate limits to /api/v1/auth/login endpoint</subtask>
+        <subtask>Apply rate limits to /api/v1/auth/register endpoint</subtask>
+        <subtask>Apply rate limits to /api/v1/auth/forgot-password endpoint</subtask>
+        <subtask>Apply rate limits to /api/v1/auth/resend-verification endpoint</subtask>
+        <subtask>Apply rate limits to OAuth endpoints</subtask>
+        <subtask>Configure proper error messages for each endpoint</subtask>
+      </task>
+      <task id="3" name="Add Rate Limit Headers" ac="3">
+        <subtask>Implement header injection middleware</subtask>
+        <subtask>Calculate and include X-RateLimit-* headers</subtask>
+        <subtask>Add Retry-After header on 429 responses</subtask>
+        <subtask>Test header presence and accuracy</subtask>
+      </task>
+      <task id="4" name="Implement Monitoring &amp; Logging" ac="4">
+        <subtask>Set up structured logging for rate limit events</subtask>
+        <subtask>Create Redis keys for tracking statistics</subtask>
+        <subtask>Implement admin endpoint for blocked IP viewing</subtask>
+        <subtask>Add manual unblock functionality</subtask>
+        <subtask>Create daily summary report generation</subtask>
+      </task>
+      <task id="5" name="Write Comprehensive Tests" ac="5">
+        <subtask>Write unit tests for rate limit logic</subtask>
+        <subtask>Write integration tests with Redis</subtask>
+        <subtask>Create E2E test for login rate limiting</subtask>
+        <subtask>Create E2E test for registration rate limiting</subtask>
+        <subtask>Add security test suite for attack scenarios</subtask>
+        <subtask>Document test coverage achieved</subtask>
+      </task>
+      <task id="6" name="Update Documentation">
+        <subtask>Update API documentation with rate limits</subtask>
+        <subtask>Add rate limiting section to DEPLOYMENT.md</subtask>
+        <subtask>Create troubleshooting guide for rate limit issues</subtask>
+        <subtask>Document Redis keys used for rate limiting</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1" title="Rate Limiting Middleware Implementation">
+      <given>the backend has Redis infrastructure available (from Story 1.4)</given>
+      <when>rate limiting middleware is configured</when>
+      <then>SlowAPI is installed and configured with Redis backend</then>
+      <then>Rate limiter uses Redis for distributed rate tracking</then>
+      <then>Configuration supports per-endpoint rate limits</then>
+      <then>Rate limits work across multiple API server instances</then>
+    </criterion>
+    <criterion id="2" title="Authentication Endpoint Protection">
+      <given>rate limiting middleware is configured</given>
+      <when>authentication endpoints receive requests</when>
+      <then>POST /api/v1/auth/login: 5 attempts per 15 minutes per IP</then>
+      <then>POST /api/v1/auth/register: 3 registrations per hour per IP</then>
+      <then>POST /api/v1/auth/forgot-password: 3 requests per hour per IP</then>
+      <then>POST /api/v1/auth/resend-verification: 3 requests per hour per email</then>
+      <then>GET /api/v1/auth/google/*: 20 attempts per minute per IP</then>
+    </criterion>
+    <criterion id="3" title="Rate Limit Headers &amp; Information">
+      <given>any rate-limited endpoint is called</given>
+      <when>a response is returned</when>
+      <then>X-RateLimit-Limit header shows maximum requests allowed</then>
+      <then>X-RateLimit-Remaining header shows requests remaining</then>
+      <then>X-RateLimit-Reset header shows Unix timestamp when limit resets</then>
+      <then>Retry-After header included on 429 responses</then>
+    </criterion>
+    <criterion id="4" title="Monitoring &amp; Logging">
+      <given>rate limiting is active</given>
+      <when>rate limit events occur</when>
+      <then>Log rate limit violations with IP, endpoint, timestamp</then>
+      <then>Track metrics: total blocks per endpoint, repeat offenders</then>
+      <then>Alert on suspicious patterns (>100 blocks from single IP in 1 hour)</then>
+      <then>Maintain rate limit statistics in Redis with 7-day retention</then>
+      <then>Admin endpoint to view current blocked IPs</then>
+    </criterion>
+    <criterion id="5" title="Testing &amp; Validation">
+      <given>rate limiting is implemented</given>
+      <when>tests are executed</when>
+      <then>Unit tests verify rate limit calculations</then>
+      <then>Integration tests confirm Redis backend works</then>
+      <then>E2E tests validate actual rate limiting behavior</then>
+      <then>Load tests ensure rate limiting doesn't impact normal users</then>
+      <then>Security tests confirm protection against common attacks</then>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/PRD/non-functional-requirements.md</path>
+        <title>Non-Functional Requirements</title>
+        <section>Authentication &amp; Authorization</section>
+        <snippet>NFR2.8: Failed login attempts SHALL be rate-limited (5 attempts per 15 minutes)</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture/security-architecture.md</path>
+        <title>Security Architecture</title>
+        <section>Rate Limiting</section>
+        <snippet>Rate limiting example using SlowAPI with Limiter configured for get_remote_address key function</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/retrospectives/epic-2-retro-2025-11-18.md</path>
+        <title>Epic 2 Retrospective</title>
+        <section>Action Item #5</section>
+        <snippet>Rate limiting for auth endpoints identified as technical debt from Epic 1 and 2, still not implemented</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture/architecture-decision-records-adrs.md</path>
+        <title>Architecture Decision Records</title>
+        <section>ADR-003: Redis for Session Management</section>
+        <snippet>Redis infrastructure already configured and available for rate limiting backend storage</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 1 Infrastructure Stories</title>
+        <section>Story 1.4: Background Job Processing</section>
+        <snippet>Redis provisioned and accessible from backend, configured for Railway deployment</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>controller</kind>
+        <symbol>register</symbol>
+        <lines>83-220</lines>
+        <reason>User registration endpoint that needs rate limiting (3/hour per IP)</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>controller</kind>
+        <symbol>login</symbol>
+        <lines>230-285</lines>
+        <reason>Login endpoint that needs rate limiting (5/15min per IP)</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>controller</kind>
+        <symbol>forgot_password</symbol>
+        <lines>365-420</lines>
+        <reason>Password reset request endpoint that needs rate limiting (3/hour per IP)</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>controller</kind>
+        <symbol>resend_verification</symbol>
+        <lines>533-590</lines>
+        <reason>Email verification resend endpoint that needs rate limiting (3/hour per email)</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>controller</kind>
+        <symbol>oauth_google_callback</symbol>
+        <lines>650-750</lines>
+        <reason>Google OAuth callback endpoint that needs rate limiting (20/min per IP)</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/redis.py</path>
+        <kind>service</kind>
+        <symbol>RedisClient</symbol>
+        <lines>1-100</lines>
+        <reason>Existing Redis client that can be used for rate limit storage backend</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/config.py</path>
+        <kind>configuration</kind>
+        <symbol>Settings</symbol>
+        <lines>1-200</lines>
+        <reason>Configuration class where rate limit settings should be added</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/main.py</path>
+        <kind>application</kind>
+        <symbol>app</symbol>
+        <lines>1-150</lines>
+        <reason>FastAPI app instance where SlowAPI middleware needs to be added</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="slowapi" version="latest" status="to_add">Rate limiting middleware for FastAPI/Starlette</package>
+        <package name="redis" version=">=5.0.0" status="installed">Redis client for rate limit storage backend</package>
+        <package name="fastapi" version="<1.0.0,>=0.114.2" status="installed">Web framework requiring SlowAPI integration</package>
+        <package name="asyncpg" version="<1.0.0,>=0.29.0" status="installed">PostgreSQL async driver</package>
+        <package name="pyjwt" version="<3.0.0,>=2.8.0" status="installed">JWT token handling</package>
+        <package name="pytest" version="<8.0.0,>=7.4.3" status="installed">Testing framework for rate limit tests</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Redis infrastructure is already configured and available from Story 1.4</constraint>
+    <constraint>Must maintain compatibility with existing JWT authentication flow</constraint>
+    <constraint>Rate limits must work across multiple API server instances (distributed)</constraint>
+    <constraint>Must use Railway Redis in production environment</constraint>
+    <constraint>Production testing limited to single test user account</constraint>
+    <constraint>Must add RATE_LIMIT_ENABLED environment variable for production control</constraint>
+    <constraint>SlowAPI middleware must be added after CORS but before authentication middleware</constraint>
+    <constraint>All rate limit keys must follow existing Redis key naming patterns</constraint>
+    <constraint>Must not impact normal user experience (performance budget)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>POST /api/v1/auth/login</name>
+      <kind>REST endpoint</kind>
+      <signature>OAuth2PasswordRequestForm -> Token</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/auth/register</name>
+      <kind>REST endpoint</kind>
+      <signature>UserRegister -> UserRead</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/auth/forgot-password</name>
+      <kind>REST endpoint</kind>
+      <signature>PasswordResetRequest -> Message</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/auth/resend-verification</name>
+      <kind>REST endpoint</kind>
+      <signature>ResendVerificationRequest -> Message</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/auth/google/callback</name>
+      <kind>REST endpoint</kind>
+      <signature>OAuth callback handler</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>RedisClient</name>
+      <kind>class interface</kind>
+      <signature>Singleton Redis connection manager</signature>
+      <path>backend/app/core/redis.py</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest with pytest-asyncio for async tests. Follow existing test patterns in backend/tests. Always mock external services (Redis) in unit tests but use real Redis in integration tests. Tests should verify both successful and rate-limited responses.</standards>
+    <locations>
+      <location>backend/tests/api/test_rate_limiting.py</location>
+      <location>backend/tests/security/test_rate_limit_protection.py</location>
+      <location>backend/e2e/test_auth_rate_limits.py</location>
+    </locations>
+    <ideas>
+      <idea ac="1">Test SlowAPI initialization with Redis backend</idea>
+      <idea ac="1">Test Redis connection failure handling</idea>
+      <idea ac="2">Test login endpoint hits limit after 5 attempts</idea>
+      <idea ac="2">Test registration endpoint hits limit after 3 attempts</idea>
+      <idea ac="2">Test password reset hits limit after 3 attempts</idea>
+      <idea ac="2">Test verification resend tracks by email not IP</idea>
+      <idea ac="3">Test all rate limit headers are present</idea>
+      <idea ac="3">Test Retry-After header on 429 responses</idea>
+      <idea ac="4">Test rate limit violation logging</idea>
+      <idea ac="4">Test admin endpoint for viewing blocked IPs</idea>
+      <idea ac="5">Test distributed rate limiting across multiple instances</idea>
+      <idea ac="5">Security test: simulate brute force attack</idea>
+    </ideas>
+  </tests>
+</story-context>

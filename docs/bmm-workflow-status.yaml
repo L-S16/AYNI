@@ -37,10 +37,10 @@ workflow_status:
 
   # Phase 2: Solutioning - PARTIALLY COMPLETED
   create-architecture: "docs/architecture/index.md"  # agent: architect - COMPLETED (migrated)
-  create-epics-and-stories-final: "required"  # agent: pm - NEEDS REGENERATION (v6 migration requirement)
-  test-design: "recommended"  # agent: tea - NEW in v6
+  create-epics-and-stories-final: "docs/epics.md"  # COMPLETED - Validated 91% pass rate
+  test-design: "docs/test-design-system.md"  # agent: tea - COMPLETED 2025-11-18
   validate-architecture: "optional"  # agent: architect
-  implementation-readiness: "required"  # agent: architect - NEW workflow name (was solutioning-gate-check)
+  implementation-readiness: "docs/implementation-readiness-report-2025-11-18.md"  # agent: architect - COMPLETED
 
   # Phase 3: Implementation - IN PROGRESS
   sprint-planning: "docs/sprint-artifacts/sprint-status.yaml"  # agent: sm - COMPLETED (migrated)

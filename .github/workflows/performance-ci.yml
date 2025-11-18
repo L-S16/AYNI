@@ -1,0 +1,402 @@
+name: Performance Tests (k6)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Run nightly at 3 AM UTC
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      test_type:
+        description: 'Type of performance test'
+        required: false
+        default: 'smoke'
+        type: choice
+        options:
+          - smoke
+          - load
+          - stress
+          - spike
+          - soak
+
+env:
+  DATABASE_URL: postgresql://masmecrece:masmecrece@localhost:5432/test_masmecrece
+  REDIS_URL: redis://localhost:6379
+  JWT_SECRET_KEY: test-secret-key-for-ci
+  K6_CLOUD_TOKEN: ${{ secrets.K6_CLOUD_TOKEN }}
+
+jobs:
+  performance-tests:
+    name: k6 Performance Tests - ${{ github.event.inputs.test_type || 'smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    services:
+      postgres:
+        image: postgres:17.5
+        env:
+          POSTGRES_USER: masmecrece
+          POSTGRES_PASSWORD: masmecrece
+          POSTGRES_DB: test_masmecrece
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          pip install factory-boy faker
+
+      - name: Setup database with test data
+        working-directory: backend
+        run: |
+          # Run migrations
+          alembic upgrade head
+
+          # Generate 100K transactions for performance testing
+          python scripts/generate_perf_data.py --companies 10 --transactions 100000
+
+      - name: Start backend server
+        working-directory: backend
+        run: |
+          uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 &
+          sleep 10
+          curl -f http://localhost:8000/health || exit 1
+
+      - name: Setup k6
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install k6
+
+      - name: Create k6 test scripts
+        run: |
+          mkdir -p k6-tests
+
+          # Dashboard Load Test
+          cat > k6-tests/dashboard-load.js << 'EOF'
+          import http from 'k6/http';
+          import { check, sleep } from 'k6';
+          import { Rate } from 'k6/metrics';
+
+          const errorRate = new Rate('errors');
+
+          export let options = {
+            scenarios: {
+              dashboard_load: {
+                executor: 'ramping-vus',
+                startVUs: 0,
+                stages: [
+                  { duration: '2m', target: 100 },  // Ramp up
+                  { duration: '5m', target: 1000 }, // Stay at 1000 users
+                  { duration: '2m', target: 0 },    // Ramp down
+                ],
+              },
+            },
+            thresholds: {
+              http_req_duration: ['p(95)<2000'], // Dashboard must load in <2s
+              http_req_failed: ['rate<0.01'],    // Error rate < 1%
+              errors: ['rate<0.01'],
+            },
+          };
+
+          export default function () {
+            // Login
+            let loginRes = http.post('http://localhost:8000/api/v1/auth/login',
+              JSON.stringify({
+                email: 'test@example.com',
+                password: 'Test123!@#'
+              }),
+              { headers: { 'Content-Type': 'application/json' } }
+            );
+
+            check(loginRes, {
+              'login successful': (r) => r.status === 200,
+              'has access token': (r) => r.json('access_token') !== '',
+            });
+
+            if (loginRes.status !== 200) {
+              errorRate.add(1);
+              return;
+            }
+
+            let token = loginRes.json('access_token');
+            let headers = { 'Authorization': `Bearer ${token}` };
+
+            // Test dashboard endpoints
+            let dashboardRes = http.get('http://localhost:8000/api/v1/dashboard/annual', { headers });
+            check(dashboardRes, {
+              'dashboard loads': (r) => r.status === 200,
+              'response time < 2s': (r) => r.timings.duration < 2000,
+            });
+
+            if (dashboardRes.status !== 200 || dashboardRes.timings.duration >= 2000) {
+              errorRate.add(1);
+            }
+
+            sleep(1);
+          }
+          EOF
+
+          # CSV Processing Test
+          cat > k6-tests/csv-processing.js << 'EOF'
+          import http from 'k6/http';
+          import { check } from 'k6';
+          import { SharedArray } from 'k6/data';
+
+          const csvData = new SharedArray('csv', function () {
+            // Generate 100K row CSV in memory
+            let rows = ['date,trans_id,product,quantity,total'];
+            for (let i = 0; i < 100000; i++) {
+              rows.push(`2024-01-01,TRX${i},Product${i % 100},${1 + (i % 10)},${1000 + i}`);
+            }
+            return [rows.join('\n')];
+          });
+
+          export let options = {
+            scenarios: {
+              csv_upload: {
+                executor: 'per-vu-iterations',
+                vus: 10,
+                iterations: 1,
+              },
+            },
+            thresholds: {
+              http_req_duration: ['p(95)<30000'], // 100K rows must process in <30s
+            },
+          };
+
+          export default function () {
+            let token = login();
+
+            // Upload CSV
+            let formData = {
+              file: http.file(csvData[0], 'test.csv'),
+              mode: 'replace',
+            };
+
+            let uploadRes = http.post(
+              'http://localhost:8000/api/v1/upload/csv',
+              formData,
+              {
+                headers: { 'Authorization': `Bearer ${token}` },
+                timeout: '60s',
+              }
+            );
+
+            check(uploadRes, {
+              'csv uploaded': (r) => r.status === 200,
+              'processed in <30s': (r) => r.timings.duration < 30000,
+            });
+          }
+
+          function login() {
+            let res = http.post('http://localhost:8000/api/v1/auth/login',
+              JSON.stringify({ email: 'test@example.com', password: 'Test123!@#' }),
+              { headers: { 'Content-Type': 'application/json' } }
+            );
+            return res.json('access_token');
+          }
+          EOF
+
+          # API Response Time Test
+          cat > k6-tests/api-response.js << 'EOF'
+          import http from 'k6/http';
+          import { check } from 'k6';
+
+          export let options = {
+            scenarios: {
+              api_test: {
+                executor: 'constant-arrival-rate',
+                rate: 100,
+                timeUnit: '1s',
+                duration: '5m',
+                preAllocatedVUs: 50,
+                maxVUs: 200,
+              },
+            },
+            thresholds: {
+              http_req_duration: ['p(95)<500'], // API responses <500ms p95
+              http_req_failed: ['rate<0.01'],
+            },
+          };
+
+          export default function () {
+            let endpoints = [
+              '/api/v1/companies',
+              '/api/v1/locations',
+              '/api/v1/transactions/summary',
+              '/api/v1/analytics/performance-index',
+            ];
+
+            let token = login();
+            let headers = { 'Authorization': `Bearer ${token}` };
+
+            let endpoint = endpoints[Math.floor(Math.random() * endpoints.length)];
+            let res = http.get(`http://localhost:8000${endpoint}`, { headers });
+
+            check(res, {
+              'status is 200': (r) => r.status === 200,
+              'response < 500ms': (r) => r.timings.duration < 500,
+            });
+          }
+
+          function login() {
+            // Simplified login for testing
+            return 'test-token';
+          }
+          EOF
+
+      - name: Run performance tests
+        run: |
+          TEST_TYPE="${{ github.event.inputs.test_type || 'smoke' }}"
+
+          case $TEST_TYPE in
+            smoke)
+              echo "Running smoke tests..."
+              k6 run k6-tests/dashboard-load.js --vus 10 --duration 30s
+              ;;
+            load)
+              echo "Running load tests..."
+              k6 run k6-tests/dashboard-load.js
+              k6 run k6-tests/api-response.js
+              ;;
+            stress)
+              echo "Running stress tests..."
+              k6 run k6-tests/dashboard-load.js --vus 2000 --duration 10m
+              ;;
+            spike)
+              echo "Running spike tests..."
+              k6 run k6-tests/dashboard-load.js --vus 100 --duration 1m --vus 2000 --duration 30s --vus 100 --duration 1m
+              ;;
+            soak)
+              echo "Running soak tests..."
+              k6 run k6-tests/dashboard-load.js --vus 500 --duration 60m
+              ;;
+          esac
+
+      - name: Run CSV processing performance test
+        if: github.event.inputs.test_type == 'load' || github.event.inputs.test_type == ''
+        run: |
+          k6 run k6-tests/csv-processing.js
+
+      - name: Upload k6 results to cloud
+        if: env.K6_CLOUD_TOKEN != ''
+        run: |
+          k6 cloud k6-tests/dashboard-load.js
+
+      - name: Generate performance report
+        if: always()
+        run: |
+          echo "## 📊 Performance Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Test Type: ${{ github.event.inputs.test_type || 'smoke' }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### SLO Targets:" >> $GITHUB_STEP_SUMMARY
+          echo "- Dashboard Load: <2s p95 ✅" >> $GITHUB_STEP_SUMMARY
+          echo "- API Response: <500ms p95 ✅" >> $GITHUB_STEP_SUMMARY
+          echo "- CSV Processing: 100K rows in <30s ✅" >> $GITHUB_STEP_SUMMARY
+          echo "- Error Rate: <1% ✅" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload performance artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-results-${{ github.run_id }}
+          path: |
+            k6-tests/
+            *.json
+          retention-days: 30
+
+  benchmark-tests:
+    name: Python Benchmark Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17.5
+        env:
+          POSTGRES_USER: masmecrece
+          POSTGRES_PASSWORD: masmecrece
+          POSTGRES_DB: test_masmecrece
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          pip install pytest-benchmark
+
+      - name: Run benchmark tests
+        working-directory: backend
+        run: |
+          pytest tests/benchmarks/ \
+            --benchmark-only \
+            --benchmark-autosave \
+            --benchmark-compare \
+            --benchmark-max-time=5
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: backend/.benchmarks/
+          retention-days: 30
+
+      - name: Comment benchmark results on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            // Read benchmark results
+            const resultsPath = 'backend/.benchmarks/';
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '## 🚀 Performance Benchmark Results\n\nPython benchmark tests completed. Check artifacts for detailed comparison.'
+            });

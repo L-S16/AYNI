@@ -67,19 +67,19 @@ development_status:
   epic-2-retrospective: completed
 
   # Epic 2 Retrospective Action Items (Deadline: Before Epic 3 starts)
-  epic-2-action-1-epic-planning-checklist: pending  # Owner: Bob + Alice | Deliverable: .bmad-ephemeral/templates/epic-planning-checklist.md
-  epic-2-action-2-production-testing-constraints-doc: pending  # Owner: Dana | Deliverable: docs/TESTING_STRATEGY.md | Deadline: Nov 22
-  epic-2-action-3-epic-3-cleanup-scripts: pending  # Owner: Charlie | Deliverable: Story 3-0-test-infrastructure-setup.md
+  epic-2-action-1-epic-planning-checklist: done  # Owner: Bob + Alice | Deliverable: .bmad-ephemeral/templates/epic-planning-checklist.md | ✅ Completed: 2025-11-18
+  epic-2-action-2-production-testing-constraints-doc: done  # Owner: Dana | Deliverable: docs/devops/testing/TESTING_STRATEGY.md | ✅ Completed: 2025-11-18
+  epic-2-action-3-epic-3-cleanup-scripts: done  # Owner: Charlie | Deliverable: Story 3-0-test-infrastructure-setup.md | ✅ Completed: 2025-11-18
   epic-2-action-4-e2e-tests-in-dod: done  # Owner: Bob | Deliverable: CONTRIBUTING.md | ✅ Completed: 2025-11-18
-  epic-2-action-5-rate-limiting-story: pending  # Owner: Alice | Deliverable: Story 2-10-rate-limiting-for-auth-endpoints.md | Deadline: Nov 22
+  epic-2-action-5-rate-limiting-story: done  # Owner: Alice | Deliverable: Story 2-10-rate-limiting-for-auth-endpoints.md | ✅ Completed: 2025-11-18
   epic-2-action-6-pre-review-checklist: done  # Owner: Charlie | Deliverable: CONTRIBUTING.md | ✅ Completed: 2025-11-18 (included with Action #4)
-  epic-2-action-7-async-testing-patterns-doc: pending  # Owner: Charlie + Dana | Deliverable: docs/TESTING_STRATEGY.md | Deadline: Nov 22
+  epic-2-action-7-async-testing-patterns-doc: done  # Owner: Charlie + Dana | Deliverable: docs/devops/testing/TESTING_STRATEGY.md | ✅ Completed: 2025-11-18
 
   # Technical Debt (from Epic 2 Retrospective)
-  2-10-rate-limiting-for-auth-endpoints: backlog  # Priority: HIGH | Source: Epic 1 & Epic 2 Retrospectives | Target: Epic 2.5 or pre-launch
+  2-10-rate-limiting-for-auth-endpoints: ready-for-dev  # Priority: HIGH | Source: Epic 1 & Epic 2 Retrospectives | Target: Epic 2.5 or pre-launch | Story created: 2025-11-18 | Context created: 2025-11-18
 
   epic-3: planning
-  3-0-test-infrastructure-setup: backlog  # Source: Epic 2 Retrospective Action Item #3
+  3-0-test-infrastructure-setup: ready-for-dev  # Source: Epic 2 Retrospective Action Item #3 | Story created: 2025-11-18 | Context created: 2025-11-18
   3-1-company-creation-flow-with-first-location: backlog
   3-2-playground-demo-company-auto-creation: backlog
   3-3-multi-location-management-progressive-enhancement: backlog

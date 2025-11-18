@@ -1,4 +1,4 @@
-# Ayni - Production Setup Guide
+# Masmecrece - Production Setup Guide
 
 Complete guide to setting up Ayni from scratch on Railway (backend) and Render (frontend), including all services, monitoring, and troubleshooting.
 

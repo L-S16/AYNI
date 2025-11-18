@@ -378,6 +378,157 @@ Railway auto-redeploys when variables change, but may take a minute:
 
 ---
 
+## Rate Limiting Issues
+
+### Issue: Rate Limit Exceeded (429 Errors)
+
+**Symptom:**
+```json
+{
+  "status": "error",
+  "error": {
+    "code": "RATE_LIMIT_EXCEEDED",
+    "message": "Too many requests. Please try again later.",
+    "details": {"retry_after_seconds": 900}
+  }
+}
+```
+
+**Root Cause:**
+Client exceeded rate limit for the endpoint.
+
+**Rate Limits (Story 2-10):**
+- Login: 5 attempts per 15 minutes per IP
+- Registration: 3 attempts per hour per IP
+- Password Reset: 3 requests per hour per IP
+- Email Verification Resend: 3 requests per hour per email
+- OAuth Endpoints: 20 requests per minute per IP
+
+**Solution for Users:**
+Wait for the retry_after_seconds duration before trying again.
+
+**Solution for Admins:**
+```bash
+# Check rate limit logs
+railway logs | grep "Rate limit exceeded"
+
+# Connect to Redis to view/clear rate limit keys
+railway connect redis
+
+# List rate limit keys
+KEYS "LIMITER*"
+
+# Check specific IP's rate limit
+GET "LIMITER:get_real_ip:/api/v1/auth/login:xxx.xxx.xxx.xxx"
+
+# Clear rate limit for specific IP (use with caution)
+DEL "LIMITER:get_real_ip:/api/v1/auth/login:xxx.xxx.xxx.xxx"
+
+# Clear all rate limits (CAUTION: only for testing)
+# FLUSHDB  # DON'T run in production - clears ALL Redis data
+```
+
+---
+
+### Issue: Rate Limiting Not Working
+
+**Symptom:**
+No rate limiting occurs despite multiple rapid requests.
+
+**Root Causes:**
+
+**1. RATE_LIMIT_ENABLED=false**
+```bash
+# Check environment variable
+railway variables | grep RATE_LIMIT_ENABLED
+
+# Should be: RATE_LIMIT_ENABLED=true (for production)
+railway variables --set RATE_LIMIT_ENABLED=true
+```
+
+**2. Redis connection failed**
+```bash
+# Check Redis health
+curl https://your-backend.up.railway.app/health
+
+# Should show: "redis": {"status": "healthy"}
+
+# If unhealthy, check Redis service
+railway status
+railway logs --service redis
+```
+
+**3. SlowAPI dependency missing**
+```bash
+# Verify slowapi is installed
+railway run python -c "import slowapi; print(slowapi.__version__)"
+
+# If ModuleNotFoundError, regenerate requirements.txt
+cd backend
+uv pip compile pyproject.toml -o requirements.txt
+git add requirements.txt
+git commit -m "chore: add slowapi to requirements"
+git push
+```
+
+---
+
+### Issue: Rate Limit Headers Missing
+
+**Symptom:**
+Response doesn't include `X-RateLimit-*` headers.
+
+**Expected Headers:**
+```
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 4
+X-RateLimit-Reset: 1700000000
+```
+
+**Root Cause:**
+SlowAPI `headers_enabled` configuration issue.
+
+**Verification:**
+```bash
+# Test with curl (verbose)
+curl -i https://your-backend.up.railway.app/api/v1/auth/login
+
+# Check for X-RateLimit headers in response
+```
+
+**Solution:**
+Check `backend/app/core/rate_limit.py`:
+```python
+limiter = Limiter(
+    ...
+    headers_enabled=True,  # Must be True
+)
+```
+
+---
+
+### Issue: Inaccurate Retry-After Times
+
+**Symptom:**
+429 response says "retry in 60 seconds" but limit window is 15 minutes.
+
+**Root Cause:**
+Hardcoded retry-after calculation (fixed in Story 2-10).
+
+**Verification:**
+Check `backend/app/core/rate_limit.py` has proper parsing logic:
+```python
+# Should parse rate limit string and calculate accurate retry time
+if "per 15 minutes" in limit_str:
+    retry_after = 900  # 15 minutes
+elif "per hour" in limit_str:
+    retry_after = 3600  # 1 hour
+```
+
+**Fixed in Story 2-10:** Commit addresses code review finding #2.
+
+---
+
 ## Performance Issues
 
 ### Issue: Slow API Responses

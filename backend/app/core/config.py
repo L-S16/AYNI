@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     # Redis and Celery configuration
     REDIS_URL: str = "redis://localhost:6379/0"
 
+    # Rate Limiting Configuration (Story 2.10)
+    RATE_LIMIT_ENABLED: bool = True
+
     # Google OAuth 2.0 Configuration (Story 2.5)
     GOOGLE_OAUTH_CLIENT_ID: str | None = None
     GOOGLE_OAUTH_CLIENT_SECRET: str | None = None

@@ -7,11 +7,14 @@ from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 from starlette.middleware.cors import CORSMiddleware
 
 from app.api.main import api_router
 from app.api.middleware.performance import performance_middleware
 from app.core.config import settings
+from app.core.rate_limit import limiter, rate_limit_exceeded_handler
 from app.middleware.error_handlers import register_exception_handlers
 from app.middleware.logging import RequestLoggingMiddleware
 
@@ -71,6 +74,10 @@ app = FastAPI(
     generate_unique_id_function=custom_generate_unique_id,
 )
 
+# Configure rate limiting (Story 2.10 - AC#1)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+
 # Middleware Stack (order matters!)
 # 1. CORS Middleware (must be first to handle preflight requests)
 if settings.all_cors_origins:
@@ -82,10 +89,15 @@ if settings.all_cors_origins:
         allow_headers=["*"],
     )
 
-# 2. Performance Monitoring Middleware
+# 2. Rate Limiting Middleware (Story 2.10 - AC#1)
+# Must be after CORS to handle rate-limited preflight requests correctly
+if settings.RATE_LIMIT_ENABLED:
+    app.add_middleware(SlowAPIMiddleware)
+
+# 3. Performance Monitoring Middleware
 app.middleware("http")(performance_middleware)
 
-# 3. Request Logging Middleware
+# 4. Request Logging Middleware
 app.add_middleware(RequestLoggingMiddleware)
 
 # 4. Exception Handlers (register after middleware)

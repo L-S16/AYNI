@@ -72,6 +72,9 @@ JWT_SECRET=generate-a-secure-64-character-random-string-here
 # Application
 PROJECT_NAME=Ayni
 ENVIRONMENT=production
+
+# Security (Story 2-10: Rate Limiting)
+RATE_LIMIT_ENABLED=true
 ```
 
 **Auto-Configured by Railway:**

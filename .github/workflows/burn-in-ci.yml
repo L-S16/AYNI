@@ -25,6 +25,8 @@ jobs:
     name: Backend Burn-In (Python) - ${{ github.event.inputs.iterations || '10' }} iterations
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # TODO: Remove this skip once burn-in tests are needed (after Story 3-0)
+    if: false  # Skip until comprehensive tests exist
 
     services:
       postgres:

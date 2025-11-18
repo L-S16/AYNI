@@ -105,10 +105,12 @@ class Settings(BaseSettings):
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
 
-    # For Resend API (production):
-    RESEND_API_KEY: str | None = None
+    # Email Provider Configuration
+    # "console" - Print emails to console (local development)
+    # "sendgrid" - Send emails via SendGrid (production)
+    EMAIL_PROVIDER: Literal["console", "sendgrid"] = "console"
 
-    # For SendGrid API (production alternative):
+    # For SendGrid API (production):
     SENDGRID_API_KEY: str | None = None
 
     EMAILS_FROM_EMAIL: EmailStr | None = None
@@ -125,11 +127,14 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def emails_enabled(self) -> bool:
-        # Email is enabled if either SMTP, Resend, or SendGrid is configured
-        has_smtp = bool(self.SMTP_HOST and self.EMAILS_FROM_EMAIL)
-        has_resend = bool(self.RESEND_API_KEY and self.EMAILS_FROM_EMAIL)
-        has_sendgrid = bool(self.SENDGRID_API_KEY and self.EMAILS_FROM_EMAIL)
-        return has_smtp or has_resend or has_sendgrid
+        # Email is enabled if console mode or SendGrid is configured
+        if self.EMAIL_PROVIDER == "console":
+            # Console mode always enabled (prints to stdout)
+            return True
+        elif self.EMAIL_PROVIDER == "sendgrid":
+            # SendGrid requires API key
+            return bool(self.SENDGRID_API_KEY and self.EMAILS_FROM_EMAIL)
+        return False
 
     EMAIL_TEST_USER: EmailStr = "test@example.com"
     FIRST_SUPERUSER: EmailStr

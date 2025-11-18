@@ -1,161 +1,166 @@
 /**
- * Registration page component
+ * Registration page component with React Hook Form, Zod validation, and i18n
  */
 
-import { useState, type FormEvent } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../hooks/useAuth'
+import { registerSchema, type RegisterFormData } from '../utils/validation'
+import { showSuccess, showError } from '../utils/toast'
+import { AuthLayout } from '../components/auth/AuthLayout'
+import { FormInput } from '../components/auth/FormInput'
+import { PasswordInput } from '../components/auth/PasswordInput'
+import { GoogleOAuthButton } from '../components/auth/GoogleOAuthButton'
+import { Button } from '../components/common/Button'
 
 export default function Register() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [fullName, setFullName] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const { register, error, clearError } = useAuth()
+  const { t } = useTranslation()
+  const { register: registerUser, loginWithGoogle, clearError } = useAuth()
   const navigate = useNavigate()
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    setIsSubmitting(true)
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+    mode: 'onBlur',
+  })
+
+  const password = watch('password', '')
+
+  const onSubmit = async (data: RegisterFormData) => {
     clearError()
 
-    // Validate password length
-    if (password.length < 8) {
-      alert('Password must be at least 8 characters')
-      setIsSubmitting(false)
-      return
-    }
-
     try {
-      await register({
-        email,
-        password,
-        full_name: fullName || undefined,
+      await registerUser({
+        email: data.email,
+        password: data.password,
+        full_name: data.full_name,
       })
 
+      showSuccess(t('auth.register.success'))
       // Redirect to email verification page
-      navigate('/email-verification', { state: { email } })
-    } catch (err) {
-      // Error is already set in the auth store
+      navigate('/email-verification', { state: { email: data.email } })
+    } catch (err: any) {
+      const errorMessage = err?.response?.data?.detail ||
+                          err?.message ||
+                          t('auth.register.errors.emailExists')
+
+      if (err?.response?.status === 409 || err?.response?.status === 400) {
+        showError(t('auth.register.errors.emailExists'))
+      } else {
+        showError(errorMessage)
+      }
+
       console.error('Registration error:', err)
-    } finally {
-      setIsSubmitting(false)
+    }
+  }
+
+  const handleGoogleRegister = async () => {
+    clearError()
+    try {
+      await loginWithGoogle()
+      // Will redirect to Google authorization page
+    } catch (err: any) {
+      showError(t('auth.login.errors.networkError'))
+      console.error('Google registration error:', err)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Create your account
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Or{' '}
-            <Link
-              to="/login"
-              className="font-medium text-indigo-600 hover:text-indigo-500"
-            >
-              sign in to your existing account
-            </Link>
-          </p>
+    <AuthLayout
+      title={t('auth.register.title')}
+      subtitle={
+        <>
+          {t('auth.register.haveAccount')}{' '}
+          <Link
+            to="/login"
+            className="font-medium text-sky-500 hover:text-sky-500"
+          >
+            {t('auth.register.signIn')}
+          </Link>
+        </>
+      }
+    >
+      <form className="space-y-6" onSubmit={handleSubmit(onSubmit)} noValidate>
+        {/* Full Name Input */}
+        <FormInput
+          {...register('full_name')}
+          type="text"
+          label={t('auth.register.fullName')}
+          autoComplete="name"
+          error={errors.full_name?.message}
+          placeholder={t('auth.register.fullName')}
+          required
+        />
+
+        {/* Email Input */}
+        <FormInput
+          {...register('email')}
+          type="email"
+          label={t('auth.register.email')}
+          autoComplete="email"
+          error={errors.email?.message}
+          placeholder={t('auth.register.email')}
+          required
+        />
+
+        {/* Password Input with Strength Indicator */}
+        <PasswordInput
+          {...register('password')}
+          label={t('auth.register.password')}
+          autoComplete="new-password"
+          error={errors.password?.message}
+          placeholder={t('auth.register.password')}
+          showStrengthIndicator
+          value={password}
+          required
+        />
+
+        {/* Confirm Password Input */}
+        <PasswordInput
+          {...register('confirmPassword')}
+          label={t('auth.register.confirmPassword')}
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          placeholder={t('auth.register.confirmPassword')}
+          required
+        />
+
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          loading={isSubmitting}
+        >
+          {t('auth.register.registerButton')}
+        </Button>
+      </form>
+
+      {/* Divider */}
+      <div className="mt-6">
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-gray-300" />
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="px-2 bg-white text-gray-500">Or continue with</span>
+          </div>
         </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="rounded-md bg-red-50 p-4">
-              <div className="flex">
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium text-red-800">{error}</h3>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="rounded-md shadow-sm space-y-4">
-            <div>
-              <label htmlFor="full-name" className="block text-sm font-medium text-gray-700">
-                Full Name (Optional)
-              </label>
-              <input
-                id="full-name"
-                name="full-name"
-                type="text"
-                autoComplete="name"
-                className="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                placeholder="John Doe"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="email-address" className="block text-sm font-medium text-gray-700">
-                Email address *
-              </label>
-              <input
-                id="email-address"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                className="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-
-            <div className="relative">
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                Password * (minimum 8 characters)
-              </label>
-              <div className="mt-1 relative">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-sm leading-5 text-indigo-600 hover:text-indigo-500"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
-              {password.length > 0 && password.length < 8 && (
-                <p className="mt-1 text-sm text-red-600">
-                  Password must be at least 8 characters
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <button
-              type="submit"
-              disabled={isSubmitting || password.length < 8}
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? 'Creating account...' : 'Create account'}
-            </button>
-          </div>
-
-          <div className="text-xs text-gray-500 text-center">
-            By creating an account, you agree to our Terms of Service and Privacy Policy.
-          </div>
-        </form>
+        {/* Google OAuth Button */}
+        <div className="mt-6">
+          <GoogleOAuthButton onClick={handleGoogleRegister}>
+            {t('auth.register.signUpWithGoogle')}
+          </GoogleOAuthButton>
+        </div>
       </div>
-    </div>
+    </AuthLayout>
   )
 }

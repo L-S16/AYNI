@@ -24,6 +24,7 @@ class Tenant(SQLModel, table=True):
     companies: list["Company"] = Relationship(
         back_populates="tenant", cascade_delete=True
     )
+    invitations: list["UserInvitation"] = Relationship(cascade_delete=True)
 
 
 class Company(SQLModel, table=True):
@@ -158,6 +159,10 @@ class User(UserBase, table=True):
     oauth_accounts: list["OAuthAccount"] = Relationship(
         back_populates="user", cascade_delete=True
     )
+    sent_invitations: list["UserInvitation"] = Relationship(
+        sa_relationship_kwargs={"foreign_keys": "UserInvitation.invited_by"},
+        cascade_delete=True
+    )
 
 
 # RefreshToken model for secure token storage and rotation
@@ -217,6 +222,82 @@ class OAuthAccount(SQLModel, table=True):
 
     # Relationships
     user: User | None = Relationship(back_populates="oauth_accounts")
+
+
+# ============================================================================
+# User Invitation Models
+# ============================================================================
+
+
+class InvitationStatus(str, enum.Enum):
+    """Invitation status enumeration"""
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    EXPIRED = "expired"
+    CANCELLED = "cancelled"
+
+
+class UserInvitation(SQLModel, table=True):
+    """User invitation model for team member onboarding"""
+
+    __tablename__ = "user_invitations"
+
+    id: int | None = Field(default=None, primary_key=True)
+    email: EmailStr = Field(max_length=320, nullable=False, index=True)
+    token: str = Field(
+        max_length=255, nullable=False, unique=True, index=True, default_factory=lambda: str(uuid.uuid4())
+    )
+    tenant_id: int = Field(foreign_key="tenants.id", nullable=False, index=True)
+    role: UserRole = Field(
+        sa_column=Column(
+            Enum(UserRole, values_callable=lambda x: [e.value for e in x]),
+            nullable=False,
+        ),
+        description="Role to assign to invited user",
+    )
+    invited_by: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, description="User who sent the invitation"
+    )
+    status: InvitationStatus = Field(
+        sa_column=Column(
+            Enum(InvitationStatus, values_callable=lambda x: [e.value for e in x]),
+            nullable=False,
+            server_default="pending",
+        ),
+        default=InvitationStatus.PENDING,
+    )
+    expires_at: datetime = Field(nullable=False)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    # Note: Relationships will be added to Tenant, User models separately
+
+
+# Invitation schemas
+class UserInvitationCreate(SQLModel):
+    """Schema for creating a new invitation"""
+
+    email: EmailStr = Field(max_length=320)
+    role: UserRole = Field(description="Role to assign (manager, analyst, or viewer)")
+
+
+class UserInvitationRead(SQLModel):
+    """Schema for reading invitation details"""
+
+    id: int
+    email: EmailStr
+    role: UserRole
+    status: InvitationStatus
+    invited_by_email: str | None = None
+    expires_at: datetime
+    created_at: datetime
+
+
+class UserInvitationsPublic(SQLModel):
+    """Schema for list of invitations"""
+
+    data: list[UserInvitationRead]
+    count: int
 
 
 # Properties to return via API, id is always required

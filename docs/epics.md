@@ -599,6 +599,48 @@ So that I can easily access the platform with a professional user experience.
 
 ---
 
+### Story 2.9: Database Cleanup & Email Provider Consolidation
+
+As a **developer**,
+I want to clean up test data pollution in the database and consolidate email providers,
+So that we have a clean development environment with consistent email handling across local and remote deployments.
+
+**Acceptance Criteria:**
+
+**Given** the database contains test data pollution from previous development iterations
+**When** the cleanup script is run
+**Then** all test data is removed including:
+- Test user accounts (email pattern matching test/demo data)
+- Orphaned refresh tokens and verification tokens
+- Test companies and locations
+- Invalid or duplicate invitation records
+
+**And** the database is validated to ensure no production data is affected
+
+**And** a cleanup report is generated showing what was removed
+
+**Given** email providers need consolidation
+**When** email sending is triggered
+**Then** in local environment:
+- NO emails are sent via external providers
+- Critical links (password reset, email verification) are printed to backend console
+- Console output clearly indicates it's a local development link
+
+**And** in remote/production environment:
+- ALL emails are sent via SendGrid exclusively
+- NO Brevo/Sendinblue configuration remains
+- Email sending is properly logged
+
+**And** environment variables are documented:
+- `EMAIL_PROVIDER` = "console" (local) or "sendgrid" (remote)
+- Brevo/Sendinblue API keys are removed from all configurations
+
+**Prerequisites:** Story 2.1-2.8 (authentication epic complete)
+
+**Technical Notes:** Create `scripts/cleanup_test_data.py` with dry-run mode. Use pattern matching for test emails (e.g., `%test%`, `%example.com%`, `%demo%`). Modify `backend/app/utils.py` email sending functions to check `EMAIL_PROVIDER` env var. Remove all Brevo imports and configuration. Update `.env.example` and deployment docs. Run cleanup script in transaction with rollback capability. Reference FR1.1-1.4 for user management constraints.
+
+---
+
 ## Epic 3: Company & Multi-Location Setup
 
 **Goal:** Enable users to create companies with progressive multi-location support (1→N model), experience playground demo with realistic data, and manage company/location settings. This delivers the first magical moment.

@@ -6,7 +6,6 @@ from typing import Any
 
 import emails  # type: ignore
 import jwt
-import resend
 from jinja2 import Template
 from jwt.exceptions import InvalidTokenError
 from sendgrid import SendGridAPIClient
@@ -39,10 +38,57 @@ def send_email(
     subject: str = "",
     html_content: str = "",
 ) -> None:
-    assert settings.emails_enabled, "no provided configuration for email variables"
+    """
+    Send email via configured provider (console or SendGrid)
 
-    # Use SendGrid API if configured (preferred for production)
-    if settings.SENDGRID_API_KEY:
+    In console mode (local development), emails are printed to stdout
+    In sendgrid mode (production), emails are sent via SendGrid API
+    """
+    # Validate EMAIL_PROVIDER first
+    if settings.EMAIL_PROVIDER not in ["console", "sendgrid"]:
+        error_msg = f"Invalid EMAIL_PROVIDER: {settings.EMAIL_PROVIDER}. Must be 'console' or 'sendgrid'"
+        logger.error(error_msg)
+        raise ValueError(error_msg)
+
+    # Check if emails are enabled for the configured provider
+    if not settings.emails_enabled:
+        raise AssertionError("no provided configuration for email variables")
+
+    if settings.EMAIL_PROVIDER == "console":
+        # Console mode: Print email to stdout (local development)
+        print("\n" + "=" * 70)
+        print(f"[LOCAL DEV EMAIL] {subject}")
+        print("=" * 70)
+        print(f"To: {email_to}")
+        print(f"From: {settings.EMAILS_FROM_NAME} <{settings.EMAILS_FROM_EMAIL}>")
+        print(f"Subject: {subject}")
+        print("-" * 70)
+
+        # Extract link from HTML if it's a password reset or verification email
+        if "reset-password" in html_content or "verify" in html_content:
+            # Simple extraction of the link
+            import re
+
+            link_match = re.search(r'href="([^"]*(?:reset-password|verify)[^"]*)"', html_content)
+            if link_match:
+                link = link_match.group(1)
+                print(f"Link: {link}")
+            else:
+                # Show first 500 chars of HTML content as fallback
+                print(f"Content preview: {html_content[:500]}...")
+        else:
+            print(f"Content preview: {html_content[:500]}...")
+
+        print("=" * 70 + "\n")
+        logger.info(f"[console] Email printed to console for {email_to}")
+
+    elif settings.EMAIL_PROVIDER == "sendgrid":
+        # SendGrid mode: Send actual email (production)
+        if not settings.SENDGRID_API_KEY:
+            error_msg = "EMAIL_PROVIDER is 'sendgrid' but SENDGRID_API_KEY is not configured"
+            logger.error(error_msg)
+            raise RuntimeError(error_msg)
+
         try:
             message = Mail(
                 from_email=f"{settings.EMAILS_FROM_NAME} <{settings.EMAILS_FROM_EMAIL}>",
@@ -53,50 +99,12 @@ def send_email(
             sg = SendGridAPIClient(settings.SENDGRID_API_KEY)
             response = sg.send(message)
             logger.info(
-                f"SendGrid email sent successfully: status_code={response.status_code}"
+                f"[sendgrid] Email sent successfully to {email_to}: "
+                f"status_code={response.status_code}, "
+                f"message_id={response.headers.get('X-Message-Id', 'N/A')}"
             )
         except Exception as e:
             error_msg = f"Failed to send email via SendGrid to {email_to}: {str(e)}"
-            logger.error(error_msg)
-            raise RuntimeError(error_msg)
-    # Use Resend API if configured
-    elif settings.RESEND_API_KEY:
-        resend.api_key = settings.RESEND_API_KEY
-        try:
-            params = {
-                "from": f"{settings.EMAILS_FROM_NAME} <{settings.EMAILS_FROM_EMAIL}>",
-                "to": [email_to],
-                "subject": subject,
-                "html": html_content,
-            }
-            response = resend.Emails.send(params)
-            logger.info(f"Resend email sent successfully: {response}")
-        except Exception as e:
-            error_msg = f"Failed to send email via Resend to {email_to}: {str(e)}"
-            logger.error(error_msg)
-            raise RuntimeError(error_msg)
-    # Fall back to SMTP if neither SendGrid nor Resend is configured
-    else:
-        message = emails.Message(
-            subject=subject,
-            html=html_content,
-            mail_from=(settings.EMAILS_FROM_NAME, settings.EMAILS_FROM_EMAIL),
-        )
-        smtp_options = {"host": settings.SMTP_HOST, "port": settings.SMTP_PORT}
-        if settings.SMTP_TLS:
-            smtp_options["tls"] = True
-        elif settings.SMTP_SSL:
-            smtp_options["ssl"] = True
-        if settings.SMTP_USER:
-            smtp_options["user"] = settings.SMTP_USER
-        if settings.SMTP_PASSWORD:
-            smtp_options["password"] = settings.SMTP_PASSWORD
-        response = message.send(to=email_to, smtp=smtp_options)
-        logger.info(f"SMTP email result: {response}")
-
-        # Check if email was sent successfully
-        if response.status_code is None or response.status_code not in [250, 200]:
-            error_msg = f"Failed to send email via SMTP to {email_to}. Status: {response.status_code}, Text: {response.status_text}"
             logger.error(error_msg)
             raise RuntimeError(error_msg)
 
@@ -200,3 +208,26 @@ def verify_password_reset_token(token: str) -> str | None:
         return str(decoded_token["sub"])
     except InvalidTokenError:
         return None
+
+
+def send_invitation_email(
+    *, to_email: str, inviter_name: str, role: str, token: str
+) -> None:
+    """
+    Queue invitation email for async delivery via Celery.
+
+    This function queues the email task instead of sending synchronously,
+    preventing API response delays from email service latency.
+
+    Args:
+        to_email: Email address of the invitee
+        inviter_name: Name of the person who sent the invitation
+        role: Role assigned to the invitee (manager, analyst, viewer)
+        token: Unique invitation token for signup link
+    """
+    from app.workers.tasks import send_invitation_email_task
+
+    # Queue email task for async delivery
+    send_invitation_email_task.delay(
+        to_email=to_email, inviter_name=inviter_name, role=role, token=token
+    )

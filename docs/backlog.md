@@ -30,3 +30,15 @@ Routing guidance:
 | 2025-11-15 | 2.4 | 2 | Test | Low | TBD | Open | Add E2E test for complete password reset flow (request → email → confirm → login with new password, verify old password fails) - backend/tests/integration/ |
 | 2025-11-15 | 2.4 | 2 | Enhancement | Low | TBD | Open | Consider adding password strength indicator to frontend for better UX (not blocking) - frontend/src/pages/ResetPassword.tsx |
 | 2025-11-15 | 2.4 | 2 | Enhancement | Low | TBD | Open | Consider moving email sending to background task/queue for production scale (Celery/Redis) - backend/app/api/routes/auth.py email sending operations |
+| 2025-11-17 | 2.7 | 2 | Test | High | TBD | Open | Write integration test for full invitation flow (invite → email → register → accept) - backend/tests/api/test_invitations.py |
+| 2025-11-17 | 2.7 | 2 | Test | High | TBD | Open | Write test for expired invitation returning 410 error - backend/tests/api/test_invitations.py |
+| 2025-11-17 | 2.7 | 2 | Test | High | TBD | Open | Write test for RBAC enforcement (non-owner cannot invite) - backend/tests/api/test_invitations.py |
+| 2025-11-17 | 2.7 | 2 | Test | High | TBD | Open | Write test for tenant isolation (owner can't see other tenant's invitations) - backend/tests/api/test_invitations.py |
+| 2025-11-17 | 2.7 | 2 | Test | High | TBD | Open | Write test for resend with expiration reset verification - backend/tests/api/test_invitations.py |
+| 2025-11-17 | 2.7 | 2 | Bug | High | TBD | Open | Queue invitation emails via Celery async task instead of synchronous call - backend/app/utils.py:236 |
+| 2025-11-17 | 2.7 | 2 | Enhancement | Med | TBD | Open | Add database index on invited_by column for join performance - backend/app/alembic/versions/13dd9b4afaab_add_user_invitations_table.py |
+| 2025-11-17 | 2.7 | 2 | Refactor | Med | TBD | Open | Resolve tenant vs company naming inconsistency (update tech spec OR add comment explaining) - backend/app/models.py:251 |
+| 2025-11-17 | 2.7 | 2 | Enhancement | Low | TBD | Open | Extract hardcoded 7-day expiration to config constant settings.INVITATION_EXPIRATION_DAYS - backend/app/core/config.py |
+| 2025-11-17 | 2.8 | 2 | Test | Low | TBD | Open | Fix E2E test selector ambiguity - Change `page.getByLabel(/password\|contraseña/i)` to `page.getByRole('textbox', { name: /password/i })` - frontend/e2e/auth-login.spec.ts:28,67,43,55 |
+| 2025-11-17 | 2.8 | 2 | Test | Low | TBD | Open | Fix integration test mock setup - Review Vitest mocking patterns for Zustand stores (`vi.mocked(...).mockReturnValue is not a function` error) - frontend/src/pages/__tests__/Login.integration.test.tsx:124 |
+| 2025-11-17 | 2.8 | 2 | Refactor | Low | TBD | Open | Update task checkboxes in story file to reflect actual completion state (mark completed tasks as [x]) - .bmad-ephemeral/stories/2-8-frontend-auth-ui-components.md:31-327 |

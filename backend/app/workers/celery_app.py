@@ -5,8 +5,10 @@ This module initializes the Celery app with:
 - Redis as result backend (database 1)
 - Task routing and retry policies
 - JSON serialization for security
+- Beat schedule for periodic tasks
 """
 from celery import Celery
+from celery.schedules import crontab
 
 from app.core.config import settings
 
@@ -43,6 +45,15 @@ celery_app.conf.update(
     task_send_sent_event=True,
     task_track_started=True,
 )
+
+# Beat schedule for periodic tasks
+celery_app.conf.beat_schedule = {
+    # Mark expired invitations daily at 1 AM UTC
+    "mark-expired-invitations": {
+        "task": "app.workers.tasks.mark_expired_invitations",
+        "schedule": crontab(hour=1, minute=0),  # Daily at 01:00 UTC
+    },
+}
 
 # Auto-discover tasks from workers.tasks module
 celery_app.autodiscover_tasks(["app.workers"])

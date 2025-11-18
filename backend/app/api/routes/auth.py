@@ -37,6 +37,7 @@ from app.core.security import (
     verify_password_reset_token,
 )
 from app.models import (
+    InvitationStatus,
     Message,
     OAuthAccount,
     PasswordResetConfirm,
@@ -46,6 +47,7 @@ from app.models import (
     Tenant,
     Token,
     User,
+    UserInvitation,
     UserPublic,
     UserRegister,
     UserRole,
@@ -69,29 +71,35 @@ logger = logging.getLogger(__name__)
 )
 async def register(
     user_in: UserRegister,
+    invitation_token: str | None = None,
     session: AsyncSession = Depends(get_async_session),
 ) -> Any:
     """
-    Register a new user with automatic tenant creation.
+    Register a new user with automatic tenant creation or via invitation.
 
-    This endpoint creates both a user and an associated tenant record atomically.
-    The user becomes the "Owner" of the new tenant.
+    **Two registration flows:**
+    1. **Without invitation:** Creates a new tenant, user becomes Owner
+    2. **With invitation:** Joins existing tenant with assigned role
 
     **Business Logic:**
-    - Creates a new tenant record
-    - Creates user with tenant_id reference
-    - Sets role to "Owner" by default
+    - Without invitation: Creates new tenant and user as Owner
+    - With invitation: Validates token, joins existing tenant with assigned role
     - Hashes password with bcrypt cost factor 12
     - Marks email as unverified (verification required before login)
 
     **Security:**
     - Password must be minimum 8 characters
-    - Email must be unique
+    - Email must be unique globally
+    - With invitation: email must match invitation email
+    - Invitation must be pending and not expired
     - Password is hashed with bcrypt (cost factor 12)
 
     **Returns:**
     - User profile (excluding password hash)
     - 400 if email already exists
+    - 404 if invitation token is invalid
+    - 410 if invitation is expired
+    - 409 if invitation already accepted
     - 422 if validation fails
     """
     # Check if user already exists
@@ -104,23 +112,74 @@ async def register(
             detail="A user with this email already exists",
         )
 
-    # Create tenant first
-    tenant = Tenant()
-    session.add(tenant)
-    await session.flush()  # Get tenant ID
+    # Handle invitation-based registration
+    invitation = None
+    if invitation_token:
+        # Look up invitation by token
+        result = await session.execute(
+            select(UserInvitation).where(UserInvitation.token == invitation_token)
+        )
+        invitation = result.scalar_one_or_none()
 
-    # Create user (first user of tenant is automatically Owner per Story 2.6 AC#1)
+        if not invitation:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Invalid invitation token",
+            )
+
+        # Validate invitation status
+        if invitation.status != InvitationStatus.PENDING:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Invitation has already been {invitation.status.value}",
+            )
+
+        # Check if invitation is expired
+        if invitation.expires_at < datetime.utcnow():
+            # Mark as expired
+            invitation.status = InvitationStatus.EXPIRED
+            await session.commit()
+            raise HTTPException(
+                status_code=status.HTTP_410_GONE,
+                detail="Invitation has expired. Please contact the inviter for a new invitation.",
+            )
+
+        # Validate email matches invitation
+        if user_in.email != invitation.email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email must match the invitation email",
+            )
+
+        # Use invitation's tenant and role
+        tenant_id = invitation.tenant_id
+        user_role = invitation.role
+    else:
+        # Create new tenant for non-invited users
+        tenant = Tenant()
+        session.add(tenant)
+        await session.flush()  # Get tenant ID
+        tenant_id = tenant.id
+        user_role = UserRole.OWNER  # First user of tenant is Owner
+
+    # Create user
     user = User(
         email=user_in.email,
         hashed_password=get_password_hash(user_in.password),
         full_name=user_in.full_name,
-        tenant_id=tenant.id,
-        role=UserRole.OWNER,  # First user of tenant is Owner
+        tenant_id=tenant_id,
+        role=user_role,
         is_verified=False,  # Requires email verification
         is_active=True,
         is_superuser=False,
     )
     session.add(user)
+
+    # Mark invitation as accepted if applicable
+    if invitation:
+        invitation.status = InvitationStatus.ACCEPTED
+        session.add(invitation)
+
     await session.commit()
     await session.refresh(user)
 

@@ -42,7 +42,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 )
 async def read_users(
     session: SessionDep,
-    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),  # noqa: ARG001
     skip: int = 0,
     limit: int = 100,
 ) -> Any:
@@ -68,7 +68,7 @@ async def read_users(
 async def create_user(
     *,
     session: SessionDep,
-    current_user: User = Depends(require_role(UserRole.OWNER)),
+    current_user: User = Depends(require_role(UserRole.OWNER)),  # noqa: ARG001
     user_in: UserCreate,
 ) -> Any:
     """
@@ -434,7 +434,7 @@ async def resend_invitation(
 async def read_user_by_id(
     user_id: uuid.UUID,
     session: SessionDep,
-    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),  # noqa: ARG001
 ) -> Any:
     """
     Get a specific user by id.
@@ -454,7 +454,7 @@ async def read_user_by_id(
 async def update_user(
     *,
     session: SessionDep,
-    current_user: User = Depends(require_role(UserRole.OWNER)),
+    current_user: User = Depends(require_role(UserRole.OWNER)),  # noqa: ARG001
     user_id: uuid.UUID,
     user_in: UserUpdate,
 ) -> Any:

@@ -57,7 +57,7 @@ ci-dry-run:
 # Run backend tests
 test-backend:
 	@echo "🧪 Running backend tests..."
-	@cd backend && .venv/bin/python -m pytest tests/ -v
+	@cd backend && uv run python -m pytest tests/ -v
 
 # Clean temporary files
 clean:

@@ -120,7 +120,17 @@ make test-backend
 - Runs all backend tests in `backend/tests/`
 - Output: verbose with test results
 
-### Method 2: Direct pytest with venv Python
+### Method 2: Using uv (Alternative)
+
+```bash
+# From backend directory
+cd /home/khujta/projects/bmad/masmecrece/backend
+uv run python -m pytest tests/api/test_auth.py -v
+```
+
+**Note:** Use `uv run python -m pytest`, NOT `uv run pytest` (the latter doesn't find the executable).
+
+### Method 3: Direct pytest with venv Python
 
 ```bash
 # From backend directory
@@ -128,28 +138,37 @@ cd /home/khujta/projects/bmad/masmecrece/backend
 .venv/bin/python -m pytest tests/api/test_auth.py -v
 ```
 
-### Method 3: Specific test
+### Method 4: Specific test
 
 ```bash
-# Run single test
+# Run single test (any of the above methods work)
 cd backend
+
+# Using uv
+uv run python -m pytest tests/api/test_auth.py::test_register_new_user -v
+
+# Using venv Python directly
 .venv/bin/python -m pytest tests/api/test_auth.py::test_register_new_user -v
 ```
 
-### ❌ Do NOT Use `uv run pytest`
+### ❌ Common Mistake: Using `uv run pytest` Without python -m
 
-**Problem:**
+**Wrong:**
 ```bash
 uv run pytest tests/api/test_auth.py -v
-# ERROR: ModuleNotFoundError: No module named 'slowapi'
-# (uses wrong venv from /home/khujta/projects/bmad/ayni/)
+# ERROR: Failed to spawn: `pytest` - No such file or directory
 ```
 
-**Why it fails:**
-- `uv run` picks up pytest from wrong Python path
-- Uses venv from different project (`ayni` instead of `masmecrece`)
+**Right:**
+```bash
+uv run python -m pytest tests/api/test_auth.py -v
+# ✅ Works correctly
+```
 
-**Solution:** Use `.venv/bin/python -m pytest` directly
+**Why:**
+- `uv run pytest` tries to find a `pytest` executable but doesn't activate the venv's PATH
+- `uv run python -m pytest` explicitly uses Python from the venv to run pytest as a module
+- Both `make test-backend` and `.venv/bin/python -m pytest` work correctly
 
 ---
 
@@ -388,6 +407,6 @@ if os.getenv("TESTING") == "true":
 ✅ **Database**: PostgreSQL 17 in Docker (`ayni-db-1`)
 ✅ **Database Name**: `ayni_dev` (same as development)
 ✅ **Isolation**: Unique test emails + manual cleanup
-✅ **Run Tests**: `make test-backend` or `.venv/bin/python -m pytest`
+✅ **Run Tests**: `make test-backend` or `uv run python -m pytest` or `.venv/bin/python -m pytest`
 ✅ **Auth Tests**: 88% passing (23/26) after Story 3-0-1 fixes
 ⚠️ **Note**: Some teardown errors are expected and don't affect test logic

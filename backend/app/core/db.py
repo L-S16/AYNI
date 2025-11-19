@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from sqlalchemy import text
@@ -8,6 +9,8 @@ from sqlmodel import Session, create_engine, select
 from app import crud
 from app.core.config import settings
 from app.models import User, UserCreate
+
+logger = logging.getLogger(__name__)
 
 # Async engine with connection pooling for production scalability
 # Min connections: 5 (reduce cold start latency)
@@ -141,16 +144,22 @@ async def apply_rls_policies(session: AsyncSession) -> None:
             statements.append("\n".join(current_statement))
             current_statement = []
 
-    # Execute each statement separately, catching any errors
-    # (policies may already exist, which is fine)
+    # Execute each statement separately
+    # Allow "already exists" errors to pass, but re-raise other errors
     for stmt in statements:
         if stmt.strip():
             try:
                 await session.execute(text(stmt))
-            except Exception:
-                # Policy may already exist or other non-critical error
-                # Continue with other statements
-                pass
+            except Exception as e:
+                # Only ignore "already exists" errors for policies/functions
+                error_msg = str(e).lower()
+                if "already exists" in error_msg or "duplicate" in error_msg:
+                    # Policy/function already exists, safe to continue
+                    continue
+                # Re-raise other errors to surface configuration issues
+                logger.error(f"ERROR applying RLS statement: {e}")
+                logger.error(f"Statement: {stmt[:100]}...")
+                raise
 
     await session.commit()
 

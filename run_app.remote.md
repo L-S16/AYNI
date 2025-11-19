@@ -99,6 +99,74 @@ GitHub Repository (Brownbull/ayni)
 4. **Health checks verify services**
 5. **Deployment complete** ✓
 
+### Local GitHub Workflow Testing
+
+**Test workflows locally before pushing** to catch CI issues early and save time:
+
+#### Quick Setup (One-Time)
+```bash
+# Install actionlint and act (local CI tools)
+make setup-ci-tools
+
+# Or manually:
+./scripts/setup-ci-tools.sh
+```
+
+#### Daily Development Workflow
+
+**1. Validate Workflow Syntax (< 5 seconds)**
+```bash
+# Check all workflows for syntax errors
+make ci-lint
+
+# Or directly:
+actionlint .github/workflows/*.yml
+```
+
+**2. Preview What Will Run**
+```bash
+# See which jobs and steps would execute
+make ci-dry-run
+
+# Or directly:
+act -l
+```
+
+**3. Run Workflows Locally (Optional)**
+```bash
+# Run all workflows locally in Docker
+make ci-test
+
+# Run specific workflow
+act -W .github/workflows/backend-ci.yml
+
+# Run specific job
+act -j test
+```
+
+**Common Scenarios:**
+
+```bash
+# Before pushing: validate workflow changes
+git add .github/workflows/backend-ci.yml
+make ci-lint  # < 5 seconds
+
+# Test workflow locally with your changes
+make ci-dry-run  # Preview
+act -W .github/workflows/backend-ci.yml  # Full run
+
+# If validation passes, push with confidence
+git commit -m "ci: update backend workflow"
+git push
+```
+
+**Tools Overview:**
+- **actionlint**: Static analysis for GitHub Actions workflows (catches syntax errors, deprecated actions, typos)
+- **act**: Runs GitHub Actions workflows locally using Docker (test before pushing)
+
+**Full Documentation**: [docs/devops/ci/LOCAL_CI_DEVELOPMENT.md](docs/devops/ci/LOCAL_CI_DEVELOPMENT.md)
+**Quick Reference**: [docs/devops/ci/CI_TOOLS_QUICK_REFERENCE.md](docs/devops/ci/CI_TOOLS_QUICK_REFERENCE.md)
+
 ### CI Status Badges
 
 View real-time CI status in README:

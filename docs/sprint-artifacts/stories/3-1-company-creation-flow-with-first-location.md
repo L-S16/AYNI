@@ -492,6 +492,35 @@ await session.execute(
 - Story 3.0 - Test Infrastructure: [Source: stories/3-0-test-infrastructure-setup.md]
 - RLS ADR: [Source: docs/architecture/architecture-decision-records-adrs.md#ADR-002]
 
+## Definition of Done
+
+- [ ] All 3 acceptance criteria met and verified
+- [ ] Feature implementation complete (backend + frontend)
+- [ ] Feature tests written and passing (**≥90% pass rate for this feature**)
+- [ ] **Epic 3 Testing Gates maintained** (see [epic-3-testing-gates.md](../epic-3-testing-gates.md))
+  - [ ] Gate 1 verified: Security audit tests at 100% (7/7 tests)
+  - [ ] No regressions in existing tests (continuous gate maintained)
+  - [ ] Update Gate Status Tracker after completion
+- [ ] Code review approved
+- [ ] Story marked as "done" in sprint-status.yaml
+- [ ] Dev Agent Record completed (file list, completion notes, debug log)
+
+**Testing Gate Verification Commands:**
+```bash
+# Verify Gate 1 (Security - must remain at 100%)
+pytest tests/security/test_tenant_isolation.py -v
+
+# Verify no regressions (Continuous Gate)
+pytest tests/crud/test_user.py -v  # Should maintain 90.9% (10/11)
+pytest tests/api/test_rate_limiting.py -v  # Should maintain 27.0% (10/37)
+
+# Verify new feature tests (Gate 2 target: 90%)
+pytest tests/crud/test_company.py -v
+pytest tests/api/test_companies.py -v
+```
+
+---
+
 ## Dev Agent Record
 
 ### Context Reference

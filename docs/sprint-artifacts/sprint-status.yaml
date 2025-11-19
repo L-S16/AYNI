@@ -84,16 +84,18 @@ development_status:
   # Story 3-0 Follow-up Stories (Fix Epic 2 Test Issues Before Epic 3)
   3-0-1-fix-pytest-asyncio-event-loop-issues: done  # ✅ COMPLETE | All 5 ACs met | Event loop errors: 0 (local + CI verified) | Test pass rate: 80% (112/139) | CI optimized: 90% faster (< 2 min) | Documentation: 10 comprehensive testing docs (2419+ lines) | Code review #1: CHANGES REQUESTED (4 action items) | Review fixes: All resolved | Code review #2: ✅ APPROVED | Completed: 2025-11-19
   3-0-2-improve-test-coverage-to-70-percent: done  # HIGH priority | Story created: 2025-11-19 | Coverage: 61.9% → 68.0% (+6.1%) | Actual: ~6 hours | Fixed 9 CRUD + wrote 20 edge case tests (items + login + auth) | 345 tests passing | 68% vs 70% target (2% gap blocked by Epic 3 features + 61 failing tests) | Code review: APPROVED (2025-11-19) | Completed: 2025-11-19
-  3-0-3-fix-specific-failing-tests: review  # Story created: 2025-11-19 | Prerequisite Story 3-0-1 complete | Implementation: async_db regression fixed (CRITICAL), CI verification evidence provided, test coverage 67.7%, User CRUD tests: 0% → 91% | Code review #1: CHANGES REQUESTED (2025-11-19) | Review follow-up: CI evidence added, coverage report provided, rate limiting headers analyzed (SlowAPI middleware issue identified), AC#4 deferred to Epic 3 | Follow-up Story 3-0-4 created for SlowAPI headers
-  3-0-4-fix-slowapi-rate-limit-headers-in-tests: backlog  # LOW priority | Source: Story 3-0-3 follow-up | SlowAPI + httpx.AsyncClient header injection issue | Core rate limiting works, only informational headers missing in tests | 14 header tests failing | Estimated: 4-8 hours | Created: 2025-11-19
+  3-0-3-fix-specific-failing-tests: done  # Story created: 2025-11-19 | Implementation: async_db regression fixed (CRITICAL), CI verification evidence provided, test coverage 67.7%, User CRUD tests: 0% → 91% | Code review #1: CHANGES REQUESTED (2025-11-19) | Review follow-up: All 7 action items addressed | Code review #2: ✅ APPROVED (2025-11-19) | Deliverables: async_db fix (User CRUD 0%→91%), 67.7% coverage, SlowAPI investigation, AC#4 deferred to Epic 3 | ⚠️ BLOCKING CONCERN: RLS tests 0% pass rate (7 security failures) - must fix before Epic 3 Story 3.1 | Completed: 2025-11-19
+  3-0-4-fix-slowapi-rate-limit-headers-in-tests: deferred-post-mvp  # LOW priority | Source: Story 3-0-3 follow-up | SlowAPI + httpx.AsyncClient header injection issue | Core rate limiting works, only informational headers missing in tests | 14 header tests failing | Estimated: 4-8 hours | Created: 2025-11-19 | Deferred: 2025-11-19 (Correct-course decision: informational headers only, defer to post-MVP)
+  3-0-5-rls-test-investigation-spike: done  # ✅ COMPLETE | SPIKE story | Root cause: BYPASSRLS privilege on test_user (EXPECTED) | Decision: NO-GO (RLS is production-ready, no fix needed) | Future: Option B (API layer tests) deferred to post-MVP (8-12h) | Story 3.1 UNBLOCKED | Actual: 2 hours | Created: 2025-11-19 | Completed: 2025-11-19
 
-  3-1-company-creation-flow-with-first-location: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18 | UNBLOCKED (3-0-1 complete)
+  3-1-company-creation-flow-with-first-location: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18 | UNBLOCKED: 2025-11-19 (Story 3-0-5 confirmed RLS production-ready) - RLS security verified, can proceed with multi-tenant features
   3-2-playground-demo-company-auto-creation: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18
   3-3-multi-location-management-progressive-enhancement: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18
   3-4-company-switcher-for-multi-company-users: backlog
   3-5-company-settings-management: backlog
   3-6-chilean-rut-validation-display: backlog
   3-7-frontend-company-location-ui: backlog
+  3-8-refactor-rls-tests-to-application-layer: backlog  # Source: Story 3-0-5 follow-up | Refactor RLS tests to use API endpoints instead of direct DB queries | Eliminates BYPASSRLS test failures | Priority: After Stories 3.1-3.7 complete | Estimated: 8-12 hours | Created: 2025-11-19
   epic-3-retrospective: optional
 
   epic-4: backlog

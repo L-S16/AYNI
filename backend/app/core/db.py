@@ -89,49 +89,6 @@ def init_db(session: Session) -> None:
         session.refresh(test_user)
 
 
-async def _apply_rls_policies_on_connection(conn) -> None:
-    """
-    Apply RLS policies using a raw connection (for use during table creation).
-
-    This version is used when creating tables to avoid transaction isolation issues.
-    """
-    from pathlib import Path
-
-    rls_policies_path = Path(__file__).parent.parent / "db" / "rls_policies.sql"
-
-    if not rls_policies_path.exists():
-        return
-
-    with open(rls_policies_path) as f:
-        rls_sql = f.read()
-
-    # Split SQL into individual statements
-    statements = []
-    current_statement = []
-
-    for line in rls_sql.split("\n"):
-        stripped = line.strip()
-        if not stripped or stripped.startswith("--"):
-            continue
-        current_statement.append(line)
-        if stripped.endswith(";"):
-            statements.append("\n".join(current_statement))
-            current_statement = []
-
-    # Execute each statement
-    for stmt in statements:
-        if stmt.strip():
-            try:
-                await conn.execute(text(stmt))
-            except Exception as e:
-                error_msg = str(e).lower()
-                if "already exists" in error_msg or "duplicate" in error_msg:
-                    continue
-                logger.error(f"ERROR applying RLS statement: {e}")
-                logger.error(f"Statement: {stmt[:100]}...")
-                raise
-
-
 async def apply_rls_policies(
     session: AsyncSession, skip_table_check: bool = False
 ) -> None:
@@ -221,18 +178,13 @@ async def init_db_async(session: AsyncSession) -> None:
     from app.core.security import get_password_hash
     from app.models import Tenant, UserRole
 
-    # Create tables AND apply RLS policies in the same transaction
-    # This ensures the session can see the tables when applying policies
-    async with async_engine.begin() as conn:
-        # Create tables first
-        await conn.run_sync(SQLModel.metadata.create_all)
-
-        # Apply RLS policies immediately in the same connection
-        # This avoids transaction isolation issues
-        await _apply_rls_policies_on_connection(conn)
-
-    # Refresh the session to see the changes
+    # Create tables first using the session's connection (avoid event loop issues)
+    # Use run_sync to call the synchronous create_all method
+    await session.run_sync(SQLModel.metadata.create_all)
     await session.commit()
+
+    # Apply RLS policies using the session after tables are created
+    await apply_rls_policies(session, skip_table_check=True)
 
     # Create default tenant if it doesn't exist (get first one, or create new)
     result = await session.execute(select(Tenant).limit(1))

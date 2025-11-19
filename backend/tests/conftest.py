@@ -58,16 +58,18 @@ async def async_db() -> AsyncGenerator[AsyncSession, None]:
     Creates a fresh session for each test and ensures cleanup afterward.
     Combined with Redis cleanup and unique test data, this provides isolation.
 
-    NOTE: We don't rollback in the fixture teardown to avoid event loop issues.
+    NOTE: We don't rollback in the fixture teardown to avoid event loop issues
+    and conflicts with CRUD functions that commit within tests.
     Instead, we rely on:
-    1. Unique test emails (test_email() function) to prevent data collisions
+    1. Unique test emails (random_email() function) to prevent data collisions
     2. cleanup_test_data.py script for post-test cleanup (manual or CI)
     3. Redis flushdb before each test (via clear_redis fixture)
+
+    This pattern was established in Story 3-0-1 to fix pytest-asyncio event loop issues.
     """
     async with async_session_maker() as session:
         yield session
-        # Don't rollback here - causes event loop errors
-        # Session will auto-close when context manager exits
+        # Don't rollback here - causes event loop errors and conflicts with CRUD commits
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -191,19 +193,17 @@ async def cleanup_test_data_after_test(async_db_session_init):
             await session.rollback()
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="function")
 def event_loop():
-    """Create session-scoped event loop for async tests.
-
-    This prevents "Task got Future attached to a different loop" errors
-    by ensuring all async fixtures share the same event loop.
-
-    Note: pytest-asyncio v0.23+ deprecates custom event_loop fixtures.
-    Consider migrating to pytest-asyncio's built-in event loop management
-    when upgrading pytest-asyncio dependencies.
     """
-    policy = asyncio.get_event_loop_policy()
-    loop = policy.new_event_loop()
+    Create a function-scoped event loop for async tests.
+
+    This ensures each test gets a fresh event loop, preventing
+    "Event loop is closed" and "Future attached to a different loop" errors.
+
+    Compatible with pytest-asyncio v0.23+.
+    """
+    loop = asyncio.new_event_loop()
     yield loop
     loop.close()
 

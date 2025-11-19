@@ -316,3 +316,120 @@ async def test_delete_item_analyst_forbidden(
     assert response.status_code == 403
     content = response.json()
     assert "Insufficient permissions" in content["detail"]
+
+
+@pytest.mark.asyncio
+async def test_read_items_as_superuser(
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    viewer_user,
+    owner_user,
+    db: Session,
+) -> None:
+    """Test that superuser can read ALL items regardless of owner."""
+    # Create items for different users
+    create_random_item(db, owner_id=viewer_user.id)
+    create_random_item(db, owner_id=owner_user.id)
+
+    response = await async_client.get(
+        f"{settings.API_V1_STR}/items/",
+        headers=async_superuser_token_headers,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    # Superuser sees all items from all users
+    assert len(content["data"]) >= 2
+    assert content["count"] >= 2
+
+
+@pytest.mark.asyncio
+async def test_read_items_pagination(
+    async_client: AsyncClient,
+    owner_user_token_headers: dict[str, str],
+    owner_user,
+    db: Session,
+) -> None:
+    """Test pagination with skip and limit parameters."""
+    # Create 5 items
+    for _ in range(5):
+        create_random_item(db, owner_id=owner_user.id)
+
+    # Test limit
+    response = await async_client.get(
+        f"{settings.API_V1_STR}/items/?limit=2",
+        headers=owner_user_token_headers,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert len(content["data"]) <= 2
+
+    # Test skip
+    response = await async_client.get(
+        f"{settings.API_V1_STR}/items/?skip=2&limit=2",
+        headers=owner_user_token_headers,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert len(content["data"]) <= 2
+
+
+@pytest.mark.asyncio
+async def test_read_item_as_superuser(
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    owner_user,
+    db: Session,
+) -> None:
+    """Test that superuser can read items regardless of tenant."""
+    # Create item owned by regular user
+    item = create_random_item(db, owner_id=owner_user.id)
+
+    response = await async_client.get(
+        f"{settings.API_V1_STR}/items/{item.id}",
+        headers=async_superuser_token_headers,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["id"] == str(item.id)
+
+
+@pytest.mark.asyncio
+async def test_update_item_as_superuser(
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    owner_user,
+    db: Session,
+) -> None:
+    """Test that superuser can update items regardless of tenant."""
+    # Create item owned by regular user
+    item = create_random_item(db, owner_id=owner_user.id)
+
+    data = {"title": "Updated by superuser", "description": "Superuser edit"}
+    response = await async_client.put(
+        f"{settings.API_V1_STR}/items/{item.id}",
+        headers=async_superuser_token_headers,
+        json=data,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["title"] == data["title"]
+
+
+@pytest.mark.asyncio
+async def test_delete_item_as_superuser(
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+    owner_user,
+    db: Session,
+) -> None:
+    """Test that superuser can delete items regardless of tenant."""
+    # Create item owned by regular user
+    item = create_random_item(db, owner_id=owner_user.id)
+
+    response = await async_client.delete(
+        f"{settings.API_V1_STR}/items/{item.id}",
+        headers=async_superuser_token_headers,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["message"] == "Item deleted successfully"

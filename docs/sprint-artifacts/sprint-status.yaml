@@ -82,11 +82,11 @@ development_status:
   3-0-test-infrastructure-setup: done  # Source: Epic 2 Retrospective Action Item #3 | Story created: 2025-11-18 | Context created: 2025-11-18 | Completed: 2025-11-18 | CI/CD configured: 2025-11-19
 
   # Story 3-0 Follow-up Stories (Fix Epic 2 Test Issues Before Epic 3)
-  3-0-1-fix-pytest-asyncio-event-loop-issues: ready-for-review  # BLOCKER for 3.1 | Story created: 2025-11-19 | All 5 ACs complete | Event loop errors fixed | CI optimized (90% faster) | Actual: ~4 hours
-  3-0-2-improve-test-coverage-to-70-percent: ready-for-dev  # HIGH priority | Story created: 2025-11-19 | Coverage: 56% → 70% | Estimated: 8-12 hours | Depends on: 3-0-1
-  3-0-3-fix-specific-failing-tests: ready-for-dev  # MEDIUM-HIGH priority | Story created: 2025-11-19 | Fix 28 logic test failures | Estimated: 6-8 hours | Can parallel: 3-0-2
+  3-0-1-fix-pytest-asyncio-event-loop-issues: done  # ✅ COMPLETE | All 5 ACs met | Event loop errors: 0 (local + CI verified) | Test pass rate: 80% (112/139) | CI optimized: 90% faster (< 2 min) | Documentation: 10 comprehensive testing docs (2419+ lines) | Code review #1: CHANGES REQUESTED (4 action items) | Review fixes: All resolved | Code review #2: ✅ APPROVED | Completed: 2025-11-19
+  3-0-2-improve-test-coverage-to-70-percent: done  # HIGH priority | Story created: 2025-11-19 | Coverage: 61.9% → 68.0% (+6.1%) | Actual: ~6 hours | Fixed 9 CRUD + wrote 20 edge case tests (items + login + auth) | 345 tests passing | 68% vs 70% target (2% gap blocked by Epic 3 features + 61 failing tests) | Code review: APPROVED (2025-11-19) | Completed: 2025-11-19
+  3-0-3-fix-specific-failing-tests: in-progress  # UNBLOCKED (3-0-1 complete) | Story created: 2025-11-19 | Prerequisite Story 3-0-1 complete: 0 event loop errors, 80% test pass rate | Focuses on fixing remaining business logic test failures (RLS, rate limiting, OAuth, etc.) | Estimated: 6-8 hours
 
-  3-1-company-creation-flow-with-first-location: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18 | BLOCKED by: 3-0-1
+  3-1-company-creation-flow-with-first-location: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18 | UNBLOCKED (3-0-1 complete)
   3-2-playground-demo-company-auto-creation: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18
   3-3-multi-location-management-progressive-enhancement: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18
   3-4-company-switcher-for-multi-company-users: backlog

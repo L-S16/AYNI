@@ -18,6 +18,9 @@ ALTER TABLE companies FORCE ROW LEVEL SECURITY;
 ALTER TABLE locations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE locations FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE user_invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_invitations FORCE ROW LEVEL SECURITY;
+
 -- Note: tenants table does NOT need RLS because:
 --   1. It has no tenant_id column (it IS the tenant definition table)
 --   2. Access control to tenants is managed at the application/API layer
@@ -76,6 +79,22 @@ CREATE POLICY tenant_isolation_policy ON locations
             WHERE tenant_id = current_setting('app.current_tenant')::INTEGER
         )
     );
+
+
+-- ============================================================================
+-- RLS Policy for user_invitations table
+-- ============================================================================
+
+-- CRITICAL: Drop ALL old/stale policies first
+DROP POLICY IF EXISTS tenant_isolation_policy ON user_invitations;
+DROP POLICY IF EXISTS tenant_isolation_modify ON user_invitations;
+DROP POLICY IF EXISTS tenant_isolation_select ON user_invitations;
+
+-- Create single policy for ALL operations on user_invitations table
+-- CRITICAL: No IS NULL check - this would create a security hole!
+CREATE POLICY tenant_isolation_policy ON user_invitations
+    FOR ALL
+    USING (tenant_id = current_setting('app.current_tenant')::INTEGER);
 
 
 -- ============================================================================

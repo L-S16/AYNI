@@ -78,11 +78,11 @@ development_status:
   # Technical Debt (from Epic 2 Retrospective)
   2-10-rate-limiting-for-auth-endpoints: done  # Priority: HIGH | Source: Epic 1 & Epic 2 Retrospectives | Target: Epic 2.5 or pre-launch | Story created: 2025-11-18 | Context created: 2025-11-18 | Implemented: 2025-11-18 | Code review #1: 2025-11-18 - Changes requested | Review fixes: 2025-11-18 - All action items resolved | Code review #2: 2025-11-18 - ✅ APPROVED
 
-  epic-3: planning
+  epic-3: contexted  # Tech spec created: 2025-11-18
   3-0-test-infrastructure-setup: review  # Source: Epic 2 Retrospective Action Item #3 | Story created: 2025-11-18 | Context created: 2025-11-18 | Completed: 2025-11-18
-  3-1-company-creation-flow-with-first-location: drafted  # Story created: 2025-11-18
-  3-2-playground-demo-company-auto-creation: backlog
-  3-3-multi-location-management-progressive-enhancement: backlog
+  3-1-company-creation-flow-with-first-location: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18
+  3-2-playground-demo-company-auto-creation: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18
+  3-3-multi-location-management-progressive-enhancement: ready-for-dev  # Story created: 2025-11-18 | Context created: 2025-11-18
   3-4-company-switcher-for-multi-company-users: backlog
   3-5-company-settings-management: backlog
   3-6-chilean-rut-validation-display: backlog

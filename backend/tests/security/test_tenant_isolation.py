@@ -92,7 +92,9 @@ async def test_tenant_a_cannot_access_tenant_b_locations(
     data = create_test_locations
     company_a = data["company_a"]
     company_b = data["company_b"]
-    company_b_locations = data["company_b_locations"]
+    _company_b_locations = data[
+        "company_b_locations"
+    ]  # Fixture data, not used directly
 
     # Set RLS context to Company A's tenant (tenant_id=100)
     await set_rls_context(async_db, tenant_id=company_a.tenant_id)

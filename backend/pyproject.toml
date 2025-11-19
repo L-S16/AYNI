@@ -85,8 +85,15 @@ keep-runtime-typing = true
 [tool.ruff.lint.per-file-ignores]
 # Allow print statements in scripts (they're CLI tools)
 "scripts/*.py" = ["T201"]
-# Allow unused arguments in test fixtures
-"tests/conftest.py" = ["ARG001"]
+# Allow print statements and unused arguments in tests (for debugging/fixtures)
+"tests/**/*.py" = ["T201", "ARG001", "F841"]
+# Allow print statements in console email provider (intentional output)
+"app/utils.py" = ["T201"]
+# Allow print statements in CLI tools
+"app/security/rbac_audit_cli.py" = ["T201"]
+# Allow unused arguments in monitoring endpoints (RBAC dependency injection)
+"app/api/v1/endpoints/monitoring.py" = ["ARG001"]
+"app/api/v1/endpoints/tasks.py" = ["ARG001"]
 
 [tool.coverage.run]
 source = ["app"]

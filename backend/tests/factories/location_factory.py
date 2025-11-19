@@ -139,12 +139,9 @@ def generate_website_url(company_name: str | None = None) -> str:
         return f"https://{domain}-test.example.com"
 
 
-def generate_primary_location(company_name: str | None = None) -> dict:
+def generate_primary_location() -> dict:
     """
     Generate a primary location (Casa Matriz) data.
-
-    Args:
-        company_name: Optional company name for website generation
 
     Returns:
         dict: Primary location data

@@ -204,7 +204,7 @@ def generate_batch_companies(
     industries_list = ["Retail", "Restaurant", "Services", "Manufacturing"]
 
     companies = []
-    for i in range(count):
+    for _ in range(count):
         selected_industry = industry or random.choice(industries_list)
 
         company = {

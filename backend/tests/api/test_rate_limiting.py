@@ -5,22 +5,125 @@ Story: 2-10 Rate Limiting for Authentication Endpoints
 AC#1-5: Comprehensive testing of rate limiting functionality
 """
 
+
 import pytest
+import pytest_asyncio
 from fastapi.testclient import TestClient
 
 from app.main import app
 
 
-@pytest.fixture
-def client():
-    """Test client with rate limiting enabled."""
-    return TestClient(app)
+class StatefulRedisMock:
+    """Mock Redis that maintains state for rate limiting tests."""
+
+    def __init__(self):
+        self.data = {}
+        self.ttls = {}
+
+    async def get(self, key):
+        """Get value from mock Redis."""
+        return self.data.get(key)
+
+    async def setex(self, key, ttl, value):
+        """Set value with TTL in mock Redis."""
+        self.data[key] = value
+        self.ttls[key] = ttl
+        return True
+
+    async def incr(self, key):
+        """Increment counter in mock Redis."""
+        if key not in self.data:
+            self.data[key] = 0
+        self.data[key] = int(self.data[key]) + 1
+        return self.data[key]
+
+    async def delete(self, key):
+        """Delete key from mock Redis."""
+        if key in self.data:
+            del self.data[key]
+            if key in self.ttls:
+                del self.ttls[key]
+            return 1
+        return 0
+
+    async def flushdb(self):
+        """Clear all data from mock Redis."""
+        self.data.clear()
+        self.ttls.clear()
+        return True
+
+
+@pytest.fixture(autouse=True)
+def enable_rate_limiting_for_tests(monkeypatch):
+    """
+    Enable rate limiting for these tests by patching SlowAPI's storage.
+
+    This fixture:
+    1. Patches SlowAPI's limiter to use an in-memory storage
+    2. Provides a stateful storage that tracks rate limit counters correctly
+    3. Automatically clears state between tests
+    """
+    from limits.storage import MemoryStorage
+    from slowapi import Limiter
+    from slowapi.util import get_remote_address
+
+    # Create a fresh in-memory storage for rate limiting
+    storage = MemoryStorage()
+
+    # Create a new limiter with in-memory storage
+    test_limiter = Limiter(
+        key_func=get_remote_address,
+        storage_uri="memory://",
+        strategy="moving-window",
+        headers_enabled=True,
+        swallow_errors=False,
+    )
+
+    # Patch the global limiter in rate_limit module
+    from app.core import rate_limit
+
+    original_limiter = rate_limit.limiter
+    rate_limit.limiter = test_limiter
+
+    # Also patch conditional_limit to always apply limits
+    def always_limit(limit_string):
+        def decorator(func):
+            return test_limiter.limit(limit_string)(func)
+
+        return decorator
+
+    original_conditional = rate_limit.conditional_limit
+    rate_limit.conditional_limit = always_limit
+
+    yield test_limiter
+
+    # Restore original limiter and conditional_limit
+    rate_limit.limiter = original_limiter
+    rate_limit.conditional_limit = original_conditional
+
+
+@pytest_asyncio.fixture
+async def async_client():
+    """
+    Async test client for rate limiting tests.
+
+    IMPORTANT: Rate limiting tests MUST use AsyncClient instead of TestClient
+    because the auth endpoints use async database sessions. Using TestClient
+    would cause "Future attached to a different loop" errors.
+    """
+    from httpx import ASGITransport, AsyncClient
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        yield client
 
 
 class TestLoginRateLimiting:
     """Test rate limiting on login endpoint (AC#2: 5 per 15 minutes)."""
 
-    def test_login_allows_5_attempts_within_limit(self, client: TestClient):
+    @pytest.mark.asyncio
+    async def test_login_allows_5_attempts_within_limit(self, async_client):
         """Test that 5 login attempts are allowed within the rate limit window."""
         login_data = {
             "username": "test@example.com",
@@ -29,14 +132,15 @@ class TestLoginRateLimiting:
 
         # Make 5 login attempts (all should be allowed, even if they fail auth)
         for i in range(5):
-            response = client.post("/api/v1/auth/login", data=login_data)
+            response = await async_client.post("/api/v1/auth/login", data=login_data)
             # May be 401 (auth failed) or 404 (user not found), but NOT 429
             assert response.status_code in [
                 401,
                 404,
             ], f"Attempt {i+1} was rate limited unexpectedly"
 
-    def test_login_rate_limit_exceeded_after_5_attempts(self, client: TestClient):
+    @pytest.mark.asyncio
+    async def test_login_rate_limit_exceeded_after_5_attempts(self, async_client):
         """Test that 6th login attempt is rate limited (AC#2)."""
         login_data = {
             "username": "test_rate_limit@example.com",
@@ -45,13 +149,13 @@ class TestLoginRateLimiting:
 
         # Make 5 allowed attempts
         for i in range(5):
-            response = client.post("/api/v1/auth/login", data=login_data)
+            response = await async_client.post("/api/v1/auth/login", data=login_data)
             assert (
                 response.status_code != 429
             ), f"Attempt {i+1} should not be rate limited"
 
         # 6th attempt should be rate limited
-        response = client.post("/api/v1/auth/login", data=login_data)
+        response = await async_client.post("/api/v1/auth/login", data=login_data)
         assert response.status_code == 429  # AC#2: Returns 429 after limit
 
         # Verify error response format
@@ -60,21 +164,23 @@ class TestLoginRateLimiting:
         assert data["error"]["code"] == "RATE_LIMIT_EXCEEDED"
         assert "retry" in data["error"]["message"].lower()
 
-    def test_login_rate_limit_headers_present(self, client: TestClient):
+    @pytest.mark.asyncio
+    async def test_login_rate_limit_headers_present(self, async_client):
         """Test that rate limit headers are included (AC#3)."""
         login_data = {
             "username": "test_headers@example.com",
             "password": "password",
         }
 
-        response = client.post("/api/v1/auth/login", data=login_data)
+        response = await async_client.post("/api/v1/auth/login", data=login_data)
 
         # AC#3: Verify rate limit headers are present
         assert "X-RateLimit-Limit" in response.headers
         assert "X-RateLimit-Remaining" in response.headers
         assert "X-RateLimit-Reset" in response.headers
 
-    def test_login_rate_limit_retry_after_header_on_429(self, client: TestClient):
+    @pytest.mark.asyncio
+    async def test_login_rate_limit_retry_after_header_on_429(self, async_client):
         """Test that Retry-After header is included on 429 responses (AC#3)."""
         login_data = {
             "username": "test_retry_after@example.com",
@@ -83,7 +189,7 @@ class TestLoginRateLimiting:
 
         # Exhaust rate limit
         for _ in range(6):
-            response = client.post("/api/v1/auth/login", data=login_data)
+            response = await async_client.post("/api/v1/auth/login", data=login_data)
 
         # Verify Retry-After header on rate-limited response
         if response.status_code == 429:

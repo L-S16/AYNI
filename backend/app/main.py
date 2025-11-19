@@ -89,10 +89,11 @@ if settings.all_cors_origins:
         allow_headers=["*"],
     )
 
-# 2. Rate Limiting Middleware (Story 2.10 - AC#1)
+# 2. Rate Limiting Middleware (Story 2.10 - AC#1, Story 3.0.3 - AC#3 headers fix)
 # Must be after CORS to handle rate-limited preflight requests correctly
-if settings.RATE_LIMIT_ENABLED:
-    app.add_middleware(SlowAPIMiddleware)
+# Always add middleware to enable header injection, even when rate limiting is disabled
+# When RATE_LIMIT_ENABLED=False, limits are not enforced but headers are still injected
+app.add_middleware(SlowAPIMiddleware)
 
 # 3. Performance Monitoring Middleware
 app.middleware("http")(performance_middleware)

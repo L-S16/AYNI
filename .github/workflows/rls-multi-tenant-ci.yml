@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_call:
   # Removed path filters for initial testing
   # Re-add later for optimization:
   # paths:

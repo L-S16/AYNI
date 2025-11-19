@@ -1,0 +1,687 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>1</storyId>
+    <title>Company Creation Flow with First Location</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-18</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/3-1-company-creation-flow-with-first-location.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>verified user</asA>
+    <iWant>to create a company with Chilean RUT or other identifier</iWant>
+    <soThat>I can start managing my business data</soThat>
+    <tasks>
+### Task 1: Backend - Company Model & Schema (AC: #1, #2, #3, #4)
+- Create/update backend/app/models.py (Company, Location models ALREADY EXIST)
+- Create/update backend/app/schemas/company.py (CompanyCreate, CompanyResponse schemas)
+- RUT validation method with Chilean DV algorithm
+- Create Alembic migration for companies table (if needed - check existing migrations)
+
+### Task 2: Backend - Location Model & Auto-Creation (AC: #3)
+- Location model ALREADY EXISTS in backend/app/models.py
+- Create service method auto_create_primary_location
+- Generate name: "{company.name} - Casa Matriz"
+- Set is_primary=True
+- Create Alembic migration for locations table (check if needed)
+
+### Task 3: Backend - User-Company Junction (AC: #3)
+- NOTE: Current architecture uses tenant_id on User model, not user_companies junction
+- Verify if user_companies junction table is needed for multi-company support
+- Role is stored on User model (UserRole enum)
+
+### Task 4: Backend - Company Creation Endpoint (AC: #1, #2, #3, #4, #5)
+- Create backend/app/api/v1/endpoints/companies.py
+- POST /api/v1/companies endpoint
+- Reuse existing patterns from backend/app/api/deps.py (get_current_user, set_tenant_context)
+- Validate company data (RUT if Chile, free text otherwise)
+- Check for duplicate identifier
+- Create company in transaction with primary location
+- Set RLS context with new company's tenant_id
+- Return wrapped API response format
+
+### Task 5: Backend - RUT Validation Utility (AC: #2)
+- Create backend/app/utils/rut_validator.py
+- validate_rut(rut: str) -> bool function
+- Implement Chilean DV calculation algorithm (documented in Dev Notes)
+- format_rut(rut: str) -> str for XX.XXX.XXX-X formatting
+- clean_rut(rut: str) -> str to remove dots/dashes
+- Add unit tests for RUT validation
+
+### Task 6: Backend - RLS Policy Setup (AC: #4)
+- RLS infrastructure ALREADY EXISTS (backend/app/api/deps.py:69-83)
+- set_tenant_context function available
+- RLS policies exist in migrations (abc123def456_add_rls_multi_tenant_schema.py)
+- Verify companies and locations tables have RLS enabled
+
+### Task 7: Frontend - Company Creation Form Component (AC: #1, #2, #5)
+- Create frontend/src/pages/CompanyCreate.tsx
+- Use react-hook-form + zod validation (existing pattern from Login/Register)
+- Country selector dropdown
+- Conditional identifier field (RUT vs text)
+- Industry dropdown, timezone selector
+- Submit button with loading state
+- Create frontend/src/components/companies/RUTInput.tsx
+- Auto-formatting as user types (XX.XXX.XXX-X)
+
+### Task 8: Frontend - API Integration (AC: #3)
+- Create frontend/src/api/companies.ts
+- createCompany(data: CompanyCreateData) function
+- POST to /api/v1/companies
+- Handle success response (navigate to dashboard)
+- Handle error responses (show toast messages)
+- Implement React Query mutation
+
+### Task 9: Frontend - Form Validation & UX (AC: #1, #2)
+- Implement zod schema for form validation
+- RUT format validation (regex)
+- RUT check digit client-side validation
+- Inline validation feedback
+- Spanish error messages
+
+### Task 10: Testing - Backend API Tests (AC: #2, #3, #4, #5)
+- Create backend/tests/api/test_companies.py
+- Test successful company creation (Chile)
+- Test successful company creation (non-Chile)
+- Test RUT validation (valid/invalid)
+- Test duplicate identifier prevention
+- Test auto-creation of primary location
+- Test RLS context setup
+- Test tenant isolation
+- Use async patterns (pytest-asyncio)
+
+### Task 11: Testing - Frontend Component Tests (AC: #1, #2)
+- Create frontend/src/pages/CompanyCreate.test.tsx
+- Test form renders all fields
+- Test country selection changes identifier field
+- Test RUT auto-formatting
+- Test form validation
+- Test form submission with valid data
+
+### Task 12: E2E Testing with Playwright (AC: #1, #2, #3)
+- Create frontend/tests/e2e/company-creation.spec.ts
+- Test complete flow: Login → Create Company → Success
+- Test Chilean company creation with RUT
+- Test non-Chilean company creation
+- Test validation errors display correctly
+- Test duplicate RUT error handling
+</tasks>
+  </story>
+
+  <acceptanceCriteria>
+### AC#1: Company Creation Form Display
+Given I am a verified user
+When I click "Create Company" button
+Then I see a form with: company name, country dropdown (Chile/Other), identifier field (changes based on country), industry dropdown, timezone selector
+And the form has clear labels in Spanish
+And all fields show inline validation
+
+### AC#2: Chilean RUT Validation
+Given I select "Chile" as country
+When I enter an identifier in the RUT field
+Then the system validates: format matches XX.XXX.XXX-X pattern (auto-formatting), check digit (DV) calculated correctly, RUT doesn't already exist
+And if validation fails, I see specific Spanish error message
+
+### AC#3: Company Creation with First Location
+Given I have filled out valid company data
+When I submit the form
+Then the backend creates: company record, auto-generated primary location "{Company Name} - Casa Matriz", user association with Owner role, initial RLS context
+And my JWT token is refreshed with tenant_id claim
+And I am redirected to onboarding or dashboard
+
+### AC#4: RLS Context Setup
+Given company creation succeeded
+When I make subsequent API requests
+Then RLS context is automatically set to my company's tenant_id
+And I can immediately query my company data
+And I cannot see other companies' data
+
+### AC#5: Non-Chilean Company Creation
+Given I select a country other than "Chile"
+When I fill the identifier field with free text
+Then validation only checks: field is not empty, identifier is unique
+And no RUT format or check digit validation occurs
+And company is created successfully with non-Chilean identifier
+</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <artifact>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture Document</title>
+        <section>Multi-Tenant Isolation & RLS Policies</section>
+        <snippet>PostgreSQL Row-Level Security (RLS) enforces tenant isolation at database level. set_tenant_context() MUST be called before any database queries. All tables have RLS policies filtering by app.current_tenant session variable.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture Document</title>
+        <section>Database Schema - Companies & Locations</section>
+        <snippet>Companies table: id, owner_id, name, country (ISO 3166-1 alpha-2), identifier (RUT for Chile), industry, timezone. Locations table: company_id, name, address, website, is_primary. Both have RLS policies enabled.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture Document</title>
+        <section>API Contracts - Company Creation</section>
+        <snippet>POST /api/v1/companies with wrapped response format: {status, data, message}. Chilean companies require RUT validation. Non-Chilean require unique identifier validation. Response includes auto-created primary location.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture Document</title>
+        <section>Implementation Patterns - Security</section>
+        <snippet>CRITICAL: Never accept tenant_id from client requests. Always derive from authenticated JWT token. Always set RLS context before database queries. Use dependency injection pattern (get_current_user).</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/ux-design-specification.md</path>
+        <title>MasMeCrece UX Design Specification</title>
+        <section>Chilean-Specific Adaptations</section>
+        <snippet>Spanish-first language (not translations). Chilean Spanish terminology. Number formatting: 1.234.567,89. RUT format: XX.XXX.XXX-X. WhatsApp integration for sharing. Mobile-first with 48x48px touch targets.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/epics.md</path>
+        <title>Epic 3: Company & Multi-Location Management</title>
+        <section>Story 3.1: Company Creation with RUT Validation</section>
+        <snippet>Create company with Chilean RUT validation (DV algorithm), auto-generate primary location "Casa Matriz", set user as Owner, establish RLS context, support non-Chilean identifiers with basic uniqueness validation.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy</title>
+        <section>Production Testing Constraints</section>
+        <snippet>Two-environment strategy: Local (comprehensive) vs Production (smoke tests only). Production constraints: single test user, no cleanup scripts, no load testing, limited SendGrid quota. Test EVERYTHING locally first.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy</title>
+        <section>Async Testing Patterns</section>
+        <snippet>Use pytest-asyncio for all database and API operations. Properly scope async fixtures. Avoid event loop pollution. Use session-scoped fixtures for database. Follow cleanup scripts pattern for test data.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/sprint-artifacts/stories/3-0-test-infrastructure-setup.md</path>
+        <title>Story 3.0: Test Infrastructure Setup</title>
+        <section>Dev Notes - Test RUTs</section>
+        <snippet>Valid test RUTs: 11.111.111-1, 99.999.999-9, 12.345.678-5. RLS helper functions available in backend/tests/utils/rls_helpers.py. Company test fixtures in backend/tests/fixtures/companies.py. Pattern-based cleanup scripts.</snippet>
+      </artifact>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>Company</symbol>
+        <lines>30-52</lines>
+        <reason>Company model ALREADY EXISTS with tenant_id, name, identifier, country, industry, timezone, opt_in_benchmarking, is_demo fields. Use this existing structure.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>Location</symbol>
+        <lines>54-71</lines>
+        <reason>Location model ALREADY EXISTS with company_id, name, address, website, is_primary fields. Use this for auto-creating primary location.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>User</symbol>
+        <lines>128-166</lines>
+        <reason>User model with tenant_id and role fields. Current architecture stores tenant_id on User, not via junction table. Verify multi-company support requirements.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>enum</kind>
+        <symbol>UserRole</symbol>
+        <lines>78-85</lines>
+        <reason>UserRole enum defines OWNER, MANAGER, ANALYST, VIEWER roles. Use OWNER for company creator.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>get_current_user</symbol>
+        <lines>116-164</lines>
+        <reason>CRITICAL PATTERN: Validates JWT, fetches user, sets RLS context. Reuse this pattern. Never accept tenant_id from client - always derive from authenticated user.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>function</kind>
+        <symbol>set_tenant_context</symbol>
+        <lines>69-83</lines>
+        <reason>Sets PostgreSQL session variable for RLS policies. Call this after creating company to establish tenant context.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>require_role</symbol>
+        <lines>183-226</lines>
+        <reason>RBAC factory function for role-based access control. Use this to restrict endpoints by UserRole (e.g., only OWNER can create companies).</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/utils/rls_helpers.py</path>
+        <kind>test_utility</kind>
+        <symbol>set_rls_context, verify_tenant_isolation</symbol>
+        <lines>1-310</lines>
+        <reason>Test utilities for RLS context management and tenant isolation verification. Use these in company creation tests to verify RLS policies work correctly.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/hooks/useAuth.ts</path>
+        <kind>hook</kind>
+        <symbol>useAuth</symbol>
+        <lines>all</lines>
+        <reason>Authentication hook pattern using React Query. Reference this for implementing company creation mutations with loading states and error handling.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/api/client.ts</path>
+        <kind>api_client</kind>
+        <symbol>axios_instance</symbol>
+        <lines>all</lines>
+        <reason>Axios client with JWT interceptors. Use this for company API calls. Already configured with bearer token authentication.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/pages/Login.tsx</path>
+        <kind>component</kind>
+        <symbol>Login</symbol>
+        <lines>all</lines>
+        <reason>Reference pattern for react-hook-form + zod validation + React Query mutation + Spanish error messages + loading states. Apply same pattern to CompanyCreate component.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <backend>
+        <package name="fastapi" version=">=0.114.2,<1.0.0">Main web framework</package>
+        <package name="sqlmodel" version=">=0.0.21,<1.0.0">ORM with SQLAlchemy integration</package>
+        <package name="asyncpg" version=">=0.29.0,<1.0.0">Async PostgreSQL driver</package>
+        <package name="pyjwt" version=">=2.8.0,<3.0.0">JWT token handling</package>
+        <package name="alembic" version=">=1.12.1,<2.0.0">Database migrations</package>
+        <package name="pytest" version=">=7.4.3,<8.0.0">Testing framework</package>
+        <package name="pytest-asyncio" version=">=0.21.0">Async test support</package>
+        <package name="pydantic" version=">2.0">Data validation and schemas</package>
+      </backend>
+      <frontend>
+        <package name="react" version="^19.2.0">UI framework</package>
+        <package name="react-hook-form" version="^7.66.1">Form handling</package>
+        <package name="zod" version="^4.1.12">Schema validation</package>
+        <package name="@tanstack/react-query" version="^5.90.7">Server state management</package>
+        <package name="axios" version="^1.13.2">HTTP client</package>
+        <package name="react-router-dom" version="^7.9.5">Routing</package>
+        <package name="react-hot-toast" version="^2.6.0">Toast notifications</package>
+        <package name="@playwright/test" version="^1.56.1">E2E testing</package>
+        <package name="vitest" version="^1.1.0">Unit testing</package>
+      </frontend>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+### Security Constraints (CRITICAL)
+- NEVER accept tenant_id from client requests - always derive from authenticated JWT token
+- ALWAYS set RLS context before any database query (call set_tenant_context)
+- ALWAYS validate RUT uniqueness to prevent duplicates
+- Use parameterized queries (SQLAlchemy ORM prevents SQL injection)
+- Log all company creation events with user_id for audit trail
+- Validate user is_verified before allowing company creation
+
+### Implementation Patterns
+- Use async/await consistently (codebase standard from architecture)
+- Transaction wrapping for all database operations (company + location creation must be atomic)
+- Follow wrapped API response format: {status, data, message}
+- Spanish error messages for user-facing errors
+- Comprehensive logging with tenant_id context
+
+### Architecture Constraints
+- Follow fastapi-users pattern for JWT token handling (existing in codebase)
+- Use SQLAlchemy async patterns (AsyncSession, select statements)
+- Follow React Query patterns for API calls (mutations with loading/error states)
+- Use react-hook-form + zod for form validation (established in Epic 2)
+- Tailwind CSS for styling (no Chakra UI - removed in initial setup)
+
+### Testing Requirements
+- 90% coverage for critical paths (company creation, RUT validation, RLS setup)
+- E2E test must verify complete flow from login to company creation success
+- Test RLS policies enforce tenant isolation (use rls_helpers.py)
+- Test both Chilean (RUT) and non-Chilean (text) identifier flows
+- Verify auto-creation of primary location with correct naming pattern
+
+### Data Validation
+- RUT format: XX.XXX.XXX-X (auto-format as user types)
+- Chilean DV (check digit) validation using module 11 algorithm
+- Country must be ISO 3166-1 alpha-2 code (e.g., "CL" for Chile)
+- Identifier must be unique across all companies
+- Company name required, max 255 characters
+- Timezone defaults to "America/Santiago" for Chilean companies
+
+### Frontend UX Requirements
+- Spanish-first labels (not English translations)
+- 48x48px minimum touch targets (Chilean accessibility standard)
+- Chilean number formatting: $1.234.567 CLP
+- Inline validation with clear error messages
+- Loading states during API calls
+- Success toast notification in Spanish after company creation
+- Redirect to dashboard after successful creation
+</constraints>
+
+  <interfaces>
+### API Endpoints to Implement
+<interface>
+  <name>POST /api/v1/companies</name>
+  <kind>REST endpoint</kind>
+  <signature>
+Request:
+{
+  "name": string (required, max 255 chars),
+  "country": string (required, ISO 3166-1 alpha-2),
+  "identifier": string (required, RUT for CL, unique),
+  "industry": string (optional),
+  "timezone": string (optional, default "America/Santiago")
+}
+
+Response (Success):
+{
+  "status": "success",
+  "data": {
+    "id": int,
+    "name": string,
+    "country": string,
+    "identifier": string,
+    "industry": string,
+    "timezone": string,
+    "locations": [
+      {
+        "id": int,
+        "name": "{Company Name} - Casa Matriz",
+        "is_primary": true
+      }
+    ],
+    "role": "owner",
+    "created_at": ISO8601 timestamp
+  },
+  "message": "Empresa creada exitosamente"
+}
+
+Response (Error - Duplicate RUT):
+{
+  "status": "error",
+  "message": "RUT ya registrado",
+  "errors": [
+    {
+      "field": "identifier",
+      "message": "Este RUT ya está asociado a otra empresa"
+    }
+  ]
+}
+
+Response (Error - Invalid RUT):
+{
+  "status": "error",
+  "message": "RUT inválido",
+  "errors": [
+    {
+      "field": "identifier",
+      "message": "Formato de RUT inválido o dígito verificador incorrecto"
+    }
+  ]
+}
+  </signature>
+  <path>backend/app/api/v1/endpoints/companies.py (to be created)</path>
+</interface>
+
+### Existing Interfaces to Reuse
+<interface>
+  <name>get_current_user dependency</name>
+  <kind>FastAPI Dependency</kind>
+  <signature>async def get_current_user(session: SessionDep, token: TokenDep) -> User</signature>
+  <path>backend/app/api/deps.py:116-164</path>
+</interface>
+
+<interface>
+  <name>set_tenant_context function</name>
+  <kind>Database utility</kind>
+  <signature>async def set_tenant_context(session: AsyncSession, tenant_id: int) -> None</signature>
+  <path>backend/app/api/deps.py:69-83</path>
+</interface>
+
+<interface>
+  <name>require_role RBAC factory</name>
+  <kind>FastAPI Dependency Factory</kind>
+  <signature>def require_role(*allowed_roles: UserRole) -> Callable</signature>
+  <path>backend/app/api/deps.py:183-226</path>
+</interface>
+
+### RUT Validation Interface to Implement
+<interface>
+  <name>validate_rut function</name>
+  <kind>Utility function</kind>
+  <signature>
+def validate_rut(rut: str) -> bool:
+    """
+    Validate Chilean RUT with check digit (DV).
+    Format: XX.XXX.XXX-X where X is the check digit.
+    Returns True if valid, False otherwise.
+
+    Algorithm: Module 11 with reversed sequence 2-7
+    """
+  </signature>
+  <path>backend/app/utils/rut_validator.py (to be created)</path>
+</interface>
+
+<interface>
+  <name>format_rut function</name>
+  <kind>Utility function</kind>
+  <signature>def format_rut(rut: str) -> str</signature>
+  <path>backend/app/utils/rut_validator.py (to be created)</path>
+</interface>
+
+<interface>
+  <name>clean_rut function</name>
+  <kind>Utility function</kind>
+  <signature>def clean_rut(rut: str) -> str</signature>
+  <path>backend/app/utils/rut_validator.py (to be created)</path>
+</interface>
+
+### Frontend Component Interfaces
+<interface>
+  <name>CompanyCreate component</name>
+  <kind>React component</kind>
+  <signature>
+export function CompanyCreate(): JSX.Element
+// Props: none (uses navigation for post-creation routing)
+// Uses: react-hook-form, zod validation, React Query mutation
+// Returns: Form component with company creation fields
+  </signature>
+  <path>frontend/src/pages/CompanyCreate.tsx (to be created)</path>
+</interface>
+
+<interface>
+  <name>RUTInput component</name>
+  <kind>React component</kind>
+  <signature>
+interface RUTInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}
+export function RUTInput(props: RUTInputProps): JSX.Element
+// Auto-formats input to XX.XXX.XXX-X pattern
+// Shows validation errors inline
+  </signature>
+  <path>frontend/src/components/companies/RUTInput.tsx (to be created)</path>
+</interface>
+
+<interface>
+  <name>createCompany API function</name>
+  <kind>API client function</kind>
+  <signature>
+interface CompanyCreateData {
+  name: string;
+  country: string;
+  identifier: string;
+  industry?: string;
+  timezone?: string;
+}
+export async function createCompany(data: CompanyCreateData): Promise<APIResponse<Company>>
+  </signature>
+  <path>frontend/src/api/companies.ts (to be created)</path>
+</interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+Use pytest-asyncio for all backend async tests. Follow two-environment strategy: comprehensive local testing, smoke tests only in production. All tests must be independent and reproducible. Use pattern-based cleanup scripts for local test data (backend/scripts/cleanup_*.py). Follow existing test patterns from backend/tests/api/test_auth.py for API testing. Use rls_helpers.py for RLS context management in tests. Target 90% coverage for critical paths. Write E2E tests with Playwright verifying actual browser behavior, not blank screens.
+    </standards>
+    <locations>
+backend/tests/api/test_companies.py (to be created)
+backend/tests/utils/test_rut_validator.py (to be created)
+frontend/src/pages/CompanyCreate.test.tsx (to be created)
+frontend/src/components/companies/RUTInput.test.tsx (to be created)
+frontend/tests/e2e/company-creation.spec.ts (to be created)
+    </locations>
+    <ideas>
+### Backend API Tests (AC#2, AC#3, AC#4, AC#5)
+- Test successful Chilean company creation with valid RUT (AC#2, AC#3)
+  - Verify company record created with correct data
+  - Verify primary location auto-created with "{Company Name} - Casa Matriz" naming
+  - Verify RLS context set correctly for new tenant
+  - Verify user can query their new company data
+  - Verify JWT token refreshed (if applicable in current auth flow)
+
+- Test successful non-Chilean company creation (AC#5)
+  - Verify company created with non-RUT identifier
+  - Verify no RUT format validation applied
+  - Verify uniqueness validation still enforced
+
+- Test RUT validation - valid RUTs (AC#2)
+  - Test with 11.111.111-1 (test RUT from Story 3.0)
+  - Test with 99.999.999-9 (test RUT)
+  - Test with 12.345.678-5 (test RUT)
+  - Verify all create successfully
+
+- Test RUT validation - invalid RUTs (AC#2)
+  - Test with invalid format (missing dots/dash)
+  - Test with wrong check digit
+  - Test with too short/too long number
+  - Verify appropriate error messages returned
+
+- Test duplicate identifier prevention (AC#2)
+  - Create company with RUT 11.111.111-1
+  - Attempt to create another company with same RUT
+  - Verify 409 Conflict response with Spanish error message
+
+- Test RLS tenant isolation (AC#4)
+  - Create two companies with different tenants
+  - Set RLS context to tenant 1
+  - Verify tenant 1 can see their company, not tenant 2's
+  - Switch RLS context to tenant 2
+  - Verify tenant 2 can see their company, not tenant 1's
+  - Use verify_tenant_isolation helper from rls_helpers.py
+
+- Test auto-creation of primary location (AC#3)
+  - Create company "Mi Restaurante"
+  - Verify location created with name "Mi Restaurante - Casa Matriz"
+  - Verify is_primary = true
+  - Verify location.company_id = company.id
+
+- Test transaction rollback on failure
+  - Mock location creation to fail
+  - Attempt company creation
+  - Verify company NOT created (rollback successful)
+  - Verify no orphaned company or location records
+
+### Frontend Component Tests (AC#1, AC#2)
+- Test form renders all required fields (AC#1)
+  - Company name input
+  - Country dropdown with Chile/Other options
+  - Identifier field (changes based on country)
+  - Industry dropdown
+  - Timezone selector
+  - Submit button
+
+- Test country selection changes identifier field (AC#1)
+  - Select "Chile" → identifier becomes RUT input with format mask
+  - Select "Other" → identifier becomes free text input
+  - Verify labels update appropriately in Spanish
+
+- Test RUT auto-formatting (AC#2)
+  - Type "123456789" → formats to "12.345.678-9"
+  - Type with dots/dashes → maintains format
+  - Backspace removes formatting characters correctly
+
+- Test form validation - required fields (AC#1)
+  - Submit empty form → all required fields show errors
+  - Fill name only → other fields still show errors
+  - Verify Spanish error messages
+
+- Test form validation - RUT format (AC#2)
+  - Enter invalid RUT format → shows error
+  - Enter valid RUT → no error
+  - Verify client-side check digit validation
+
+- Test form submission with valid data (AC#3)
+  - Fill all fields with valid Chilean data
+  - Submit form
+  - Verify loading state shows
+  - Verify success navigation to dashboard
+  - Verify success toast message in Spanish
+
+- Test error handling - duplicate RUT (AC#2)
+  - Submit form with duplicate RUT
+  - Verify 409 error displayed to user
+  - Verify Spanish error message shown
+  - Verify form remains filled (user data not lost)
+
+### E2E Tests (AC#1, AC#2, AC#3)
+- Test complete flow: Login → Create Company → Success (AC#1, AC#2, AC#3)
+  - Login as verified user
+  - Navigate to company creation
+  - Fill form with Chilean company data (RUT: 11.111.111-1)
+  - Submit form
+  - Verify redirect to dashboard
+  - Verify company appears in company list
+  - Verify success message shown
+
+- Test Chilean company creation with RUT validation (AC#2)
+  - Enter invalid RUT → see error message
+  - Correct RUT → error disappears
+  - Submit → success
+
+- Test non-Chilean company creation (AC#5)
+  - Select country "US"
+  - Enter text identifier "ABC-123-XYZ"
+  - Submit → success
+  - Verify no RUT validation errors shown
+
+- Test validation errors display correctly (AC#1, AC#2)
+  - Leave required fields empty → see inline errors
+  - Invalid RUT format → see specific error
+  - All in Spanish
+
+- Test duplicate RUT error handling (AC#2)
+  - Create company with RUT 11.111.111-1
+  - Attempt second company with same RUT
+  - Verify error toast shown
+  - Verify form not cleared
+  - Verify can correct and retry
+
+- Verify navigation to dashboard after creation (AC#3)
+  - Complete company creation
+  - Verify URL changes to /dashboard
+  - Verify dashboard loads (not blank screen)
+  - Verify company data visible
+
+- Verify success toast appears (AC#3)
+  - Complete company creation
+  - Verify toast notification appears
+  - Verify message is in Spanish: "Empresa creada exitosamente"
+  - Verify toast auto-dismisses
+
+### RUT Validation Unit Tests
+- Test valid RUTs with module 11 algorithm
+  - 11.111.111-1, 99.999.999-9, 12.345.678-5 all return true
+  - Verify check digit calculation matches Chilean standard
+
+- Test invalid RUTs
+  - Wrong check digit returns false
+  - Invalid format returns false
+  - Too short/long returns false
+
+- Test RUT formatting functions
+  - clean_rut removes dots and dashes
+  - format_rut adds XX.XXX.XXX-X pattern
+  - Handles edge cases (already formatted, partial input)
+</ideas>
+  </tests>
+</story-context>

@@ -1,3 +1,7 @@
+import logging
+from pathlib import Path
+
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlmodel import Session, create_engine, select
@@ -5,6 +9,8 @@ from sqlmodel import Session, create_engine, select
 from app import crud
 from app.core.config import settings
 from app.models import User, UserCreate
+
+logger = logging.getLogger(__name__)
 
 # Async engine with connection pooling for production scalability
 # Min connections: 5 (reduce cold start latency)
@@ -82,11 +88,177 @@ def init_db(session: Session) -> None:
         session.commit()
         session.refresh(test_user)
 
+    # Create RLS test user (without BYPASSRLS privilege in database)
+    # This user is used to test RLS enforcement properly
+    rls_test_user = session.exec(
+        select(User).where(User.email == "khujta@gmail.com")
+    ).first()
+    if not rls_test_user:
+        from app.core.security import get_password_hash
+        from app.models import UserRole
+
+        rls_test_user = User(
+            email="khujta@gmail.com",
+            hashed_password=get_password_hash("password.123"),
+            is_superuser=False,  # Regular user for RLS testing
+            is_active=True,
+            is_verified=True,  # Pre-verify for testing
+            role=UserRole.MANAGER,  # Manager role for testing
+        )
+        session.add(rls_test_user)
+        session.commit()
+        session.refresh(rls_test_user)
+
+
+def _apply_rls_policies_sync(engine) -> None:
+    """
+    Apply Row-Level Security (RLS) policies to the database using sync engine.
+
+    This function is called during test setup to apply RLS policies after creating tables.
+    Uses synchronous execution to avoid event loop conflicts.
+
+    Args:
+        engine: Synchronous SQLAlchemy engine
+    """
+    rls_policies_path = Path(__file__).parent.parent / "db" / "rls_policies.sql"
+
+    if not rls_policies_path.exists():
+        return
+
+    with open(rls_policies_path) as f:
+        rls_sql = f.read()
+
+    # Execute all RLS policies in a single connection
+    # Using raw connection from sync engine
+    with engine.begin() as conn:
+        # Split SQL into individual statements and execute one by one
+        # psycopg doesn't support multiple statements in a single execute() when using text()
+        statements = []
+        current_statement = []
+
+        for line in rls_sql.split("\n"):
+            stripped = line.strip()
+            # Skip comments and empty lines
+            if not stripped or stripped.startswith("--"):
+                continue
+            current_statement.append(line)
+            # Check if statement is complete (ends with semicolon)
+            if stripped.endswith(";"):
+                statements.append("\n".join(current_statement))
+                current_statement = []
+
+        # Execute each statement separately
+        for stmt in statements:
+            if stmt.strip():
+                try:
+                    conn.execute(text(stmt))
+                except Exception as e:
+                    # Only ignore "already exists" errors for policies
+                    error_msg = str(e).lower()
+                    if "already exists" in error_msg or "duplicate" in error_msg:
+                        continue
+                    # Re-raise other errors
+                    logger.error(f"ERROR applying RLS statement: {e}")
+                    logger.error(f"Statement: {stmt[:100]}...")
+                    raise
+
+
+async def apply_rls_policies(
+    session: AsyncSession, skip_table_check: bool = False
+) -> None:
+    """
+    Apply Row-Level Security (RLS) policies to the database.
+
+    This function reads and executes the RLS policies SQL file to enable
+    tenant isolation at the database level. Should be called during test
+    database initialization AFTER tables have been created.
+
+    CRITICAL: RLS policies are required to prevent cross-tenant data leaks.
+
+    Args:
+        session: AsyncSession to use for executing RLS policies
+        skip_table_check: If True, skip the table existence check (use when tables were just created)
+    """
+    rls_policies_path = Path(__file__).parent.parent / "db" / "rls_policies.sql"
+
+    if not rls_policies_path.exists():
+        # In production, RLS policies should be applied via migrations
+        # In tests, we need to apply them explicitly
+        return
+
+    # Check if tables exist before applying RLS policies (unless skipped)
+    if not skip_table_check:
+        try:
+            result = await session.execute(
+                text(
+                    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename = 'user'"
+                )
+            )
+            users_table_exists = result.scalar_one_or_none()
+            if not users_table_exists:
+                # Tables don't exist yet, skip RLS application
+                return
+        except Exception:
+            # If check fails, skip RLS application
+            return
+
+    with open(rls_policies_path) as f:
+        rls_sql = f.read()
+
+    # Split SQL into individual statements and execute one by one
+    # asyncpg doesn't support multiple statements in a single execute()
+    # Filter out comments and empty lines
+    statements = []
+    current_statement = []
+
+    for line in rls_sql.split("\n"):
+        stripped = line.strip()
+        # Skip comments and empty lines
+        if not stripped or stripped.startswith("--"):
+            continue
+        current_statement.append(line)
+        # Check if statement is complete (ends with semicolon)
+        if stripped.endswith(";"):
+            statements.append("\n".join(current_statement))
+            current_statement = []
+
+    # Execute each statement separately
+    # Allow "already exists" errors to pass, but re-raise other errors
+    for stmt in statements:
+        if stmt.strip():
+            try:
+                await session.execute(text(stmt))
+            except Exception as e:
+                # Only ignore "already exists" errors for policies/functions
+                error_msg = str(e).lower()
+                if "already exists" in error_msg or "duplicate" in error_msg:
+                    # Policy/function already exists, safe to continue
+                    continue
+                # Re-raise other errors to surface configuration issues
+                logger.error(f"ERROR applying RLS statement: {e}")
+                logger.error(f"Statement: {stmt[:100]}...")
+                raise
+
+    await session.commit()
+
 
 async def init_db_async(session: AsyncSession) -> None:
     """Async version of init_db for test fixtures using async sessions"""
+    from sqlmodel import SQLModel
+
+    # CRITICAL: Import ALL models before creating tables
+    # SQLModel.metadata only includes models that have been imported
+    import app.models  # noqa: F401 - Import all models to register them with metadata
     from app.core.security import get_password_hash
     from app.models import Tenant, UserRole
+
+    # Create tables using the global sync engine
+    # Using sync engine avoids event loop issues with async_engine created at import time
+    SQLModel.metadata.create_all(engine)
+
+    # Apply RLS policies using sync engine (same approach as table creation)
+    # This avoids event loop conflicts
+    _apply_rls_policies_sync(engine)
 
     # Create default tenant if it doesn't exist (get first one, or create new)
     result = await session.execute(select(Tenant).limit(1))
@@ -126,3 +298,32 @@ async def init_db_async(session: AsyncSession) -> None:
         session.add(user)
         await session.commit()
         await session.refresh(user)
+
+    # Create RLS test user (without BYPASSRLS privilege in database)
+    # This user is used to test RLS enforcement properly
+    # Note: The database user (test_user) has BYPASSRLS for setup/teardown,
+    # but this application user does NOT, allowing RLS to be tested
+    result = await session.execute(select(User).where(User.email == "khujta@gmail.com"))
+    rls_test_user = result.scalar_one_or_none()
+
+    if not rls_test_user:
+        rls_test_user = User(
+            email="khujta@gmail.com",
+            hashed_password=get_password_hash("password.123"),
+            is_superuser=False,  # Regular user for RLS testing
+            is_active=True,
+            is_verified=True,  # Pre-verified for testing
+            tenant_id=tenant.id,  # Associate with default tenant
+            role=UserRole.MANAGER,  # Manager role for testing
+        )
+        session.add(rls_test_user)
+        await session.commit()
+        await session.refresh(rls_test_user)
+    elif rls_test_user.tenant_id is None:
+        # Update existing user to have tenant
+        rls_test_user.tenant_id = tenant.id
+        rls_test_user.is_verified = True
+        rls_test_user.role = UserRole.MANAGER
+        session.add(rls_test_user)
+        await session.commit()
+        await session.refresh(rls_test_user)

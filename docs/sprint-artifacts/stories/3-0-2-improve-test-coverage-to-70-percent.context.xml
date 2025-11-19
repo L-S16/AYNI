@@ -1,0 +1,332 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>0.2</storyId>
+    <title>Improve Test Coverage to 70%</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/3-0-2-improve-test-coverage-to-70-percent.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>test coverage to reach 70% minimum</iWant>
+    <soThat>we have confidence in code quality before Epic 3 feature development</soThat>
+    <tasks>
+### Task 1: Generate Coverage Analysis (AC: #1)
+- [ ] Run coverage locally with detailed report
+- [ ] Identify modules below 50% coverage
+- [ ] Identify critical business logic gaps
+- [ ] Create `coverage-analysis-report.md`
+- [ ] Prioritize test writing tasks
+
+### Task 2: Write Tests for Auth & Security (AC: #2, #3)
+- [ ] Write auth edge case tests (expired tokens, invalid signatures)
+- [ ] Write RBAC edge case tests (no roles, multiple roles)
+- [ ] Write RLS edge case tests (cross-tenant, missing context)
+- [ ] Increase `app/core/security/rbac.py` to 80%+ coverage
+- [ ] Increase `app/api/v1/endpoints/auth.py` to 80%+ coverage
+
+### Task 3: Write Tests for CRUD Operations (AC: #2)
+- [ ] Write user CRUD tests (create, read, update, delete)
+- [ ] Write item CRUD tests
+- [ ] Write tenant CRUD tests
+- [ ] Increase `app/crud/user.py` to 80%+ coverage
+- [ ] Test cascade deletions and constraints
+
+### Task 4: Fix Failing Tests (AC: #4)
+- [ ] Fix `tests/test_oauth.py` failures (4 tests)
+- [ ] Fix `tests/test_rls_tenant_isolation.py` failures (7 tests)
+- [ ] Fix `tests/api/test_email_verification.py` failures (8 tests)
+- [ ] Fix `tests/api/test_rate_limiting.py` failures (13 tests)
+- [ ] Fix `tests/crud/test_user.py` failures (9 tests)
+
+### Task 5: Verify 70% Coverage in CI (AC: #5)
+- [ ] Run full test suite locally with coverage
+- [ ] Verify overall coverage ≥ 70%
+- [ ] Push changes to CI
+- [ ] Verify CI coverage check passes
+- [ ] Check Codecov report
+
+### Task 6: Document Coverage Strategy (AC: #6)
+- [ ] Update `docs/devops/testing/TESTING_STRATEGY.md`
+- [ ] Add coverage targets by module type
+- [ ] Document local coverage workflow
+- [ ] Add coverage interpretation guide
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+### AC#1: Identify Coverage Gaps
+- Generate detailed coverage report with line-by-line gaps
+- Identify modules with &lt;50% coverage (high priority)
+- Identify critical business logic with &lt;80% coverage
+- Document uncovered code paths
+- Deliverable: coverage-analysis-report.md with module breakdown, critical gaps, and test priorities
+
+### AC#2: Write Tests for Critical Business Logic
+**High Priority Modules (must reach 80%+ coverage):**
+- app/api/v1/endpoints/auth.py - Authentication flows
+- app/core/security/rbac.py - Role-based access control
+- app/core/db.py - Database and RLS functions
+- app/crud.py - User CRUD operations
+- app/models.py - User model business logic
+
+**Medium Priority Modules (must reach 70%+ coverage):**
+- app/api/routes/users.py - User management
+- app/api/routes/items.py - Item management
+- app/core/config.py - Configuration validation
+- app/utils.py - Utility functions
+
+### AC#3: Write Tests for Edge Cases
+**Authentication Edge Cases:** Expired tokens, invalid signatures, missing claims, tampered payloads, refresh token rotation
+**RBAC Edge Cases:** User with no roles, multiple conflicting roles, role inheritance, permission boundaries
+**Multi-Tenant Edge Cases:** Cross-tenant access attempts, missing tenant context, tenant switching, orphaned data
+
+### AC#4: Fix Failing Tests That Affect Coverage
+- Fix tests/test_oauth.py (4 failures)
+- Fix tests/test_rls_tenant_isolation.py (7 failures)
+- Fix tests/api/test_email_verification.py (8 failures)
+- Fix tests/api/test_rate_limiting.py (13 failures)
+- Fix tests/crud/test_user.py (9 failures)
+- All tests pass or are properly skipped with reason
+
+### AC#5: Achieve 70% Overall Coverage in CI
+- Overall coverage ≥ 70%
+- No critical modules &lt; 50% coverage
+- Coverage report uploaded to Codecov
+- Coverage trend shows improvement
+- CI workflow runs: pytest --cov=app --cov-report=xml --cov-fail-under=70
+
+### AC#6: Document Coverage Strategy
+- Update docs/devops/testing/TESTING_STRATEGY.md with coverage targets by module type
+- Document what to test vs. what to skip
+- Document how to run coverage locally and interpret reports
+- Define coverage-driven development workflow
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy</title>
+        <section>Testing Environments, Async Testing Patterns</section>
+        <snippet>Comprehensive testing strategy covering production constraints, async patterns (pytest-asyncio), test isolation, cleanup scripts, RBAC testing, E2E guidelines, and common pitfalls. Two-environment strategy: Local (comprehensive) vs Production (smoke tests only).</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_QUICK_REFERENCE.md</path>
+        <title>Testing Quick Reference</title>
+        <section>Async Test Template, Quick Fixes</section>
+        <snippet>One-page cheatsheet with async test template (copy-paste ready), quick fixes table (error → solution), pre-review checklist, and essential pytest commands for rapid development.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 3: Company &amp; Multi-Location Management</title>
+        <section>Story 3.0.2 context</section>
+        <snippet>Epic 3 covers company creation with RUT validation, multi-location management, and demo data. Story 3.0.2 is a prerequisite for Epic 3 feature development to ensure test infrastructure is solid.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Multi-tenant isolation, Async-first design</section>
+        <snippet>Multi-tenant SaaS with PostgreSQL RLS, async-first (FastAPI + asyncpg), early deployment strategy, AI agent consistency patterns. FastAPI backend with async PostgreSQL, React 19 + TypeScript frontend.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/retrospectives/epic-2-retro-2025-11-18.md</path>
+        <title>Epic 2 Retrospective</title>
+        <section>Action Items #2 and #7</section>
+        <snippet>Action #2: Document production testing constraints. Action #7: Document async testing patterns. Both led to TESTING_STRATEGY.md creation with real Epic 2 lessons about production limits and async patterns.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>test_fixtures</kind>
+        <symbol>async_db, clear_redis, async_db_session_init</symbol>
+        <lines>1-80</lines>
+        <reason>Core test fixtures for async database sessions and Redis cleanup. Essential for understanding test infrastructure and isolation patterns.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/db.py</path>
+        <kind>database_core</kind>
+        <symbol>init_db_async, async_session_maker, set_rls_context</symbol>
+        <lines>all</lines>
+        <reason>Database initialization and RLS context management - critical for multi-tenant testing. Needs high test coverage (80%+).</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/security.py</path>
+        <kind>security_module</kind>
+        <symbol>RBAC functions, JWT validation</symbol>
+        <lines>all</lines>
+        <reason>RBAC implementation and security utilities - requires 80%+ coverage with edge case testing for auth tokens and role validation.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>api_endpoint</kind>
+        <symbol>register, login, verify_email, reset_password</symbol>
+        <lines>all</lines>
+        <reason>Authentication endpoints - critical business logic requiring 80%+ coverage with edge cases for expired tokens, invalid signatures.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/crud.py</path>
+        <kind>crud_operations</kind>
+        <symbol>User CRUD, Item CRUD operations</symbol>
+        <lines>all</lines>
+        <reason>Database CRUD operations - needs 80%+ coverage including cascade deletions and constraint validation.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>database_models</kind>
+        <symbol>User, Tenant, Item, UserRole</symbol>
+        <lines>all</lines>
+        <reason>SQLModel database models - focus on business logic methods, not auto-generated properties. Target 60-80% coverage.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/api/test_auth.py</path>
+        <kind>test</kind>
+        <symbol>existing auth tests</symbol>
+        <lines>all</lines>
+        <reason>Existing auth tests to understand current coverage patterns and identify gaps.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/api/test_rbac.py</path>
+        <kind>test</kind>
+        <symbol>existing RBAC tests</symbol>
+        <lines>all</lines>
+        <reason>Existing RBAC tests (15+ test cases) showing role permission matrix testing patterns.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/test_rls_tenant_isolation.py</path>
+        <kind>test</kind>
+        <symbol>RLS isolation tests</symbol>
+        <lines>all</lines>
+        <reason>Multi-tenant isolation tests - currently has 7 failures that need fixing for accurate coverage calculation.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/api/test_rate_limiting.py</path>
+        <kind>test</kind>
+        <symbol>rate limit tests</symbol>
+        <lines>all</lines>
+        <reason>Rate limiting tests - currently has 13 failures affecting coverage. From Story 2-10.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/config.py</path>
+        <kind>configuration</kind>
+        <symbol>Settings class, environment validation</symbol>
+        <lines>all</lines>
+        <reason>Pydantic settings configuration - needs 50-70% coverage for validation logic.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/utils.py</path>
+        <kind>utilities</kind>
+        <symbol>email sending, helper functions</symbol>
+        <lines>all</lines>
+        <reason>Utility functions including email providers - needs 70% coverage focusing on business logic.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="pytest" version="&gt;=7.4.3,&lt;8.0.0">Core testing framework</package>
+        <package name="pytest-asyncio" version="&gt;=0.21.0">Async test support for FastAPI endpoints and database operations</package>
+        <package name="pytest-cov" version="&gt;=6.3.0">Coverage measurement plugin</package>
+        <package name="coverage" version="&gt;=7.4.3,&lt;8.0.0">Coverage.py for detailed reports</package>
+        <package name="httpx" version="&gt;=0.25.1">Async HTTP client for API testing</package>
+        <package name="fastapi" version="&gt;=0.114.2">Web framework being tested</package>
+        <package name="sqlmodel" version="&gt;=0.0.21">Database ORM for test fixtures</package>
+        <package name="asyncpg" version="&gt;=0.29.0">Async PostgreSQL driver for database tests</package>
+        <package name="redis" version="&gt;=5.0.0">Redis client for cache/rate limit testing</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>All tests must use pytest-asyncio for async operations (database, API calls)</constraint>
+    <constraint>Tests must be isolated and reproducible - no shared state between tests</constraint>
+    <constraint>Coverage threshold: 70% overall, 80%+ for critical modules (auth, RBAC, RLS, CRUD)</constraint>
+    <constraint>Test organization: tests/ mirrors app/ structure (tests/api/, tests/core/, tests/crud/)</constraint>
+    <constraint>Use existing fixtures from tests/conftest.py (async_db, clear_redis) for consistency</constraint>
+    <constraint>Failing tests must be fixed before they count toward coverage - cannot skip them</constraint>
+    <constraint>Redis must be cleared before each test (autouse fixture already in place)</constraint>
+    <constraint>Database sessions must use async_session_maker from app/core/db.py</constraint>
+    <constraint>Edge case tests required for: expired tokens, invalid signatures, cross-tenant access, missing roles</constraint>
+    <constraint>Follow Epic 2 lessons: Document production constraints, use async patterns correctly</constraint>
+    <constraint>Code quality: All new tests must pass ruff linting and mypy type checking</constraint>
+    <constraint>Dependency: Story 3.0.1 (Fix Event Loop Issues) must be completed first</constraint>
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>pytest-cov CLI</name>
+      <kind>command_line</kind>
+      <signature>pytest --cov=app --cov-report=html --cov-report=term --cov-report=xml</signature>
+      <path>backend/pyproject.toml (tool.coverage sections)</path>
+    </interface>
+    <interface>
+      <name>Coverage.py Configuration</name>
+      <kind>configuration</kind>
+      <signature>[tool.coverage.run] source=["app"], dynamic_context="test_function"</signature>
+      <path>backend/pyproject.toml lines 98-108</path>
+    </interface>
+    <interface>
+      <name>Test Fixtures API</name>
+      <kind>pytest_fixtures</kind>
+      <signature>async_db: AsyncSession, clear_redis: autouse, async_db_session_init</signature>
+      <path>backend/tests/conftest.py</path>
+    </interface>
+    <interface>
+      <name>CI Coverage Check</name>
+      <kind>github_actions</kind>
+      <signature>pytest --cov=app --cov-fail-under=70</signature>
+      <path>.github/workflows/*.yml (CI pipelines)</path>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>
+Testing Standards: Use pytest with pytest-asyncio for all async operations. All tests must be isolated (no shared state) with automatic Redis cleanup (autouse fixture). Follow async patterns from TESTING_STRATEGY.md: use @pytest_asyncio.fixture for async fixtures, @pytest.mark.asyncio for async tests, and async with for database sessions. Test organization mirrors app/ structure. Use existing fixtures (async_db, clear_redis) from tests/conftest.py. Edge cases are required for authentication (expired tokens, invalid signatures), RBAC (no roles, multiple roles), and multi-tenant isolation (cross-tenant access). Coverage targets: 70% overall, 80%+ for critical modules (auth, RBAC, RLS, CRUD), 70%+ for medium priority, 50-60% for models/config. All new tests must pass ruff linting and mypy type checking.
+    </standards>
+    <locations>
+      <location>backend/tests/api/ - API endpoint tests</location>
+      <location>backend/tests/core/ - Core module tests (db, security, config, cache, redis)</location>
+      <location>backend/tests/crud/ - CRUD operation tests</location>
+      <location>backend/tests/security/ - Security and RBAC tests</location>
+      <location>backend/tests/middleware/ - Middleware tests (logging, error handlers)</location>
+      <location>backend/tests/utils/ - Utility function tests</location>
+      <location>backend/tests/conftest.py - Shared fixtures</location>
+    </locations>
+    <ideas>
+      <idea ac="AC#1">
+        Generate coverage report: `cd backend && uv run pytest --cov=app --cov-report=html --cov-report=term-missing`
+        Create coverage-analysis-report.md with module breakdown, gaps, and priorities
+      </idea>
+      <idea ac="AC#2, AC#3">
+        Auth edge case tests: test_expired_jwt_token, test_invalid_signature, test_missing_claims, test_tampered_payload
+        RBAC edge case tests: test_user_with_no_roles, test_multiple_conflicting_roles, test_role_inheritance
+        RLS edge case tests: test_cross_tenant_access_blocked, test_missing_tenant_context, test_orphaned_data
+      </idea>
+      <idea ac="AC#2">
+        Increase app/core/security.py coverage: Add tests for RBAC permission checking, role validation
+        Increase app/api/routes/auth.py coverage: Add tests for registration validation, login error cases
+        Increase app/crud.py coverage: Add tests for cascade deletions, constraint validation, error cases
+      </idea>
+      <idea ac="AC#4">
+        Fix tests/test_oauth.py (4 failures) - likely OAuth flow or token generation issues
+        Fix tests/test_rls_tenant_isolation.py (7 failures) - RLS context or multi-tenant isolation
+        Fix tests/api/test_email_verification.py (8 failures) - email sending or verification flow
+        Fix tests/api/test_rate_limiting.py (13 failures) - Redis rate limiting from Story 2-10
+        Fix tests/crud/test_user.py (9 failures) - User CRUD operations
+      </idea>
+      <idea ac="AC#5">
+        Run full test suite: `cd backend && uv run pytest --cov=app --cov-report=xml --cov-fail-under=70`
+        Push to CI and verify GitHub Actions coverage check passes
+        Verify Codecov report shows 70%+ coverage with upward trend
+      </idea>
+      <idea ac="AC#6">
+        Update docs/devops/testing/TESTING_STRATEGY.md with coverage section:
+        - Coverage targets by module type (business logic: 80%, API: 70%, models: 60%)
+        - What to test (high value) vs skip (low value boilerplate)
+        - Local coverage workflow (commands, HTML report viewing)
+        - Coverage interpretation guide (reading reports, identifying gaps)
+      </idea>
+    </ideas>
+  </tests>
+</story-context>

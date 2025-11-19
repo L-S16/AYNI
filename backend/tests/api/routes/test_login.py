@@ -162,3 +162,116 @@ async def test_reset_password_invalid_token(
     assert "detail" in response
     assert r.status_code == 400
     assert response["detail"] == "Invalid token"
+
+
+@pytest.mark.asyncio
+async def test_login_inactive_user(
+    async_client: AsyncClient, async_db: AsyncSession
+) -> None:
+    """Test login with inactive user account."""
+    # Create inactive user
+    email = random_email()
+    password = random_lower_string()
+    user_create = UserCreate(
+        email=email,
+        password=password,
+    )
+    user = await crud.create_user(session=async_db, user_create=user_create)
+
+    # Manually set user as inactive
+    user.is_active = False
+    async_db.add(user)
+    await async_db.commit()
+
+    # Try to login
+    login_data = {"username": email, "password": password}
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/login/access-token", data=login_data
+    )
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Inactive user"
+
+
+@pytest.mark.asyncio
+async def test_reset_password_user_not_found(
+    async_client: AsyncClient, async_superuser_token_headers: dict[str, str]
+) -> None:
+    """Test reset password with non-existent user email."""
+    fake_email = "nonexistent@example.com"
+    token = generate_password_reset_token(email=fake_email)
+
+    data = {"new_password": "newpassword123", "token": token}
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/reset-password/",
+        headers=async_superuser_token_headers,
+        json=data,
+    )
+    assert r.status_code == 404
+    assert "does not exist" in r.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_reset_password_inactive_user(
+    async_client: AsyncClient, async_db: AsyncSession
+) -> None:
+    """Test reset password with inactive user."""
+    email = random_email()
+    password = random_lower_string()
+    user_create = UserCreate(
+        email=email,
+        password=password,
+    )
+    user = await crud.create_user(session=async_db, user_create=user_create)
+
+    # Manually set user as inactive
+    user.is_active = False
+    async_db.add(user)
+    await async_db.commit()
+
+    token = generate_password_reset_token(email=email)
+
+    data = {"new_password": "newpassword123", "token": token}
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/reset-password/",
+        json=data,
+    )
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Inactive user"
+
+
+@pytest.mark.asyncio
+async def test_password_recovery_html_content(
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+) -> None:
+    """Test HTML password recovery endpoint (superuser only)."""
+    with (
+        patch("app.api.routes.login.send_email", return_value=None),
+        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
+    ):
+        email = settings.FIRST_SUPERUSER
+
+        r = await async_client.post(
+            f"{settings.API_V1_STR}/password-recovery-html-content/{email}",
+            headers=async_superuser_token_headers,
+        )
+        assert r.status_code == 200
+        # Should return HTML content
+        assert "text/html" in r.headers["content-type"]
+
+
+@pytest.mark.asyncio
+async def test_password_recovery_html_content_user_not_found(
+    async_client: AsyncClient,
+    async_superuser_token_headers: dict[str, str],
+) -> None:
+    """Test HTML password recovery with non-existent user."""
+    email = "nonexistent@example.com"
+
+    r = await async_client.post(
+        f"{settings.API_V1_STR}/password-recovery-html-content/{email}",
+        headers=async_superuser_token_headers,
+    )
+    assert r.status_code == 404
+    assert "does not exist" in r.json()["detail"]

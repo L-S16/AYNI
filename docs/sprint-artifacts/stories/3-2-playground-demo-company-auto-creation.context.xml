@@ -1,0 +1,359 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>2</storyId>
+    <title>Playground Demo Company Auto-Creation</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-18</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/3-2-playground-demo-company-auto-creation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>new user</asA>
+    <iWant>an auto-created demo company with realistic data</iWant>
+    <soThat>I can explore platform features before uploading my own data</soThat>
+    <tasks>
+### Task 1: Backend - User Demo Flag & Industry Selection (AC: #1, #2)
+- Add `demo_created` boolean field to users table (default: FALSE)
+- Create API endpoint: GET /api/v1/users/me/demo-status
+- Create API endpoint: POST /api/v1/demo/create
+
+### Task 2: Backend - Demo Company Creation Service (AC: #2, #3)
+- Create `backend/app/services/demo_company.py`
+- Implement `create_demo_company(user_id, industry)` async function
+- Create 3 demo locations using location service
+
+### Task 3: Backend - Synthetic Transaction Generator (AC: #4)
+- Create `backend/app/services/synthetic_data.py`
+- Implement industry-specific patterns (Restaurant, Distributor, Clothing, Electronics, Medical)
+- Generate 10,000 synthetic transactions with realistic patterns
+
+### Task 4: Backend - Demo Data Aggregation (AC: #5)
+- Reuse existing aggregation pipeline from Epic 1/4
+- Create `backend/app/services/demo_aggregation.py`
+- Trigger multi-temporal aggregation for all granularities
+
+### Task 5: Backend - Demo Company Restrictions (AC: #7)
+- Update CSV upload endpoint to check is_demo flag
+- Return 400 Bad Request for demo companies
+
+### Task 6: Backend - Simulated Benchmarking Data (AC: #9)
+- Create `backend/app/services/demo_benchmarking.py`
+- Generate synthetic peer data (150 companies)
+- Place demo company at 68th percentile
+
+### Task 7: Frontend - Industry Selection Modal (AC: #1)
+- Create `frontend/src/components/demo/IndustrySelectionModal.tsx`
+- Display 5 industry options with icons
+- Handle demo creation API call
+
+### Task 8: Frontend - Demo Banner Component (AC: #6)
+- Create `frontend/src/components/demo/DemoBanner.tsx`
+- Implement session-based dismissal
+- Show link to create real company
+
+### Task 9: Frontend - Demo Restrictions UI (AC: #7)
+- Update CSV upload page to disable for demo companies
+- Show appropriate error messages
+
+### Task 10: Frontend - Demo Company Indicator (AC: #8)
+- Update CompanySwitcher with demo badges
+- Show demo indicators in dashboard
+
+### Task 11: Testing - Backend Demo Flow Tests (AC: #1-5, #7, #9)
+- Create `backend/tests/api/test_demo.py`
+- Create `backend/tests/services/test_synthetic_data.py`
+
+### Task 12: Testing - Frontend Demo Components (AC: #1, #6, #7)
+- Test industry selection modal
+- Test demo banner
+- Test upload restrictions
+
+### Task 13: E2E Testing - Complete Demo Flow (AC: #1-8)
+- Test new user registration → industry modal → demo creation → dashboard
+- Verify performance: Demo creation completes in <10 seconds
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+### AC#1: First Login Demo Creation Trigger
+User completes registration and email verification. On first login, backend checks `user.demo_created` flag. If FALSE, industry selection modal shows 5 options: Restaurant, Distributor, Clothing, Electronics, Medical.
+
+### AC#2: Demo Company Auto-Creation
+When user selects industry and clicks "Create Demo", backend creates demo company with name "Demo - {Industry}", is_demo=TRUE, Chilean configuration (CL country, Santiago timezone, CLP currency), auto-generated demo RUT, and sets user.demo_created=TRUE.
+
+### AC#3: Demo Locations Auto-Creation
+System creates 3 demo locations: Casa Matriz (primary), Sucursal 1, and Sucursal 2 with Santiago addresses.
+
+### AC#4: Synthetic Transaction Generation
+System generates 10,000 synthetic transactions covering last 12 months with industry-specific patterns (lunch/dinner peaks for Restaurant, business hours for Distributor, etc.), realistic Chilean pricing (CLP), and distributed across 3 locations (60%/25%/15%).
+
+### AC#5: Demo Data Aggregation
+Aggregation pipeline calculates all time granularities (hourly, daily, weekly, monthly, quarterly, yearly) with revenue, transaction_count, avg_transaction, and growth_pct metrics.
+
+### AC#6: Demo Banner Display
+Persistent banner shows on all pages when active company is demo: "Estás usando datos de demostración. [Crea tu empresa real →]" with dismiss button (session-only storage).
+
+### AC#7: Demo Company Restrictions
+CSV upload endpoint returns 400 Bad Request for demo companies with bilingual error message. Upload UI shows disabled state with explanatory tooltip.
+
+### AC#8: Real Company Creation from Demo
+User can create real company from demo banner or manually. Both demo and real company remain accessible via company switcher.
+
+### AC#9: Simulated Sector Benchmarking Data
+Demo company shows at 68th percentile with synthetic peer data (150+ similar businesses), excluded from real sector averages.
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <!-- Tech Spec Epic 3 -->
+      <doc path="docs/sprint-artifacts/tech-spec-epic-3.md" title="Epic 3 Technical Specification" section="Workflow 4: Playground Demo Creation">
+        Defines demo company creation flow: create company (is_demo=TRUE), create 3 locations, generate 10k transactions with industry patterns, run aggregation pipeline. Industry options: Restaurant, Distributor, Clothing, Electronics, Medical.
+      </doc>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-3.md" title="Epic 3 Technical Specification" section="DemoDataService">
+        Service responsible for generating synthetic transactions for playground. Includes industry-specific patterns (restaurant peaks, distributor business hours, etc.), Chilean holiday awareness, realistic pricing in CLP.
+      </doc>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-3.md" title="Epic 3 Technical Specification" section="AC32: Demo Company Isolation">
+        Demo companies flagged with is_demo=TRUE, blocked from CSV uploads, isolated from production benchmarking via synthetic peer data generation.
+      </doc>
+
+      <!-- Architecture Docs -->
+      <doc path="docs/architecture/data-architecture.md" title="Data Architecture" section="Companies Table">
+        Company model includes: id, tenant_id, name, identifier (RUT), country, industry, timezone, opt_in_benchmarking, is_demo flag, created_at, updated_at. RLS policies enforce tenant isolation.
+      </doc>
+      <doc path="docs/architecture/data-architecture.md" title="Data Architecture" section="Locations Table">
+        Location model: id, company_id, name, address, website, is_primary, deleted_at. Either address OR website required.
+      </doc>
+      <doc path="docs/architecture/api-contracts.md" title="API Contracts" section="Company Endpoints">
+        POST /api/v1/companies creates company with auto-location. Returns CompanyResponse with refreshed JWT containing tenant_id.
+      </doc>
+      <doc path="docs/architecture/security-architecture.md" title="Security Architecture" section="Multi-Tenant Isolation">
+        PostgreSQL RLS policies enforce tenant isolation. app.current_tenant context variable set from JWT. NEVER accept tenant_id from client requests.
+      </doc>
+      <doc path="docs/architecture/testing-strategy.md" title="Testing Strategy" section="Backend Testing">
+        Backend uses pytest with pytest-asyncio for async tests. Test fixtures in backend/tests/conftest.py provide async_db sessions and Redis cleanup.
+      </doc>
+
+      <!-- UX Design -->
+      <doc path="docs/ux-design-specification/5-user-journey-flows.md" title="User Journey Flows" section="Journey 1: First-Time User Onboarding">
+        First login flow: industry selection modal → demo creation → dashboard with 12 months data. Target: Time to first insight <60 seconds.
+      </doc>
+      <doc path="docs/ux-design-specification/6-component-library.md" title="Component Library" section="Feedback Components">
+        Toast notifications for success/error states. Demo banner component for persistent messaging.
+      </doc>
+
+      <!-- PRD -->
+      <doc path="docs/PRD/functional-requirements.md" title="Functional Requirements" section="FR2.1-2.28: Company & Multi-Tenancy">
+        Company management requirements including Chilean RUT validation, multi-location support, playground demo with synthetic data.
+      </doc>
+    </docs>
+    <code>
+      <!-- Existing Backend Models -->
+      <artifact path="backend/app/models.py" kind="model" symbol="Company" lines="30-52" reason="Company model with is_demo flag and tenant isolation. Need to extend with demo-specific logic." />
+      <artifact path="backend/app/models.py" kind="model" symbol="Location" lines="54-71" reason="Location model for demo locations (Casa Matriz, Sucursal 1, Sucursal 2)." />
+      <artifact path="backend/app/models.py" kind="model" symbol="Tenant" lines="13-28" reason="Root tenant table for multi-tenancy RLS isolation." />
+      <artifact path="backend/app/models.py" kind="model" symbol="User" lines="88-100" reason="User model - need to add demo_created boolean field per AC#1." />
+
+      <!-- Existing Seeding Infrastructure -->
+      <artifact path="backend/app/db/seeds.py" kind="service" symbol="seed_database" lines="28-50" reason="Existing seed infrastructure creates demo tenant, companies, locations. Reference for demo data generation patterns." />
+
+      <!-- Test Infrastructure -->
+      <artifact path="backend/tests/conftest.py" kind="fixture" symbol="async_db" lines="42-56" reason="Async database session fixture for tests. Use for demo API tests." />
+      <artifact path="backend/tests/conftest.py" kind="fixture" symbol="clear_redis" lines="58-79" reason="Auto-cleanup Redis fixture. Important for rate limiting tests." />
+      <artifact path="backend/tests/factories/company_factory.py" kind="factory" reason="Company test factory for generating test companies." />
+
+      <!-- No existing demo-specific code found - all will be new -->
+    </code>
+    <dependencies>
+      <!-- Backend Dependencies from pyproject.toml -->
+      <backend>
+        <dependency name="fastapi" version=">=0.114.2" use="REST API framework for demo endpoints" />
+        <dependency name="sqlmodel" version=">=0.0.21" use="ORM for Company, Location, User models" />
+        <dependency name="pydantic" version=">2.0" use="Data validation for demo creation requests" />
+        <dependency name="celery[redis]" version="5.5.3" use="Background task processing for synthetic data generation (async)" />
+        <dependency name="redis" version=">=5.0.0" use="Celery task queue backend" />
+        <dependency name="asyncpg" version=">=0.29.0" use="PostgreSQL async driver for RLS context setting" />
+        <dependency name="pyjwt" version=">=2.8.0" use="JWT token generation with tenant_id claim" />
+        <dependency name="pytest" version=">=7.4.3" use="Testing framework" />
+        <dependency name="pytest-asyncio" version=">=0.21.0" use="Async test support" />
+        <dependency name="slowapi" version=">=0.1.9" use="Rate limiting for demo creation endpoint" />
+      </backend>
+
+      <!-- Frontend Dependencies from package.json -->
+      <frontend>
+        <dependency name="react" version="^19.2.0" use="UI components (IndustryModal, DemoBanner)" />
+        <dependency name="react-router-dom" version="^7.9.5" use="Navigation and routing" />
+        <dependency name="zustand" version="^5.0.8" use="State management for selected company" />
+        <dependency name="@tanstack/react-query" version="^5.90.7" use="Server state, cache invalidation on company switch" />
+        <dependency name="react-hook-form" version="^7.66.1" use="Form validation for industry selection" />
+        <dependency name="zod" version="^4.1.12" use="Schema validation" />
+        <dependency name="axios" version="^1.13.2" use="HTTP client for demo API calls" />
+        <dependency name="i18next" version="^25.6.2" use="Localization (Spanish/English)" />
+        <dependency name="react-i18next" version="^16.3.1" use="React i18n bindings" />
+        <dependency name="react-hot-toast" version="^2.6.0" use="Toast notifications for demo creation feedback" />
+        <dependency name="@playwright/test" version="^1.56.1" use="E2E testing for demo flow" />
+        <dependency name="vitest" version="^1.1.0" use="Component testing" />
+      </frontend>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <!-- Development Constraints from Tech Spec and Architecture -->
+    <constraint type="security" priority="CRITICAL">
+      Multi-tenant isolation: Demo companies MUST use RLS policies. app.current_tenant context set from JWT only. NEVER accept tenant_id from client requests.
+    </constraint>
+    <constraint type="security" priority="HIGH">
+      Demo companies MUST be blocked from CSV uploads via is_demo flag check at API level. Return 400 Bad Request with bilingual error message.
+    </constraint>
+    <constraint type="data" priority="HIGH">
+      Demo data isolation: Demo companies excluded from real benchmarking averages. Synthetic peer data flagged with is_synthetic=TRUE.
+    </constraint>
+    <constraint type="architecture" priority="HIGH">
+      Reuse existing company creation service from Story 3.1. Extend with is_demo=TRUE parameter rather than duplicating logic.
+    </constraint>
+    <constraint type="performance" priority="MEDIUM">
+      Demo creation must complete in &lt;10 seconds (p95). Use Celery background task for synthetic data generation to avoid blocking user.
+    </constraint>
+    <constraint type="testing" priority="MEDIUM">
+      All async tests MUST use pytest-asyncio fixtures. Use async_db fixture from conftest.py for database sessions. Clear Redis before each test.
+    </constraint>
+    <constraint type="patterns" priority="MEDIUM">
+      Follow wrapped API response format from ADR-008: {status: "success"|"error", data: {...}, message: "..."}
+    </constraint>
+    <constraint type="localization" priority="LOW">
+      All user-facing messages MUST support Spanish and English via i18next. Demo banner, error messages, modal text.
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <!-- API Interfaces for Demo Flow -->
+    <interface name="GET /api/v1/users/me/demo-status" kind="REST endpoint" signature="() => {demo_created: boolean, has_companies: boolean}" path="backend/app/api/v1/endpoints/demo.py">
+      Returns demo creation status for current user. Used by frontend to determine if industry modal should be shown on first login.
+    </interface>
+    <interface name="POST /api/v1/demo/create" kind="REST endpoint" signature="({industry: string}) => CompanyResponse" path="backend/app/api/v1/endpoints/demo.py">
+      Creates demo company with 3 locations, triggers background task for synthetic data generation. Returns company immediately, data loads async.
+    </interface>
+    <interface name="GET /api/v1/demo/status/{task_id}" kind="REST endpoint" signature="(task_id: string) => {task_status: string, progress: number, message: string}" path="backend/app/api/v1/endpoints/demo.py">
+      Polls Celery task status for synthetic data generation. Returns processing|completed status with progress percentage.
+    </interface>
+    <interface name="create_demo_company(user_id, industry)" kind="service function" signature="async (user_id: UUID, industry: str) => Company" path="backend/app/services/demo_company.py">
+      Orchestrates demo company creation: company record, 3 locations, user_companies entry, set demo_created flag. Returns Company object.
+    </interface>
+    <interface name="generate_synthetic_transactions(company_id, industry, months, count)" kind="service function" signature="async (company_id: int, industry: str, months: int = 12, count: int = 10000) => int" path="backend/app/services/synthetic_data.py">
+      Generates industry-specific synthetic transactions with realistic patterns. Returns count of transactions created.
+    </interface>
+    <interface name="run_demo_aggregation(company_id)" kind="service function" signature="async (company_id: int) => dict" path="backend/app/services/demo_aggregation.py">
+      Triggers multi-temporal aggregation for demo data (hourly → yearly). Returns aggregate counts per granularity.
+    </interface>
+    <interface name="Company.is_demo" kind="database field" signature="boolean (default: FALSE)" path="backend/app/models.py">
+      Flag to identify demo companies. Used for CSV upload restriction and benchmarking isolation.
+    </interface>
+    <interface name="User.demo_created" kind="database field" signature="boolean (default: FALSE)" path="backend/app/models.py">
+      Flag to track if user has completed demo creation flow. Set to TRUE after first demo company created.
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Backend testing uses pytest with pytest-asyncio for async support. All tests use async_db fixture from backend/tests/conftest.py which provides fresh AsyncSession per test. Redis auto-cleared before each test via clear_redis fixture. Test isolation achieved through unique test data (random emails, unique identifiers) and database session rollback. Coverage target: 80% for demo-specific services. Frontend uses Vitest for component tests, Playwright for E2E. E2E tests verify complete user journey: registration → login → industry modal → demo creation → dashboard load in &lt;60 seconds.
+    </standards>
+    <locations>
+      backend/tests/api/test_demo.py - Demo API endpoint tests (POST /demo/create, GET /demo/status)
+      backend/tests/services/test_synthetic_data.py - Synthetic data generation tests (industry patterns, date ranges, location distribution)
+      backend/tests/services/test_demo_company.py - Demo company creation service tests
+      frontend/src/components/demo/IndustrySelectionModal.test.tsx - Industry modal component tests
+      frontend/src/components/demo/DemoBanner.test.tsx - Demo banner component tests
+      frontend/tests/e2e/demo-flow.spec.ts - E2E test for complete demo onboarding flow
+    </locations>
+    <ideas>
+      <!-- AC#1: Industry Selection -->
+      <test id="test_demo_status_endpoint" ac="AC#1" type="integration">
+        Test GET /api/v1/users/me/demo-status returns correct status for new user (demo_created=FALSE) and existing user (demo_created=TRUE).
+      </test>
+      <test id="test_industry_modal_renders" ac="AC#1" type="component">
+        Test IndustrySelectionModal renders with 5 industry options (Restaurant, Distributor, Clothing, Electronics, Medical) with icons.
+      </test>
+
+      <!-- AC#2: Demo Company Creation -->
+      <test id="test_create_demo_company_api" ac="AC#2" type="integration">
+        Test POST /api/v1/demo/create creates company with is_demo=TRUE, name="Demo - Restaurant", Chilean config (CL, Santiago, CLP).
+      </test>
+      <test id="test_demo_created_flag_set" ac="AC#2" type="integration">
+        Test user.demo_created flag set to TRUE after demo creation. Subsequent calls should return error or skip creation.
+      </test>
+      <test id="test_demo_company_service" ac="AC#2" type="unit">
+        Test create_demo_company service function creates company, user_companies entry, returns Company object.
+      </test>
+
+      <!-- AC#3: Demo Locations -->
+      <test id="test_demo_locations_created" ac="AC#3" type="integration">
+        Test demo creation creates exactly 3 locations: Casa Matriz (is_primary=TRUE), Sucursal 1, Sucursal 2 with Santiago addresses.
+      </test>
+
+      <!-- AC#4: Synthetic Transactions -->
+      <test id="test_synthetic_data_generation" ac="AC#4" type="integration">
+        Test generate_synthetic_transactions creates 10,000 transactions covering 12 months with realistic date distribution.
+      </test>
+      <test id="test_industry_patterns_restaurant" ac="AC#4" type="unit">
+        Test Restaurant industry generates lunch peak (12pm-2pm), dinner peak (7pm-9pm), higher weekend volume.
+      </test>
+      <test id="test_industry_patterns_distributor" ac="AC#4" type="unit">
+        Test Distributor industry generates business hours only (9am-6pm), no weekends, bulk quantities.
+      </test>
+      <test id="test_location_distribution" ac="AC#4" type="unit">
+        Test transactions distributed: 60% Casa Matriz, 25% Sucursal 1, 15% Sucursal 2 (within 5% tolerance).
+      </test>
+      <test id="test_chilean_pricing" ac="AC#4" type="unit">
+        Test realistic Chilean pricing in CLP for each industry (Restaurant: 5k-50k, Distributor: 50k-500k, etc.).
+      </test>
+
+      <!-- AC#5: Aggregation -->
+      <test id="test_demo_aggregation_pipeline" ac="AC#5" type="integration">
+        Test run_demo_aggregation creates aggregates for all granularities (hourly, daily, weekly, monthly, quarterly, yearly).
+      </test>
+      <test id="test_aggregate_metrics" ac="AC#5" type="integration">
+        Test aggregates include revenue, transaction_count, avg_transaction, growth_pct vs previous period.
+      </test>
+
+      <!-- AC#6: Demo Banner -->
+      <test id="test_demo_banner_renders" ac="AC#6" type="component">
+        Test DemoBanner displays when active company has is_demo=TRUE with Spanish text and create company link.
+      </test>
+      <test id="test_demo_banner_dismissal" ac="AC#6" type="component">
+        Test banner dismiss button hides banner, stores dismissal in sessionStorage (not localStorage).
+      </test>
+
+      <!-- AC#7: CSV Upload Restriction -->
+      <test id="test_csv_upload_blocked_demo" ac="AC#7" type="integration">
+        Test POST /api/v1/data/upload returns 400 Bad Request for demo companies with bilingual error message.
+      </test>
+      <test id="test_upload_ui_disabled_demo" ac="AC#7" type="component">
+        Test CSV upload page shows disabled state with tooltip when active company is demo.
+      </test>
+
+      <!-- AC#8: Company Switcher -->
+      <test id="test_company_switcher_demo_badge" ac="AC#8" type="component">
+        Test CompanySwitcher shows "Demo" badge next to demo companies.
+      </test>
+
+      <!-- AC#9: Benchmarking -->
+      <test id="test_synthetic_peer_data" ac="AC#9" type="integration">
+        Test demo company benchmarking returns 68th percentile with 150+ synthetic peers, excluded from real averages.
+      </test>
+
+      <!-- E2E Critical Path -->
+      <test id="test_e2e_demo_onboarding" ac="AC#1,AC#2,AC#6" type="e2e">
+        Test complete flow: new user registration → login → industry modal → select Restaurant → demo creation → dashboard loads with data → demo banner visible. Target: &lt;60 seconds total time.
+      </test>
+      <test id="test_e2e_demo_to_real_company" ac="AC#8" type="e2e">
+        Test user with demo company clicks banner link → creates real company → both companies in switcher → switch between them.
+      </test>
+
+      <!-- Performance -->
+      <test id="test_demo_creation_performance" ac="AC#2,AC#4,AC#5" type="performance">
+        Test demo creation completes in &lt;10 seconds (p95) including company, locations, 10k transactions, aggregation.
+      </test>
+    </ideas>
+  </tests>
+</story-context>

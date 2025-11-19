@@ -1,4 +1,5 @@
 import asyncio
+import os
 from collections.abc import AsyncGenerator, Generator
 
 import pytest
@@ -8,6 +9,11 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import Session, delete
 
+# Disable rate limiting for tests BEFORE importing app
+# This prevents SlowAPIMiddleware compatibility issues with test client
+os.environ["RATE_LIMIT_ENABLED"] = "false"
+
+# ruff: noqa: E402  # Module imports must be after environment configuration
 from app.core.config import settings
 from app.core.db import async_session_maker, engine, init_db, init_db_async
 from app.core.redis import RedisClient
@@ -31,51 +37,95 @@ def db() -> Generator[Session, None, None]:
         session.commit()
 
 
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture(scope="function", autouse=True)
 async def async_db_session_init() -> AsyncGenerator[None, None]:
-    """Session-scoped fixture to initialize database for async tests."""
+    """
+    Function-scoped fixture to initialize database for async tests.
+
+    NOTE: Changed from session to function scope to fix Python 3.11 event loop issues in CI.
+    The autouse=True ensures DB is initialized before any async test runs.
+    """
     async with async_session_maker() as session:
         await init_db_async(session)
     yield None
 
 
 @pytest_asyncio.fixture(scope="function")
-async def async_db(async_db_session_init) -> AsyncGenerator[AsyncSession, None]:
+async def async_db() -> AsyncGenerator[AsyncSession, None]:
     """
     Function-scoped async database session for individual tests.
 
     Creates a fresh session for each test and ensures cleanup afterward.
     Combined with Redis cleanup and unique test data, this provides isolation.
+
+    CRITICAL DESIGN DECISION (Story 3-0-1, verified in Story 3-0-3):
+    ========================================================================
+    We do NOT wrap the session in a transaction with rollback because:
+
+    1. **CRUD Function Commits**: Our CRUD functions (crud.py) call session.commit()
+       internally. If we wrap the yielded session in `async with session.begin()`,
+       the commit closes that transaction, and subsequent operations (like refresh)
+       fail with "Can't operate on closed transaction inside context manager"
+
+    2. **Event Loop Issues**: Adding `await session.rollback()` in teardown causes
+       RuntimeError about futures attached to different event loops
+
+    3. **Test Isolation Strategy**: Instead of transaction rollback, we use:
+       - Unique test data (random_email(), random_lower_string())
+       - Redis flushdb before each test (clear_redis fixture)
+       - Periodic cleanup scripts (cleanup_test_data.py)
+
+    HISTORY:
+    - Story 3-0-1 (2025-11-19): Original fix - removed transaction wrapper
+    - Between 3-0-1 and 3-0-3: Someone re-added `async with session.begin()` + rollback
+    - Story 3-0-3 (2025-11-19): Reverted to 3-0-1 pattern after regression was discovered
+
+    ⚠️  DO NOT MODIFY THIS PATTERN WITHOUT:
+    - Understanding the CRUD commit conflict
+    - Testing against ALL user CRUD tests (tests/crud/test_user.py)
+    - Verifying event loop errors don't return
+    - Documenting the reason for the change in this docstring
     """
     async with async_session_maker() as session:
         yield session
-        # Roll back any uncommitted changes
-        await session.rollback()
-        # Close the session explicitly to release database connections
-        await session.close()
+        # Don't rollback here - causes event loop errors and conflicts with CRUD commits
 
 
 @pytest_asyncio.fixture(autouse=True)
 async def clear_redis():
     """
-    Clear Redis before each test to prevent data collisions.
+    Mock Redis for tests to avoid event loop issues.
 
     This fixture runs automatically before every test to ensure:
-    - Rate limiting counters are reset
-    - Cached metrics are cleared
-    - No test data persists between tests
+    - Rate limiting counters are reset (mocked)
+    - Cached metrics are cleared (mocked)
+    - No event loop conflicts with Redis connection pools
 
     Autouse=True means this runs for ALL tests without explicit dependency.
+
+    NOTE: We mock Redis instead of using a real connection because:
+    1. Redis singleton creates connections on different event loops causing errors
+    2. Tests focus on business logic, not Redis functionality
+    3. Password reset rate limiting is tested separately via Redis dependency injection
     """
-    try:
-        redis = await RedisClient.get_client()
-        await redis.flushdb()  # Clear all keys in the current database
-    except Exception:
-        # If Redis is not available (e.g., in some test environments),
-        # silently continue - tests will still work without Redis
-        pass
+    from unittest.mock import AsyncMock, MagicMock
+
+    # Create a mock Redis client that simulates Redis behavior
+    mock_redis = MagicMock()
+    mock_redis.get = AsyncMock(return_value=None)  # No rate limit by default
+    mock_redis.setex = AsyncMock(return_value=True)
+    mock_redis.incr = AsyncMock(return_value=1)
+    mock_redis.delete = AsyncMock(return_value=1)
+    mock_redis.flushdb = AsyncMock(return_value=True)
+
+    # Mock the RedisClient.get_client() to return our mock
+    original_get_client = RedisClient.get_client
+    RedisClient.get_client = AsyncMock(return_value=mock_redis)
+
     yield
-    # Optional: Cleanup after test too (currently not needed)
+
+    # Restore original get_client
+    RedisClient.get_client = original_get_client
 
 
 @pytest_asyncio.fixture(autouse=False, scope="function")
@@ -162,15 +212,17 @@ async def cleanup_test_data_after_test(async_db_session_init):
             await session.rollback()
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="function")
 def event_loop():
-    """Create session-scoped event loop for async tests.
-
-    This prevents "Task got Future attached to a different loop" errors
-    by ensuring all async fixtures share the same event loop.
     """
-    policy = asyncio.get_event_loop_policy()
-    loop = policy.new_event_loop()
+    Create a function-scoped event loop for async tests.
+
+    This ensures each test gets a fresh event loop, preventing
+    "Event loop is closed" and "Future attached to a different loop" errors.
+
+    Compatible with pytest-asyncio v0.23+.
+    """
+    loop = asyncio.new_event_loop()
     yield loop
     loop.close()
 

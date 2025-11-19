@@ -121,7 +121,8 @@ def rate_limit_exceeded_handler(
 limiter = Limiter(
     key_func=get_real_ip,
     # Use Redis for distributed rate limiting across multiple API instances
-    storage_uri=settings.REDIS_URL if settings.RATE_LIMIT_ENABLED else None,
+    # When RATE_LIMIT_ENABLED=False, use in-memory storage for header calculation
+    storage_uri=settings.REDIS_URL if settings.RATE_LIMIT_ENABLED else "memory://",
     # Use moving window strategy (more accurate than fixed window)
     strategy="moving-window",
     # Default limits (can be overridden per endpoint)
@@ -131,3 +132,40 @@ limiter = Limiter(
     # Swallow errors if Redis is unavailable (graceful degradation)
     swallow_errors=not settings.RATE_LIMIT_ENABLED,
 )
+
+
+def conditional_limit(limit_string: str):
+    """
+    Conditional rate limiting decorator.
+
+    Always adds rate limit headers (X-RateLimit-*) for API transparency,
+    but only enforces limits when RATE_LIMIT_ENABLED=True.
+
+    When RATE_LIMIT_ENABLED=False:
+    - Headers are still injected (headers_enabled=True)
+    - Limits are not enforced (swallow_errors=True)
+    - No Redis connection needed (storage_uri=None uses in-memory)
+
+    This allows tests to verify header presence while avoiding actual
+    rate limiting enforcement.
+
+    Args:
+        limit_string: Rate limit string (e.g., "5 per 15 minutes")
+
+    Returns:
+        Decorator function that applies rate limiting with headers
+
+    Usage:
+        @conditional_limit("3 per hour")
+        async def my_endpoint():
+            ...
+    """
+
+    def decorator(func):
+        # Always apply the limiter decorator to inject headers
+        # When RATE_LIMIT_ENABLED=False:
+        # - limiter.swallow_errors=True (line 132) prevents actual enforcement
+        # - limiter.storage_uri=None uses in-memory storage for header calculation
+        return limiter.limit(limit_string)(func)
+
+    return decorator

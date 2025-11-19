@@ -6,9 +6,20 @@
 -- Enable RLS on all tenant-scoped tables
 -- ============================================================================
 
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+-- Enable RLS and FORCE it to apply to table owners (important for tests!)
+-- Without FORCE, RLS policies don't apply to the table owner (superuser)
+-- CRITICAL: Table name is "user" (singular), not "users"
+ALTER TABLE "user" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "user" FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE companies FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE locations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE locations FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE user_invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_invitations FORCE ROW LEVEL SECURITY;
 
 -- Note: tenants table does NOT need RLS because:
 --   1. It has no tenant_id column (it IS the tenant definition table)
@@ -20,11 +31,16 @@ ALTER TABLE locations ENABLE ROW LEVEL SECURITY;
 -- RLS Policy for users table
 -- ============================================================================
 
--- Drop policy if exists (for migration idempotency)
-DROP POLICY IF EXISTS tenant_isolation_policy ON users;
+-- CRITICAL: Drop ALL old/stale policies first (including ones from old migrations)
+-- Table name is "user" (singular)
+DROP POLICY IF EXISTS tenant_isolation_policy ON "user";
+DROP POLICY IF EXISTS tenant_isolation_modify ON "user";
+DROP POLICY IF EXISTS tenant_isolation_select ON "user";
 
--- Create policy: Users can only see users in their tenant
-CREATE POLICY tenant_isolation_policy ON users
+-- Create single policy for ALL operations on user table
+-- CRITICAL: No IS NULL check - this would create a security hole!
+CREATE POLICY tenant_isolation_policy ON "user"
+    FOR ALL
     USING (tenant_id = current_setting('app.current_tenant')::INTEGER);
 
 
@@ -32,11 +48,15 @@ CREATE POLICY tenant_isolation_policy ON users
 -- RLS Policy for companies table
 -- ============================================================================
 
--- Drop policy if exists (for migration idempotency)
+-- CRITICAL: Drop ALL old/stale policies first
 DROP POLICY IF EXISTS tenant_isolation_policy ON companies;
+DROP POLICY IF EXISTS tenant_isolation_modify ON companies;
+DROP POLICY IF EXISTS tenant_isolation_select ON companies;
 
--- Create policy: Companies filtered by tenant_id
+-- Create single policy for ALL operations on companies table
+-- CRITICAL: No IS NULL check - this would create a security hole!
 CREATE POLICY tenant_isolation_policy ON companies
+    FOR ALL
     USING (tenant_id = current_setting('app.current_tenant')::INTEGER);
 
 
@@ -44,12 +64,15 @@ CREATE POLICY tenant_isolation_policy ON companies
 -- RLS Policy for locations table
 -- ============================================================================
 
--- Drop policy if exists (for migration idempotency)
+-- CRITICAL: Drop ALL old/stale policies first
 DROP POLICY IF EXISTS tenant_isolation_policy ON locations;
+DROP POLICY IF EXISTS tenant_isolation_modify ON locations;
+DROP POLICY IF EXISTS tenant_isolation_select ON locations;
 
--- Create policy: Locations filtered by tenant via company relationship
--- This ensures locations are only accessible to users in the same tenant
+-- Create single policy for ALL operations on locations table
+-- CRITICAL: No IS NULL check - this would create a security hole!
 CREATE POLICY tenant_isolation_policy ON locations
+    FOR ALL
     USING (
         company_id IN (
             SELECT id FROM companies
@@ -59,17 +82,19 @@ CREATE POLICY tenant_isolation_policy ON locations
 
 
 -- ============================================================================
--- Helper function to set tenant context
+-- RLS Policy for user_invitations table
 -- ============================================================================
 
--- This function can be called to set the tenant context for the current session
--- Usage: SELECT set_tenant_context(123);
-CREATE OR REPLACE FUNCTION set_tenant_context(p_tenant_id INTEGER)
-RETURNS void AS $$
-BEGIN
-    PERFORM set_config('app.current_tenant', p_tenant_id::TEXT, false);
-END;
-$$ LANGUAGE plpgsql;
+-- CRITICAL: Drop ALL old/stale policies first
+DROP POLICY IF EXISTS tenant_isolation_policy ON user_invitations;
+DROP POLICY IF EXISTS tenant_isolation_modify ON user_invitations;
+DROP POLICY IF EXISTS tenant_isolation_select ON user_invitations;
+
+-- Create single policy for ALL operations on user_invitations table
+-- CRITICAL: No IS NULL check - this would create a security hole!
+CREATE POLICY tenant_isolation_policy ON user_invitations
+    FOR ALL
+    USING (tenant_id = current_setting('app.current_tenant')::INTEGER);
 
 
 -- ============================================================================
@@ -81,3 +106,6 @@ $$ LANGUAGE plpgsql;
 
 -- To see all policies:
 -- SELECT * FROM pg_policies WHERE schemaname = 'public';
+
+-- To set tenant context manually:
+-- SELECT set_config('app.current_tenant', '123', false);

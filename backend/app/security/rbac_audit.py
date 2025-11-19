@@ -123,8 +123,6 @@ def has_rbac_decorator(endpoint_func: Callable) -> tuple[bool, list[str]]:
         # Can't get source (built-in or C function) or parse error
         return False, []
 
-    allowed_roles = []
-
     for node in ast.walk(tree):
         if isinstance(node, ast.FunctionDef):
             # Check decorators for @require_role
@@ -251,7 +249,7 @@ def is_endpoint_exception(
     for exception in public_endpoints:
         if exception["path"] == path:
             # Check if any method matches
-            exception_methods = set(m.upper() for m in exception.get("methods", []))
+            exception_methods = {m.upper() for m in exception.get("methods", [])}
             if methods.intersection(exception_methods):
                 return True, exception.get("justification")
 
@@ -353,7 +351,9 @@ def generate_audit_report(
     critical = len([r for r in results if r.risk_level == RiskLevel.CRITICAL])
     high = len([r for r in results if r.risk_level == RiskLevel.HIGH])
     medium = len([r for r in results if r.risk_level == RiskLevel.MEDIUM])
-    low = len([r for r in results if r.risk_level == RiskLevel.LOW])
+    _low = len(
+        [r for r in results if r.risk_level == RiskLevel.LOW]
+    )  # Reserved for future use
     excluded = len([r for r in results if r.is_exception])
 
     report_lines.extend(

@@ -2,10 +2,18 @@
 Clean up test data from the database.
 
 This script removes:
-- All users with test-* email pattern (UUID-based test emails)
+- All users with test-* email pattern (UUID-based test emails: test-abc123@example.com)
+- All users with known test prefix patterns (test-specific emails: newuser_456@example.com, loginuser_123@example.com, etc.)
 - All tenants that only have test users
 - All items belonging to test users or orphaned tenants
 - All refresh tokens for test users
+
+Supported test email prefixes:
+- confirmreset, dbtoken, duplicate, emailtest, expiredtoken
+- invalidatetokens, jwttest, loginuser, logout, meuser
+- newuser, ratelimit, resetuser, shortpass, tokenreuse, unverified
+
+Pattern: {prefix}_###@example.com (exactly 3 digits)
 
 Usage:
     uv run python scripts/cleanup_test_data.py [--dry-run]
@@ -17,7 +25,7 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 
 from app.core.db import async_session_maker
 from app.models import Item, RefreshToken, Tenant, User
@@ -26,9 +34,40 @@ from app.models import Item, RefreshToken, Tenant, User
 async def cleanup_test_data(dry_run: bool = False):
     """Remove all test data from the database."""
     async with async_session_maker() as session:
+        # Define test email patterns
+        # Pattern 1: test-<uuid>@example.com (old UUID-based pattern)
+        # Pattern 2: <testname>_<digits>@example.com (new test-specific pattern)
+        # Only match specific test prefixes to avoid deleting legitimate emails
+
+        test_name_prefixes = [
+            "confirmreset",
+            "dbtoken",
+            "duplicate",
+            "emailtest",
+            "expiredtoken",
+            "invalidatetokens",
+            "jwttest",
+            "loginuser",
+            "logout",
+            "meuser",
+            "newuser",
+            "ratelimit",
+            "resetuser",
+            "shortpass",
+            "tokenreuse",
+            "unverified",
+        ]
+
+        # Build patterns for each test prefix
+        test_patterns = ["test-%@example.com"]  # Old UUID pattern
+        for prefix in test_name_prefixes:
+            # Match: prefix_###@example.com (exactly 3 digits)
+            test_patterns.append(f"{prefix}\\_[0-9][0-9][0-9]@example.com")
+
         # Count before cleanup
+        test_user_conditions = [User.email.like(pattern) for pattern in test_patterns]
         result = await session.execute(
-            select(func.count(User.id)).where(User.email.like("test-%@example.com"))
+            select(func.count(User.id)).where(or_(*test_user_conditions))
         )
         test_users_count = result.scalar()
 
@@ -42,7 +81,9 @@ async def cleanup_test_data(dry_run: bool = False):
         total_tokens = result.scalar()
 
         print("\n🔍 Current database state:")
-        print(f"  - Test users (test-*@example.com): {test_users_count}")
+        print(
+            f"  - Test users (test-*@example.com, *_###@example.com): {test_users_count}"
+        )
         print(f"  - Total tenants: {total_tenants}")
         print(f"  - Total items: {total_items}")
         print(f"  - Total refresh tokens: {total_tokens}")
@@ -54,39 +95,28 @@ async def cleanup_test_data(dry_run: bool = False):
         print("\n🧹 Starting cleanup...")
 
         # 1. Delete all refresh tokens for test users
+        test_user_ids_subquery = select(User.id).where(or_(*test_user_conditions))
         result = await session.execute(
-            delete(RefreshToken).where(
-                RefreshToken.user_id.in_(
-                    select(User.id).where(User.email.like("test-%@example.com"))
-                )
-            )
+            delete(RefreshToken).where(RefreshToken.user_id.in_(test_user_ids_subquery))
         )
         tokens_deleted = result.rowcount
         print(f"  ✅ Deleted {tokens_deleted} refresh tokens")
 
         # 2. Delete all items belonging to test users
         result = await session.execute(
-            delete(Item).where(
-                Item.owner_id.in_(
-                    select(User.id).where(User.email.like("test-%@example.com"))
-                )
-            )
+            delete(Item).where(Item.owner_id.in_(test_user_ids_subquery))
         )
         items_deleted = result.rowcount
         print(f"  ✅ Deleted {items_deleted} items")
 
         # 3. Get tenant IDs of test users (to delete orphaned tenants later)
         result = await session.execute(
-            select(User.tenant_id)
-            .where(User.email.like("test-%@example.com"))
-            .distinct()
+            select(User.tenant_id).where(or_(*test_user_conditions)).distinct()
         )
         test_tenant_ids = [row[0] for row in result.all() if row[0] is not None]
 
         # 4. Delete all test users
-        result = await session.execute(
-            delete(User).where(User.email.like("test-%@example.com"))
-        )
+        result = await session.execute(delete(User).where(or_(*test_user_conditions)))
         users_deleted = result.rowcount
         print(f"  ✅ Deleted {users_deleted} test users")
 

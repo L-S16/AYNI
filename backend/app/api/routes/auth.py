@@ -25,7 +25,7 @@ from app import utils
 from app.api.deps import CurrentUser
 from app.core.config import settings
 from app.core.db import get_async_session
-from app.core.rate_limit import limiter
+from app.core.rate_limit import conditional_limit
 from app.core.redis import RedisClient
 from app.core.security import (
     create_access_token,
@@ -70,9 +70,9 @@ logger = logging.getLogger(__name__)
     status_code=status.HTTP_201_CREATED,
     tags=["auth"],
 )
-@limiter.limit("3 per hour")  # Story 2.10 AC#2: 3 registrations per hour per IP
+@conditional_limit("3 per hour")  # Story 2.10 AC#2: 3 registrations per hour per IP
 async def register(
-    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
+    request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     user_in: UserRegister,
     invitation_token: str | None = None,
     session: AsyncSession = Depends(get_async_session),
@@ -231,11 +231,11 @@ async def register(
 
 
 @router.post("/auth/login", response_model=Token, tags=["auth"])
-@limiter.limit(
+@conditional_limit(
     "5 per 15 minutes"
 )  # Story 2.10 AC#2: 5 login attempts per 15 min per IP
 async def login(
-    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
+    request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     session: AsyncSession = Depends(get_async_session),
     form_data: OAuth2PasswordRequestForm = Depends(),
 ) -> Any:
@@ -538,9 +538,9 @@ async def verify_email(
 
 
 @router.post("/auth/resend-verification", response_model=Message, tags=["auth"])
-@limiter.limit("3 per hour")  # Story 2.10 AC#2: 3 requests per hour per email
+@conditional_limit("3 per hour")  # Story 2.10 AC#2: 3 requests per hour per email
 async def resend_verification(
-    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
+    request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     verification_request: ResendVerificationRequest,
     session: AsyncSession = Depends(get_async_session),
 ) -> Any:
@@ -638,9 +638,11 @@ async def resend_verification(
     response_model=dict[str, str],
     tags=["auth"],
 )
-@limiter.limit("20 per minute")  # Story 2.10 AC#2: 20 OAuth requests per minute per IP
+@conditional_limit(
+    "20 per minute"
+)  # Story 2.10 AC#2: 20 OAuth requests per minute per IP
 async def google_authorize(
-    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
+    request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     redis: Redis = Depends(RedisClient.get_client),
 ) -> dict[str, str]:
     """
@@ -713,11 +715,13 @@ async def google_authorize(
     "/auth/google/callback",
     tags=["auth"],
 )
-@limiter.limit("20 per minute")  # Story 2.10 AC#2: 20 OAuth requests per minute per IP
+@conditional_limit(
+    "20 per minute"
+)  # Story 2.10 AC#2: 20 OAuth requests per minute per IP
 async def google_callback(
     code: str,
     state: str,
-    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
+    request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     session: AsyncSession = Depends(get_async_session),
     redis: Redis = Depends(RedisClient.get_client),
 ) -> RedirectResponse:
@@ -970,11 +974,11 @@ async def google_callback(
 
 
 @router.post("/auth/reset-password", response_model=Message, tags=["auth"])
-@limiter.limit(
+@conditional_limit(
     "3 per hour"
 )  # Story 2.10 AC#2: 3 password reset requests per hour per IP
 async def request_password_reset(
-    request: Request,  # noqa: ARG001 - Required by @limiter decorator for IP extraction
+    request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     *,
     request_data: PasswordResetRequest,
     session: AsyncSession = Depends(get_async_session),

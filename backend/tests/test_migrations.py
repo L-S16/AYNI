@@ -17,8 +17,8 @@ from app.core.db import engine
 @pytest.fixture(scope="module")
 def alembic_config():
     """Create Alembic config for testing"""
-    config = Config("backend/app/alembic.ini")
-    config.set_main_option("script_location", "backend/app/alembic")
+    config = Config("alembic.ini")
+    config.set_main_option("script_location", "app/alembic")
     return config
 
 

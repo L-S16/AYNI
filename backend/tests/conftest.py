@@ -37,16 +37,21 @@ def db() -> Generator[Session, None, None]:
         session.commit()
 
 
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture(scope="function", autouse=True)
 async def async_db_session_init() -> AsyncGenerator[None, None]:
-    """Session-scoped fixture to initialize database for async tests."""
+    """
+    Function-scoped fixture to initialize database for async tests.
+
+    NOTE: Changed from session to function scope to fix Python 3.11 event loop issues in CI.
+    The autouse=True ensures DB is initialized before any async test runs.
+    """
     async with async_session_maker() as session:
         await init_db_async(session)
     yield None
 
 
 @pytest_asyncio.fixture(scope="function")
-async def async_db(async_db_session_init) -> AsyncGenerator[AsyncSession, None]:
+async def async_db() -> AsyncGenerator[AsyncSession, None]:
     """
     Function-scoped async database session for individual tests.
 

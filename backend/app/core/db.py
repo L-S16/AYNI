@@ -179,8 +179,10 @@ async def init_db_async(session: AsyncSession) -> None:
     from app.models import Tenant, UserRole
 
     # Create tables first using the session's connection (avoid event loop issues)
-    # Use run_sync to call the synchronous create_all method
-    await session.run_sync(SQLModel.metadata.create_all)
+    # Use run_sync with lambda to pass the connection to create_all
+    await session.run_sync(
+        lambda sync_session: SQLModel.metadata.create_all(sync_session.connection())
+    )
     await session.commit()
 
     # Apply RLS policies using the session after tables are created

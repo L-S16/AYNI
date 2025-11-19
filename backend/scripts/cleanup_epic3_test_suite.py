@@ -98,6 +98,7 @@ async def cleanup_test_suite_data(silent: bool = False):
                 print(f"  - Locations to delete: {locations_count}")
 
             # Delete locations first (cascade will handle this, but explicit for clarity)
+            locations_deleted = 0
             if company_ids:
                 result = await session.execute(
                     delete(Location).where(Location.company_id.in_(company_ids))

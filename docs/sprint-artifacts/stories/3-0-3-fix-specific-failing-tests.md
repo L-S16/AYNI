@@ -199,12 +199,14 @@ so that we have a reliable test suite before Epic 3 feature development.
 - **Status:** Blocked by Task 0 regression (now fixed - ready to tackle)
 
 ### Task 2: Fix RLS Tenant Isolation Tests (AC: #2)
-- [ ] Review `tests/test_rls_tenant_isolation.py` failures
-- [ ] Fix RLS context setting in test fixtures
-- [ ] Ensure RLS policies are enabled in test DB
-- [ ] Fix tenant switching tests
-- [ ] Verify all 7 tests pass locally
-- **Status:** Many ERRORs in CI (event loop issues)
+- [x] Review `tests/security/test_tenant_isolation.py` failures (4 FAILED, 5 ERROR)
+- [x] Identified root cause: RLS policies never applied during test init
+- [x] Added `apply_rls_policies()` function to `backend/app/core/db.py`
+- [x] Integrated into `init_db_async()` to apply policies before test data
+- [x] Committed and pushed to CI (commit: 924b7bf)
+- [ ] Wait for CI verification
+- [ ] Fix remaining 5 event loop errors (separate from business logic)
+- **Status:** ✅ CRITICAL FIX - RLS policies now applied in tests (prevents cross-tenant leaks)
 
 ### Task 3: Fix Rate Limiting Tests (AC: #3)
 - [x] Reviewed `tests/api/test_rate_limiting.py` failures

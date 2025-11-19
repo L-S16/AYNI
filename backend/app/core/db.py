@@ -106,9 +106,28 @@ async def apply_rls_policies(session: AsyncSession) -> None:
     with open(rls_policies_path) as f:
         rls_sql = f.read()
 
-    # Execute the RLS policies SQL as a single statement
-    # PostgreSQL allows multiple statements in a single execution
-    await session.execute(text(rls_sql))
+    # Split SQL into individual statements and execute one by one
+    # asyncpg doesn't support multiple statements in a single execute()
+    # Filter out comments and empty lines
+    statements = []
+    current_statement = []
+
+    for line in rls_sql.split("\n"):
+        stripped = line.strip()
+        # Skip comments and empty lines
+        if not stripped or stripped.startswith("--"):
+            continue
+        current_statement.append(line)
+        # Check if statement is complete (ends with semicolon)
+        if stripped.endswith(";"):
+            statements.append("\n".join(current_statement))
+            current_statement = []
+
+    # Execute each statement separately
+    for stmt in statements:
+        if stmt.strip():
+            await session.execute(text(stmt))
+
     await session.commit()
 
 

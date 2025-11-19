@@ -75,6 +75,8 @@ jobs:
           POSTGRES_USER: test_user
           POSTGRES_PASSWORD: test_pass
           POSTGRES_DB: test_db
+          FIRST_SUPERUSER: admin@test.example.com
+          FIRST_SUPERUSER_PASSWORD: test_admin_password_123
         run: |
           cd backend
           uv run pytest --cov=app --cov-report=xml --cov-report=term --cov-fail-under=70
@@ -91,6 +93,8 @@ jobs:
           POSTGRES_USER: test_user
           POSTGRES_PASSWORD: test_pass
           POSTGRES_DB: test_db
+          FIRST_SUPERUSER: admin@test.example.com
+          FIRST_SUPERUSER_PASSWORD: test_admin_password_123
         run: |
           cd backend
           uv run python scripts/cleanup_epic3_test_suite.py --silent
@@ -171,6 +175,8 @@ jobs:
           POSTGRES_USER: test_user
           POSTGRES_PASSWORD: test_pass
           POSTGRES_DB: test_db
+          FIRST_SUPERUSER: admin@test.example.com
+          FIRST_SUPERUSER_PASSWORD: test_admin_password_123
         run: |
           cd backend
           uv run pytest tests/security/ -v --tb=short

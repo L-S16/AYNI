@@ -88,6 +88,27 @@ def init_db(session: Session) -> None:
         session.commit()
         session.refresh(test_user)
 
+    # Create RLS test user (without BYPASSRLS privilege in database)
+    # This user is used to test RLS enforcement properly
+    rls_test_user = session.exec(
+        select(User).where(User.email == "khujta@gmail.com")
+    ).first()
+    if not rls_test_user:
+        from app.core.security import get_password_hash
+        from app.models import UserRole
+
+        rls_test_user = User(
+            email="khujta@gmail.com",
+            hashed_password=get_password_hash("password.123"),
+            is_superuser=False,  # Regular user for RLS testing
+            is_active=True,
+            is_verified=True,  # Pre-verify for testing
+            role=UserRole.MANAGER,  # Manager role for testing
+        )
+        session.add(rls_test_user)
+        session.commit()
+        session.refresh(rls_test_user)
+
 
 def _apply_rls_policies_sync(engine) -> None:
     """
@@ -277,3 +298,32 @@ async def init_db_async(session: AsyncSession) -> None:
         session.add(user)
         await session.commit()
         await session.refresh(user)
+
+    # Create RLS test user (without BYPASSRLS privilege in database)
+    # This user is used to test RLS enforcement properly
+    # Note: The database user (test_user) has BYPASSRLS for setup/teardown,
+    # but this application user does NOT, allowing RLS to be tested
+    result = await session.execute(select(User).where(User.email == "khujta@gmail.com"))
+    rls_test_user = result.scalar_one_or_none()
+
+    if not rls_test_user:
+        rls_test_user = User(
+            email="khujta@gmail.com",
+            hashed_password=get_password_hash("password.123"),
+            is_superuser=False,  # Regular user for RLS testing
+            is_active=True,
+            is_verified=True,  # Pre-verified for testing
+            tenant_id=tenant.id,  # Associate with default tenant
+            role=UserRole.MANAGER,  # Manager role for testing
+        )
+        session.add(rls_test_user)
+        await session.commit()
+        await session.refresh(rls_test_user)
+    elif rls_test_user.tenant_id is None:
+        # Update existing user to have tenant
+        rls_test_user.tenant_id = tenant.id
+        rls_test_user.is_verified = True
+        rls_test_user.role = UserRole.MANAGER
+        session.add(rls_test_user)
+        await session.commit()
+        await session.refresh(rls_test_user)

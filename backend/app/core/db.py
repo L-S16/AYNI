@@ -178,12 +178,13 @@ async def init_db_async(session: AsyncSession) -> None:
     from app.core.security import get_password_hash
     from app.models import Tenant, UserRole
 
-    # Create tables first using the session's connection (avoid event loop issues)
-    # Use run_sync with lambda to pass the connection to create_all
-    await session.run_sync(
-        lambda sync_session: SQLModel.metadata.create_all(sync_session.connection())
-    )
-    await session.commit()
+    # Create tables using the session's get_bind() to get the async engine
+    # This uses the same event loop as the session
+    engine = session.get_bind()
+    async with engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all)
+
+    # No need to commit - DDL is auto-committed
 
     # Apply RLS policies using the session after tables are created
     await apply_rls_policies(session, skip_table_check=True)

@@ -89,7 +89,52 @@ def init_db(session: Session) -> None:
         session.refresh(test_user)
 
 
-async def apply_rls_policies(session: AsyncSession) -> None:
+async def _apply_rls_policies_on_connection(conn) -> None:
+    """
+    Apply RLS policies using a raw connection (for use during table creation).
+
+    This version is used when creating tables to avoid transaction isolation issues.
+    """
+    from pathlib import Path
+
+    rls_policies_path = Path(__file__).parent.parent / "db" / "rls_policies.sql"
+
+    if not rls_policies_path.exists():
+        return
+
+    with open(rls_policies_path) as f:
+        rls_sql = f.read()
+
+    # Split SQL into individual statements
+    statements = []
+    current_statement = []
+
+    for line in rls_sql.split("\n"):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("--"):
+            continue
+        current_statement.append(line)
+        if stripped.endswith(";"):
+            statements.append("\n".join(current_statement))
+            current_statement = []
+
+    # Execute each statement
+    for stmt in statements:
+        if stmt.strip():
+            try:
+                await conn.execute(text(stmt))
+            except Exception as e:
+                error_msg = str(e).lower()
+                if "already exists" in error_msg or "duplicate" in error_msg:
+                    continue
+                logger.error(f"ERROR applying RLS statement: {e}")
+                logger.error(f"Statement: {stmt[:100]}...")
+                raise
+
+
+async def apply_rls_policies(
+    session: AsyncSession, skip_table_check: bool = False
+) -> None:
     """
     Apply Row-Level Security (RLS) policies to the database.
 
@@ -99,8 +144,9 @@ async def apply_rls_policies(session: AsyncSession) -> None:
 
     CRITICAL: RLS policies are required to prevent cross-tenant data leaks.
 
-    Note: Silently fails if tables don't exist yet, as RLS policies can only
-    be applied to existing tables.
+    Args:
+        session: AsyncSession to use for executing RLS policies
+        skip_table_check: If True, skip the table existence check (use when tables were just created)
     """
     rls_policies_path = Path(__file__).parent.parent / "db" / "rls_policies.sql"
 
@@ -109,20 +155,21 @@ async def apply_rls_policies(session: AsyncSession) -> None:
         # In tests, we need to apply them explicitly
         return
 
-    # First, check if tables exist before applying RLS policies
-    # If tables don't exist, silently skip RLS application
-    try:
-        result = await session.execute(
-            text(
-                "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename = 'users'"
+    # Check if tables exist before applying RLS policies (unless skipped)
+    if not skip_table_check:
+        try:
+            result = await session.execute(
+                text(
+                    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename = 'user'"
+                )
             )
-        )
-        if not result.scalar_one_or_none():
-            # Tables don't exist yet, skip RLS application
+            users_table_exists = result.scalar_one_or_none()
+            if not users_table_exists:
+                # Tables don't exist yet, skip RLS application
+                return
+        except Exception:
+            # If check fails, skip RLS application
             return
-    except Exception:
-        # If check fails, skip RLS application
-        return
 
     with open(rls_policies_path) as f:
         rls_sql = f.read()
@@ -166,11 +213,26 @@ async def apply_rls_policies(session: AsyncSession) -> None:
 
 async def init_db_async(session: AsyncSession) -> None:
     """Async version of init_db for test fixtures using async sessions"""
+    from sqlmodel import SQLModel
+
+    # CRITICAL: Import ALL models before creating tables
+    # SQLModel.metadata only includes models that have been imported
+    import app.models  # noqa: F401 - Import all models to register them with metadata
     from app.core.security import get_password_hash
     from app.models import Tenant, UserRole
 
-    # Apply RLS policies first (CRITICAL for tenant isolation in tests)
-    await apply_rls_policies(session)
+    # Create tables AND apply RLS policies in the same transaction
+    # This ensures the session can see the tables when applying policies
+    async with async_engine.begin() as conn:
+        # Create tables first
+        await conn.run_sync(SQLModel.metadata.create_all)
+
+        # Apply RLS policies immediately in the same connection
+        # This avoids transaction isolation issues
+        await _apply_rls_policies_on_connection(conn)
+
+    # Refresh the session to see the changes
+    await session.commit()
 
     # Create default tenant if it doesn't exist (get first one, or create new)
     result = await session.execute(select(Tenant).limit(1))

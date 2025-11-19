@@ -4,6 +4,46 @@ This guide covers running all services locally for development: PostgreSQL, Redi
 
 ---
 
+## 🧪 Testing Setup (Run Before Tests)
+
+**IMPORTANT:** Always clean the database before running tests locally to prevent test failures from stale data.
+
+### Quick Test Cleanup (Recommended)
+
+Run this script before each test session to ensure a clean database:
+
+```bash
+cd backend
+./scripts/cleanup_all_test_data.sh
+```
+
+This script will:
+1. ✅ Delete all `@example.com` test users and their data
+2. ✅ Delete orphaned tenants (tenants with no users)
+3. ✅ Delete orphaned companies and locations
+4. ✅ Preserve the production superuser (`brownbullforest@gmail.com`)
+
+### Then Run Your Tests
+
+```bash
+# Run all tests
+.venv/bin/python -m pytest tests/
+
+# Run specific test file
+.venv/bin/python -m pytest tests/api/test_auth.py -v
+
+# Run single test
+.venv/bin/python -m pytest tests/api/test_auth.py::test_register_new_user -v
+```
+
+### Why Cleanup is Needed
+
+Tests use hardcoded emails (e.g., `newuser@example.com`) for easier debugging. Without cleanup between test sessions, you'll get "user already exists" errors. This follows the Epic 2 pattern documented in `docs/sprint-artifacts/retrospectives/epic-2-retro-2025-11-18.md`.
+
+**CI/CD handles this automatically** - see [.github/workflows/backend-ci.yml](.github/workflows/backend-ci.yml#L77-L86)
+
+---
+
 ## Quick Start (All Services)
 
 ### Option 1: Using Docker Compose (Recommended)

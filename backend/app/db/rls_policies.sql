@@ -6,9 +6,16 @@
 -- Enable RLS on all tenant-scoped tables
 -- ============================================================================
 
+-- Enable RLS and FORCE it to apply to table owners (important for tests!)
+-- Without FORCE, RLS policies don't apply to the table owner (superuser)
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE companies FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE locations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE locations FORCE ROW LEVEL SECURITY;
 
 -- Note: tenants table does NOT need RLS because:
 --   1. It has no tenant_id column (it IS the tenant definition table)

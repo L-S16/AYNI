@@ -74,6 +74,25 @@ jobs:
           cd backend
           uv run pytest --cov=app --cov-report=xml --cov-report=term --cov-fail-under=70
 
+      - name: Cleanup test data after tests
+        if: always()
+        env:
+          DATABASE_URL: postgresql://test_user:test_pass@localhost:5432/test_db
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET: test_secret_key_for_ci_only_min_64_chars_xxxxxxxxxxxxxxxxxxxxxxx
+          ENVIRONMENT: test
+        run: |
+          cd backend
+          uv run python scripts/cleanup_epic3_test_suite.py --silent
+
+      - name: Save cleanup reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleanup-reports
+          path: backend/scripts/cleanup_reports/*.txt
+          if-no-files-found: ignore
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         with:

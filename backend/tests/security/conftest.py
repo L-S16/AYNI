@@ -148,11 +148,14 @@ def set_rls_context():
             session: The database session to use
             tenant_id: The tenant ID to set in the session variable
         """
+        # Use is_local=true to set for current transaction
+        # This ensures the setting persists for all queries in this test
         await session.execute(
-            text("SELECT set_config('app.current_tenant', :tenant_id, false)"),
+            text("SELECT set_config('app.current_tenant', :tenant_id, true)"),
             {"tenant_id": str(tenant_id)},
         )
-        # Don't commit - just set the session variable
+        # Note: is_local=true means the setting lasts for the current transaction
+        # which is exactly what we want for test isolation
 
     return _set_context
 

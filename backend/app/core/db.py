@@ -89,6 +89,59 @@ def init_db(session: Session) -> None:
         session.refresh(test_user)
 
 
+def _apply_rls_policies_sync(engine) -> None:
+    """
+    Apply Row-Level Security (RLS) policies to the database using sync engine.
+
+    This function is called during test setup to apply RLS policies after creating tables.
+    Uses synchronous execution to avoid event loop conflicts.
+
+    Args:
+        engine: Synchronous SQLAlchemy engine
+    """
+    rls_policies_path = Path(__file__).parent.parent / "db" / "rls_policies.sql"
+
+    if not rls_policies_path.exists():
+        return
+
+    with open(rls_policies_path) as f:
+        rls_sql = f.read()
+
+    # Execute all RLS policies in a single connection
+    # Using raw connection from sync engine
+    with engine.begin() as conn:
+        # Split SQL into individual statements and execute one by one
+        # psycopg doesn't support multiple statements in a single execute() when using text()
+        statements = []
+        current_statement = []
+
+        for line in rls_sql.split("\n"):
+            stripped = line.strip()
+            # Skip comments and empty lines
+            if not stripped or stripped.startswith("--"):
+                continue
+            current_statement.append(line)
+            # Check if statement is complete (ends with semicolon)
+            if stripped.endswith(";"):
+                statements.append("\n".join(current_statement))
+                current_statement = []
+
+        # Execute each statement separately
+        for stmt in statements:
+            if stmt.strip():
+                try:
+                    conn.execute(text(stmt))
+                except Exception as e:
+                    # Only ignore "already exists" errors for policies
+                    error_msg = str(e).lower()
+                    if "already exists" in error_msg or "duplicate" in error_msg:
+                        continue
+                    # Re-raise other errors
+                    logger.error(f"ERROR applying RLS statement: {e}")
+                    logger.error(f"Statement: {stmt[:100]}...")
+                    raise
+
+
 async def apply_rls_policies(
     session: AsyncSession, skip_table_check: bool = False
 ) -> None:
@@ -182,11 +235,9 @@ async def init_db_async(session: AsyncSession) -> None:
     # Using sync engine avoids event loop issues with async_engine created at import time
     SQLModel.metadata.create_all(engine)
 
-    # RLS policies are applied via migrations, not needed during test setup
-    # Attempting to apply them here causes event loop conflicts because:
-    # - Tables created with sync engine (no event loop)
-    # - Session from async_engine (created at import time, different event loop)
-    # await apply_rls_policies(session, skip_table_check=True)
+    # Apply RLS policies using sync engine (same approach as table creation)
+    # This avoids event loop conflicts
+    _apply_rls_policies_sync(engine)
 
     # Create default tenant if it doesn't exist (get first one, or create new)
     result = await session.execute(select(Tenant).limit(1))

@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlmodel import Session, create_engine, select
@@ -83,10 +86,39 @@ def init_db(session: Session) -> None:
         session.refresh(test_user)
 
 
+async def apply_rls_policies(session: AsyncSession) -> None:
+    """
+    Apply Row-Level Security (RLS) policies to the database.
+
+    This function reads and executes the RLS policies SQL file to enable
+    tenant isolation at the database level. Should be called during test
+    database initialization.
+
+    CRITICAL: RLS policies are required to prevent cross-tenant data leaks.
+    """
+    rls_policies_path = Path(__file__).parent.parent / "db" / "rls_policies.sql"
+
+    if not rls_policies_path.exists():
+        # In production, RLS policies should be applied via migrations
+        # In tests, we need to apply them explicitly
+        return
+
+    with open(rls_policies_path) as f:
+        rls_sql = f.read()
+
+    # Execute the RLS policies SQL as a single statement
+    # PostgreSQL allows multiple statements in a single execution
+    await session.execute(text(rls_sql))
+    await session.commit()
+
+
 async def init_db_async(session: AsyncSession) -> None:
     """Async version of init_db for test fixtures using async sessions"""
     from app.core.security import get_password_hash
     from app.models import Tenant, UserRole
+
+    # Apply RLS policies first (CRITICAL for tenant isolation in tests)
+    await apply_rls_policies(session)
 
     # Create default tenant if it doesn't exist (get first one, or create new)
     result = await session.execute(select(Tenant).limit(1))

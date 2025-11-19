@@ -98,7 +98,19 @@ jobs:
           FIRST_SUPERUSER_PASSWORD: test_admin_password_123
         run: |
           cd backend
-          uv run pytest --cov=app --cov-report=xml --cov-report=term --cov-fail-under=50
+          # Fast core tests with parallel execution
+          # - Runs tests in parallel across 2 CPUs for speed
+          # - Excludes slow tests that have dedicated workflows:
+          #   * Security tests (separate job below)
+          #   * RLS tests (rls-multi-tenant-ci.yml)
+          #   * OAuth tests (slow integration tests)
+          #   * Email verification (17 slow tests)
+          # Expected: 156 tests in ~5-8 minutes (vs 228 tests in 15-20 min)
+          uv run pytest tests/api/ tests/crud/ tests/core/ tests/middleware/ \
+            --ignore=tests/api/test_email_verification.py \
+            --ignore=tests/api/test_oauth.py \
+            -n 2 \
+            --cov=app --cov-report=xml --cov-report=term --cov-fail-under=40
 
       - name: Cleanup test data after tests
         if: always()

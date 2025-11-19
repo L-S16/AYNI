@@ -69,7 +69,12 @@ jobs:
           DATABASE_URL: postgresql://test_user:test_pass@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379/0
           JWT_SECRET: test_secret_key_for_ci_only_min_64_chars_xxxxxxxxxxxxxxxxxxxxxxx
-          ENVIRONMENT: test
+          ENVIRONMENT: local
+          PROJECT_NAME: MasMeCrece CI Tests
+          POSTGRES_SERVER: localhost
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+          POSTGRES_DB: test_db
         run: |
           cd backend
           uv run pytest --cov=app --cov-report=xml --cov-report=term --cov-fail-under=70
@@ -80,7 +85,12 @@ jobs:
           DATABASE_URL: postgresql://test_user:test_pass@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379/0
           JWT_SECRET: test_secret_key_for_ci_only_min_64_chars_xxxxxxxxxxxxxxxxxxxxxxx
-          ENVIRONMENT: test
+          ENVIRONMENT: local
+          PROJECT_NAME: MasMeCrece CI Tests
+          POSTGRES_SERVER: localhost
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+          POSTGRES_DB: test_db
         run: |
           cd backend
           uv run python scripts/cleanup_epic3_test_suite.py --silent
@@ -155,7 +165,12 @@ jobs:
           DATABASE_URL: postgresql://test_user:test_pass@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379/0
           JWT_SECRET: test_secret_key_for_ci_only_min_64_chars_xxxxxxxxxxxxxxxxxxxxxxx
-          ENVIRONMENT: test
+          ENVIRONMENT: local
+          PROJECT_NAME: MasMeCrece CI Tests
+          POSTGRES_SERVER: localhost
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+          POSTGRES_DB: test_db
         run: |
           cd backend
           uv run pytest tests/security/ -v --tb=short

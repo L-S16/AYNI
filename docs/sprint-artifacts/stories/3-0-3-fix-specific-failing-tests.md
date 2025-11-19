@@ -1,0 +1,352 @@
+# Story 3.0.3: Fix Specific Failing Tests (RLS, Rate Limiting, OAuth)
+
+Status: ready-for-dev
+
+## Story
+
+As a **developer**,
+I want all existing tests to pass in CI,
+so that we have a reliable test suite before Epic 3 feature development.
+
+## Context
+
+**Current Test Status (from Story 3-0):**
+- **428 tests collected** ✅
+- **~300 tests passing** ✅
+- **~100 tests with event loop errors** → Story 3.0.1
+- **~28 tests with logic failures** → This story
+
+**This story focuses on fixing tests that fail due to logic issues, NOT event loop issues.**
+
+**Note:** This story can run in parallel with Story 3.0.2 (Coverage) since they address different issues.
+
+## Acceptance Criteria
+
+### AC#1: Fix OAuth Integration Tests
+
+**Given** OAuth tests fail in CI
+**When** OAuth mocking and fixtures are corrected
+**Then**:
+
+**Fix `tests/test_oauth.py` (4 failures):**
+- `test_google_oauth_callback_new_user` - OAuth user creation flow
+- `test_google_oauth_callback_existing_user` - OAuth login flow
+- `test_oauth_state_validation` - CSRF state validation
+- `test_oauth_token_exchange_error` - Error handling
+
+**Root Causes:**
+- Mock responses not matching Google OAuth format
+- State validation failing due to Redis cache issues
+- Token exchange errors not properly handled
+
+**Success Criteria:**
+- All 4 OAuth tests pass
+- OAuth flow tested end-to-end
+- Error cases properly validated
+
+### AC#2: Fix RLS Tenant Isolation Tests
+
+**Given** RLS tenant isolation tests fail
+**When** RLS context and fixtures are corrected
+**Then**:
+
+**Fix `tests/test_rls_tenant_isolation.py` (7 failures):**
+- `test_tenant_isolation_blocks_cross_tenant_query`
+- `test_rls_context_set_correctly`
+- `test_companies_isolated_by_tenant`
+- `test_locations_isolated_by_tenant`
+- `test_users_isolated_by_tenant`
+- `test_switching_tenants_updates_rls_context`
+- `test_no_rls_context_returns_empty`
+
+**Root Causes:**
+- RLS context not being set properly in test setup
+- Tenant fixtures not creating isolated data
+- RLS policies not enabled in test database
+
+**Success Criteria:**
+- All 7 RLS tests pass
+- Tenant isolation verified
+- Cross-tenant access properly blocked
+
+### AC#3: Fix Rate Limiting Tests
+
+**Given** rate limiting tests fail
+**When** Redis mocking and time manipulation are corrected
+**Then**:
+
+**Fix `tests/api/test_rate_limiting.py` (13 failures):**
+- `test_login_rate_limit_per_ip` - IP-based limiting
+- `test_login_rate_limit_per_email` - Email-based limiting
+- `test_register_rate_limit` - Registration limiting
+- `test_password_reset_rate_limit` - Password reset limiting
+- `test_rate_limit_sliding_window` - Sliding window algorithm
+- `test_rate_limit_reset_after_window` - Window expiration
+- `test_rate_limit_headers_present` - Response headers
+- `test_rate_limit_429_response` - Error response format
+- 5 additional rate limit edge cases
+
+**Root Causes:**
+- Redis cache not being properly mocked/flushed
+- Time manipulation (`freezegun`) not working with sliding window
+- Rate limit counters persisting between tests
+
+**Success Criteria:**
+- All 13 rate limiting tests pass
+- Redis state properly isolated between tests
+- Time-based tests work correctly
+
+### AC#4: Fix Email Verification Tests
+
+**Given** email verification tests fail
+**When** email mocking and token generation are corrected
+**Then**:
+
+**Fix `tests/api/test_email_verification.py` (8 failures):**
+- `test_send_verification_email` - Email sending
+- `test_verify_email_with_valid_token` - Successful verification
+- `test_verify_email_with_invalid_token` - Invalid token handling
+- `test_verify_email_with_expired_token` - Token expiration
+- `test_resend_verification_email` - Resend flow
+- `test_verify_already_verified_email` - Duplicate verification
+- `test_verification_required_for_protected_routes` - Access control
+- `test_verification_email_rate_limit` - Rate limiting
+
+**Root Causes:**
+- Email provider mocking not capturing sent emails
+- JWT token generation using wrong secret/expiration
+- Verification state not persisting in test database
+
+**Success Criteria:**
+- All 8 email verification tests pass
+- Email sending properly mocked
+- Token validation working correctly
+
+### AC#5: Fix User CRUD Tests
+
+**Given** user CRUD tests fail
+**When** fixtures and database state are corrected
+**Then**:
+
+**Fix `tests/crud/test_user.py` (9 failures):**
+- `test_create_user` - User creation
+- `test_get_user_by_email` - User lookup
+- `test_update_user` - User updates
+- `test_delete_user` - User deletion
+- `test_authenticate_user` - Password verification
+- `test_create_user_duplicate_email` - Constraint validation
+- `test_update_user_to_duplicate_email` - Update validation
+- `test_soft_delete_user` - Soft delete pattern
+- `test_get_active_users_only` - Active user filtering
+
+**Root Causes:**
+- Database transactions not properly isolated
+- Duplicate data from previous tests
+- Soft delete queries not filtering correctly
+
+**Success Criteria:**
+- All 9 user CRUD tests pass
+- Database state properly isolated
+- Constraint validation working
+
+### AC#6: Fix Email Provider Tests
+
+**Given** email provider tests fail
+**When** provider mocking is corrected
+**Then**:
+
+**Fix `tests/utils/test_email_providers.py` (4 failures):**
+- `test_sendgrid_provider_sends_email` - SendGrid integration
+- `test_console_provider_prints_email` - Console provider
+- `test_email_provider_factory` - Provider selection
+- `test_email_provider_error_handling` - Error cases
+
+**Root Causes:**
+- SendGrid API mocking not matching real API
+- Console output not being captured in tests
+- Provider factory not respecting test environment
+
+**Success Criteria:**
+- All 4 email provider tests pass
+- Both SendGrid and Console providers tested
+- Error handling validated
+
+### AC#7: All Tests Pass in CI
+
+**Given** all test fixes are complete
+**When** changes are pushed to CI
+**Then**:
+- Backend CI workflow shows 0 test failures
+- Security Audit Tests pass
+- Coverage calculation includes all tests
+- No test errors in CI logs
+
+## Tasks / Subtasks
+
+### Task 1: Fix OAuth Tests (AC: #1)
+- [ ] Review `tests/test_oauth.py` failures
+- [ ] Fix Google OAuth mock responses
+- [ ] Fix state validation and Redis caching
+- [ ] Fix token exchange error handling
+- [ ] Verify all 4 tests pass locally
+
+### Task 2: Fix RLS Tenant Isolation Tests (AC: #2)
+- [ ] Review `tests/test_rls_tenant_isolation.py` failures
+- [ ] Fix RLS context setting in test fixtures
+- [ ] Ensure RLS policies are enabled in test DB
+- [ ] Fix tenant switching tests
+- [ ] Verify all 7 tests pass locally
+
+### Task 3: Fix Rate Limiting Tests (AC: #3)
+- [ ] Review `tests/api/test_rate_limiting.py` failures
+- [ ] Fix Redis mocking and state isolation
+- [ ] Fix time manipulation (`freezegun`) integration
+- [ ] Fix sliding window algorithm tests
+- [ ] Verify all 13 tests pass locally
+
+### Task 4: Fix Email Verification Tests (AC: #4)
+- [ ] Review `tests/api/test_email_verification.py` failures
+- [ ] Fix email provider mocking
+- [ ] Fix JWT token generation in tests
+- [ ] Fix verification state persistence
+- [ ] Verify all 8 tests pass locally
+
+### Task 5: Fix User CRUD Tests (AC: #5)
+- [ ] Review `tests/crud/test_user.py` failures
+- [ ] Fix database transaction isolation
+- [ ] Fix duplicate data issues
+- [ ] Fix soft delete queries
+- [ ] Verify all 9 tests pass locally
+
+### Task 6: Fix Email Provider Tests (AC: #6)
+- [ ] Review `tests/utils/test_email_providers.py` failures
+- [ ] Fix SendGrid API mocking
+- [ ] Fix console output capture
+- [ ] Fix provider factory logic
+- [ ] Verify all 4 tests pass locally
+
+### Task 7: Verify All Tests Pass in CI (AC: #7)
+- [ ] Run full test suite locally
+- [ ] Verify 0 test failures
+- [ ] Push changes to CI
+- [ ] Verify CI passes all tests
+- [ ] Check Security Audit Tests pass
+
+## Dev Notes
+
+### Test Failure Summary (from Story 3-0)
+
+**Total Failures by Category:**
+- Event Loop Errors: ~100 tests → Story 3.0.1
+- Logic Failures: ~28 tests → This story
+  - OAuth: 4 tests
+  - RLS: 7 tests
+  - Rate Limiting: 13 tests
+  - Email Verification: 8 tests
+  - User CRUD: 9 tests
+  - Email Providers: 4 tests
+  - Other: ~15 tests (various)
+
+### Common Patterns to Fix
+
+**1. Redis State Isolation:**
+```python
+@pytest.fixture(autouse=True)
+async def clear_redis():
+    """Clear Redis before each test"""
+    redis = await get_redis()
+    await redis.flushdb()
+    yield
+    await redis.flushdb()
+```
+
+**2. RLS Context Setup:**
+```python
+@pytest_asyncio.fixture
+async def tenant_context(db_session, test_tenant):
+    """Set RLS context for test"""
+    await db_session.execute(
+        text("SET app.current_tenant = :tenant_id"),
+        {"tenant_id": str(test_tenant.id)}
+    )
+    yield
+    await db_session.execute(text("RESET app.current_tenant"))
+```
+
+**3. Email Provider Mocking:**
+```python
+@pytest.fixture
+def mock_sendgrid(monkeypatch):
+    """Mock SendGrid API calls"""
+    sent_emails = []
+
+    async def mock_send(to, subject, body):
+        sent_emails.append({"to": to, "subject": subject, "body": body})
+        return True
+
+    monkeypatch.setattr("app.utils.sendgrid_provider.send", mock_send)
+    return sent_emails
+```
+
+**4. Time Manipulation:**
+```python
+from freezegun import freeze_time
+
+@freeze_time("2025-01-15 12:00:00")
+async def test_token_expiration():
+    """Test with frozen time"""
+    # Token expires in 1 hour
+    # ...
+```
+
+### Files to Modify
+
+**Test Files:**
+- `backend/tests/test_oauth.py`
+- `backend/tests/test_rls_tenant_isolation.py`
+- `backend/tests/api/test_rate_limiting.py`
+- `backend/tests/api/test_email_verification.py`
+- `backend/tests/crud/test_user.py`
+- `backend/tests/utils/test_email_providers.py`
+
+**Fixture Files:**
+- `backend/tests/conftest.py` - Add Redis/RLS fixtures
+- `backend/tests/fixtures/` - Update tenant/user fixtures
+
+### Running Specific Test Files
+
+```bash
+# Run just OAuth tests
+uv run pytest tests/test_oauth.py -v
+
+# Run with detailed output
+uv run pytest tests/api/test_rate_limiting.py -vv
+
+# Run single test
+uv run pytest tests/crud/test_user.py::test_create_user -v
+
+# Run with print statements
+uv run pytest tests/test_oauth.py -v -s
+```
+
+### Dependencies
+
+**Can run in parallel with:**
+- Story 3.0.2 (Coverage) - Different focus
+
+**Should run after:**
+- Story 3.0.1 (Event Loop) - Fixes foundational async issues
+
+### References
+
+- **Story 3-0 CI Logs:** https://github.com/Brownbull/ayni/actions/runs/19487929262
+- **Story 2-10 (Rate Limiting):** Reference for rate limiting implementation
+- **Story 2-5 (OAuth):** Reference for OAuth implementation
+- **Epic 2 Retrospective:** Testing lessons learned
+
+## Change Log
+
+- **2025-11-19**: Story created to fix specific failing tests before Epic 3
+- **Priority**: MEDIUM-HIGH - Should complete before Story 3.1 for test reliability
+- **Estimated Effort**: 6-8 hours (systematic test fixes)
+- **Can parallelize with:** Story 3.0.2 (Coverage)

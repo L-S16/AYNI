@@ -58,14 +58,33 @@ async def async_db() -> AsyncGenerator[AsyncSession, None]:
     Creates a fresh session for each test and ensures cleanup afterward.
     Combined with Redis cleanup and unique test data, this provides isolation.
 
-    NOTE: We don't rollback in the fixture teardown to avoid event loop issues
-    and conflicts with CRUD functions that commit within tests.
-    Instead, we rely on:
-    1. Unique test emails (random_email() function) to prevent data collisions
-    2. cleanup_test_data.py script for post-test cleanup (manual or CI)
-    3. Redis flushdb before each test (via clear_redis fixture)
+    CRITICAL DESIGN DECISION (Story 3-0-1, verified in Story 3-0-3):
+    ========================================================================
+    We do NOT wrap the session in a transaction with rollback because:
 
-    This pattern was established in Story 3-0-1 to fix pytest-asyncio event loop issues.
+    1. **CRUD Function Commits**: Our CRUD functions (crud.py) call session.commit()
+       internally. If we wrap the yielded session in `async with session.begin()`,
+       the commit closes that transaction, and subsequent operations (like refresh)
+       fail with "Can't operate on closed transaction inside context manager"
+
+    2. **Event Loop Issues**: Adding `await session.rollback()` in teardown causes
+       RuntimeError about futures attached to different event loops
+
+    3. **Test Isolation Strategy**: Instead of transaction rollback, we use:
+       - Unique test data (random_email(), random_lower_string())
+       - Redis flushdb before each test (clear_redis fixture)
+       - Periodic cleanup scripts (cleanup_test_data.py)
+
+    HISTORY:
+    - Story 3-0-1 (2025-11-19): Original fix - removed transaction wrapper
+    - Between 3-0-1 and 3-0-3: Someone re-added `async with session.begin()` + rollback
+    - Story 3-0-3 (2025-11-19): Reverted to 3-0-1 pattern after regression was discovered
+
+    ⚠️  DO NOT MODIFY THIS PATTERN WITHOUT:
+    - Understanding the CRUD commit conflict
+    - Testing against ALL user CRUD tests (tests/crud/test_user.py)
+    - Verifying event loop errors don't return
+    - Documenting the reason for the change in this docstring
     """
     async with async_session_maker() as session:
         yield session

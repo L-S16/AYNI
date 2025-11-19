@@ -183,12 +183,20 @@ so that we have a reliable test suite before Epic 3 feature development.
 
 ## Tasks / Subtasks
 
+### Task 0: Fix Core Fixture Regression (CRITICAL)
+- [x] Identified async_db fixture regression (introduced after Story 3-0-1)
+- [x] Reverted async_db to Story 3-0-1 pattern (no transaction wrapper)
+- [x] Verified fix resolves transaction errors
+- [x] Committed and pushed to CI
+- **Impact:** Unblocked all tests that use async_db (most tests)
+
 ### Task 1: Fix OAuth Tests (AC: #1)
 - [ ] Review `tests/test_oauth.py` failures
 - [ ] Fix Google OAuth mock responses
 - [ ] Fix state validation and Redis caching
 - [ ] Fix token exchange error handling
 - [ ] Verify all 4 tests pass locally
+- **Status:** Blocked by Task 0 regression (now fixed - ready to tackle)
 
 ### Task 2: Fix RLS Tenant Isolation Tests (AC: #2)
 - [ ] Review `tests/test_rls_tenant_isolation.py` failures
@@ -196,13 +204,16 @@ so that we have a reliable test suite before Epic 3 feature development.
 - [ ] Ensure RLS policies are enabled in test DB
 - [ ] Fix tenant switching tests
 - [ ] Verify all 7 tests pass locally
+- **Status:** Many ERRORs in CI (event loop issues)
 
 ### Task 3: Fix Rate Limiting Tests (AC: #3)
-- [ ] Review `tests/api/test_rate_limiting.py` failures
+- [x] Reviewed `tests/api/test_rate_limiting.py` failures
+- [ ] Fix conditional_limit header injection issue
 - [ ] Fix Redis mocking and state isolation
 - [ ] Fix time manipulation (`freezegun`) integration
 - [ ] Fix sliding window algorithm tests
 - [ ] Verify all 13 tests pass locally
+- **Status:** 9 failed, 5 errors - Headers not present due to conditional_limit design
 
 ### Task 4: Fix Email Verification Tests (AC: #4)
 - [ ] Review `tests/api/test_email_verification.py` failures
@@ -210,13 +221,14 @@ so that we have a reliable test suite before Epic 3 feature development.
 - [ ] Fix JWT token generation in tests
 - [ ] Fix verification state persistence
 - [ ] Verify all 8 tests pass locally
+- **Status:** Not yet analyzed
 
 ### Task 5: Fix User CRUD Tests (AC: #5)
-- [ ] Review `tests/crud/test_user.py` failures
-- [ ] Fix database transaction isolation
-- [ ] Fix duplicate data issues
-- [ ] Fix soft delete queries
+- [x] Reviewed `tests/crud/test_user.py` failures
+- [x] Fixed async_db transaction issue (Task 0)
+- [ ] Fix event loop issues in 4 remaining tests
 - [ ] Verify all 9 tests pass locally
+- **Status:** 5/9 PASS, 4 ERRORs (event loop in setup)
 
 ### Task 6: Fix Email Provider Tests (AC: #6)
 - [ ] Review `tests/utils/test_email_providers.py` failures
@@ -224,13 +236,15 @@ so that we have a reliable test suite before Epic 3 feature development.
 - [ ] Fix console output capture
 - [ ] Fix provider factory logic
 - [ ] Verify all 4 tests pass locally
+- **Status:** Not yet analyzed
 
 ### Task 7: Verify All Tests Pass in CI (AC: #7)
 - [ ] Run full test suite locally
 - [ ] Verify 0 test failures
-- [ ] Push changes to CI
+- [x] Push changes to CI
 - [ ] Verify CI passes all tests
 - [ ] Check Security Audit Tests pass
+- **Status:** CI triggered - Backend CI shows failures (in progress)
 
 ## Dev Notes
 
@@ -406,7 +420,8 @@ Investigation documents created during blocking period have been archived/remove
 
 Files modified during story implementation:
 
-- `backend/tests/conftest.py` - Fixed async_db fixture regression (reverted to Story 3-0-1 pattern)
+- `backend/tests/conftest.py` - Fixed async_db fixture regression (reverted to Story 3-0-1 pattern) + added comprehensive documentation explaining the design decision and history to prevent future regressions
+- `backend/app/core/rate_limit.py` - Modified conditional_limit to always apply limiter (for header injection) + changed storage_uri to "memory://" when RATE_LIMIT_ENABLED=False
 
 ## Change Log
 

@@ -121,7 +121,8 @@ def rate_limit_exceeded_handler(
 limiter = Limiter(
     key_func=get_real_ip,
     # Use Redis for distributed rate limiting across multiple API instances
-    storage_uri=settings.REDIS_URL if settings.RATE_LIMIT_ENABLED else None,
+    # When RATE_LIMIT_ENABLED=False, use in-memory storage for header calculation
+    storage_uri=settings.REDIS_URL if settings.RATE_LIMIT_ENABLED else "memory://",
     # Use moving window strategy (more accurate than fixed window)
     strategy="moving-window",
     # Default limits (can be overridden per endpoint)
@@ -137,16 +138,22 @@ def conditional_limit(limit_string: str):
     """
     Conditional rate limiting decorator.
 
-    Only applies rate limiting when RATE_LIMIT_ENABLED=True.
-    For testing, when RATE_LIMIT_ENABLED=False, this decorator is a no-op.
+    Always adds rate limit headers (X-RateLimit-*) for API transparency,
+    but only enforces limits when RATE_LIMIT_ENABLED=True.
 
-    This prevents SlowAPI compatibility issues with test clients.
+    When RATE_LIMIT_ENABLED=False:
+    - Headers are still injected (headers_enabled=True)
+    - Limits are not enforced (swallow_errors=True)
+    - No Redis connection needed (storage_uri=None uses in-memory)
+
+    This allows tests to verify header presence while avoiding actual
+    rate limiting enforcement.
 
     Args:
         limit_string: Rate limit string (e.g., "5 per 15 minutes")
 
     Returns:
-        Decorator function that conditionally applies rate limiting
+        Decorator function that applies rate limiting with headers
 
     Usage:
         @conditional_limit("3 per hour")
@@ -155,11 +162,10 @@ def conditional_limit(limit_string: str):
     """
 
     def decorator(func):
-        if settings.RATE_LIMIT_ENABLED:
-            # Apply rate limiting
-            return limiter.limit(limit_string)(func)
-        else:
-            # No-op decorator for testing
-            return func
+        # Always apply the limiter decorator to inject headers
+        # When RATE_LIMIT_ENABLED=False:
+        # - limiter.swallow_errors=True (line 132) prevents actual enforcement
+        # - limiter.storage_uri=None uses in-memory storage for header calculation
+        return limiter.limit(limit_string)(func)
 
     return decorator

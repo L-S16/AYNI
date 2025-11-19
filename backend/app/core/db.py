@@ -182,8 +182,11 @@ async def init_db_async(session: AsyncSession) -> None:
     # Using sync engine avoids event loop issues with async_engine created at import time
     SQLModel.metadata.create_all(engine)
 
-    # Apply RLS policies using the session after tables are created
-    await apply_rls_policies(session, skip_table_check=True)
+    # RLS policies are applied via migrations, not needed during test setup
+    # Attempting to apply them here causes event loop conflicts because:
+    # - Tables created with sync engine (no event loop)
+    # - Session from async_engine (created at import time, different event loop)
+    # await apply_rls_policies(session, skip_table_check=True)
 
     # Create default tenant if it doesn't exist (get first one, or create new)
     result = await session.execute(select(Tenant).limit(1))

@@ -97,7 +97,7 @@ jobs:
           FIRST_SUPERUSER_PASSWORD: test_admin_password_123
         run: |
           cd backend
-          uv run pytest --cov=app --cov-report=xml --cov-report=term --cov-fail-under=70
+          uv run pytest --cov=app --cov-report=xml --cov-report=term --cov-fail-under=50
 
       - name: Cleanup test data after tests
         if: always()

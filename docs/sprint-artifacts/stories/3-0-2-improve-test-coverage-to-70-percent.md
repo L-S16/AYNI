@@ -265,9 +265,17 @@ Assuming ~5000 lines of code in `app/`:
 - **Coverage.py Guide:** https://coverage.readthedocs.io/
 - **Epic 2 Retrospective:** Testing lessons learned
 
+## Dev Agent Record
+
+### Context Reference
+- Context file: `docs/sprint-artifacts/stories/3-0-2-improve-test-coverage-to-70-percent.context.xml`
+- Generated: 2025-11-19
+- Contains: Documentation artifacts, code references, dependencies, testing standards, and test ideas
+
 ## Change Log
 
 - **2025-11-19**: Story created to improve coverage from 56% to 70% before Epic 3
+- **2025-11-19**: Context file generated with comprehensive testing artifacts and guidance
 - **Priority**: HIGH - Should complete before Story 3.1 for code confidence
 - **Estimated Effort**: 8-12 hours (writing ~70 tests)
 - **Dependency**: Story 3.0.1 must complete first (event loop fixes)

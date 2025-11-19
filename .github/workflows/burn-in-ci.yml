@@ -19,6 +19,13 @@ on:
           - '25'
           - '50'
           - '100'
+  workflow_call:
+    inputs:
+      iterations:
+        description: 'Number of iterations'
+        required: false
+        default: '10'
+        type: string
 
 jobs:
   burn-in-backend:

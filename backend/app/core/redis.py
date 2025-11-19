@@ -29,5 +29,5 @@ class RedisClient:
     async def close(cls) -> None:
         """Close Redis connection pool."""
         if cls._instance:
-            await cls._instance.close()
+            await cls._instance.aclose()
             cls._instance = None

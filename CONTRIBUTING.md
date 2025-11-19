@@ -28,9 +28,26 @@ Thank you for contributing to MasMeCrece! This document outlines our development
 
 1. Clone the repository
 2. Follow setup instructions in `docs/architecture/development-environment-setup.md`
-3. Run local environment: `docker-compose up -d`
-4. Backend: `cd backend && uv run uvicorn app.main:app --reload`
-5. Frontend: `cd frontend && npm run dev`
+3. **Install CI development tools**: `make setup-ci-tools` (actionlint + act)
+4. Run local environment: `docker-compose up -d`
+5. Backend: `cd backend && uv run uvicorn app.main:app --reload`
+6. Frontend: `cd frontend && npm run dev`
+
+### CI Development Tools
+
+**actionlint** and **act** are installed automatically with `make setup-ci-tools`:
+
+- **actionlint**: Validates GitHub Actions workflow syntax (< 5 seconds)
+- **act**: Runs GitHub Actions workflows locally in Docker
+
+Quick commands:
+```bash
+make ci-lint      # Validate workflow syntax
+make ci-dry-run   # Preview what would run
+make ci-test      # Run workflows locally
+```
+
+See [LOCAL_CI_DEVELOPMENT.md](docs/devops/ci/LOCAL_CI_DEVELOPMENT.md) for full guide.
 
 ---
 

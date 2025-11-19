@@ -131,3 +131,35 @@ limiter = Limiter(
     # Swallow errors if Redis is unavailable (graceful degradation)
     swallow_errors=not settings.RATE_LIMIT_ENABLED,
 )
+
+
+def conditional_limit(limit_string: str):
+    """
+    Conditional rate limiting decorator.
+
+    Only applies rate limiting when RATE_LIMIT_ENABLED=True.
+    For testing, when RATE_LIMIT_ENABLED=False, this decorator is a no-op.
+
+    This prevents SlowAPI compatibility issues with test clients.
+
+    Args:
+        limit_string: Rate limit string (e.g., "5 per 15 minutes")
+
+    Returns:
+        Decorator function that conditionally applies rate limiting
+
+    Usage:
+        @conditional_limit("3 per hour")
+        async def my_endpoint():
+            ...
+    """
+
+    def decorator(func):
+        if settings.RATE_LIMIT_ENABLED:
+            # Apply rate limiting
+            return limiter.limit(limit_string)(func)
+        else:
+            # No-op decorator for testing
+            return func
+
+    return decorator

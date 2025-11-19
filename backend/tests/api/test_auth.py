@@ -15,6 +15,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
 from app.models import Tenant, User
+from tests.utils.utils import test_email
 
 
 @pytest.mark.asyncio
@@ -30,7 +31,7 @@ async def test_register_new_user(
     - AC2: Associated tenant record is created
     - AC3: Email is marked as unverified (is_verified=False)
     """
-    email = "newuser@example.com"
+    email = test_email("newuser")
     password = "testpassword123"
 
     response = await async_client.post(
@@ -78,7 +79,7 @@ async def test_register_duplicate_email(
     - Returns appropriate error message
     """
     # Create first user
-    email = "duplicate@example.com"
+    email = test_email("duplicate")
     password = "testpassword123"
 
     response1 = await async_client.post(
@@ -107,7 +108,7 @@ async def test_login_success(async_client: AsyncClient, async_db: AsyncSession) 
     - AC4: JWT token is returned with correct claims
     """
     # Create user first
-    email = "loginuser@example.com"
+    email = test_email("loginuser")
     password = "testpassword123"
 
     register_response = await async_client.post(
@@ -173,7 +174,7 @@ async def test_get_current_user(
     - Returns user profile
     """
     # Create and login user
-    email = "meuser@example.com"
+    email = test_email("meuser")
     password = "testpassword123"
 
     # Register
@@ -289,7 +290,7 @@ async def test_login_unverified_email(
     AC#4 requires email verification before login
     """
     # Register user (creates with is_verified=False)
-    email = "unverified@example.com"
+    email = test_email("unverified")
     password = "testpassword123"
 
     register_response = await async_client.post(
@@ -437,7 +438,7 @@ async def test_refresh_token_stored_in_database(
     """
     from app.models import RefreshToken
 
-    email = "dbtoken@example.com"
+    email = test_email("dbtoken")
     password = "testpassword123"
 
     # Register and verify
@@ -488,7 +489,7 @@ async def test_logout_revokes_refresh_tokens(
     """
     from app.models import RefreshToken
 
-    email = "logout@example.com"
+    email = test_email("logout")
     password = "testpassword123"
 
     # Register and verify
@@ -577,7 +578,7 @@ async def test_jwt_token_payload_structure(
     import jwt
 
     # Register and verify user
-    email = "jwttest@example.com"
+    email = test_email("jwttest")
     password = "testpassword123"
 
     # Register
@@ -640,7 +641,7 @@ async def test_password_reset_request_existing_email(
     - Returns success message (same as non-existing email for security)
     """
     # Create and verify user
-    email = "resetuser@example.com"
+    email = test_email("resetuser")
     password = "oldpassword123"
 
     await async_client.post(
@@ -706,7 +707,7 @@ async def test_password_reset_rate_limiting(
     - 4th request within 1 hour returns 429 status code
     """
     # Create user
-    email = "ratelimit@example.com"
+    email = test_email("ratelimit")
     password = "testpassword123"
 
     await async_client.post(
@@ -756,7 +757,7 @@ async def test_password_reset_confirm_success(
     from app.core.security import create_password_reset_token
 
     # Create and verify user
-    email = "confirmreset@example.com"
+    email = test_email("confirmreset")
     old_password = "oldpassword123"
     new_password = "newpassword456"
 
@@ -840,7 +841,7 @@ async def test_password_reset_confirm_expired_token(
     from app.core.security import create_password_reset_token
 
     # Create user
-    email = "expiredtoken@example.com"
+    email = test_email("expiredtoken")
     password = "testpassword123"
 
     await async_client.post(
@@ -882,7 +883,7 @@ async def test_password_reset_confirm_token_reuse(
     from app.core.security import create_password_reset_token
 
     # Create user
-    email = "tokenreuse@example.com"
+    email = test_email("tokenreuse")
     password = "oldpassword123"
     new_password = "newpassword456"
 
@@ -932,7 +933,7 @@ async def test_password_reset_confirm_short_password(
     from app.core.security import create_password_reset_token
 
     # Create user
-    email = "shortpass@example.com"
+    email = test_email("shortpass")
     password = "testpassword123"
 
     await async_client.post(
@@ -974,7 +975,7 @@ async def test_password_reset_invalidates_refresh_tokens(
     from app.core.security import create_password_reset_token
 
     # Create and verify user
-    email = "invalidatetokens@example.com"
+    email = test_email("invalidatetokens")
     old_password = "oldpassword123"
     new_password = "newpassword456"
 
@@ -1035,7 +1036,7 @@ async def test_password_reset_sends_confirmation_email(
     monkeypatch.setattr("app.utils.send_email", mock_send_email)
 
     # Create and verify user
-    email = "emailtest@example.com"
+    email = test_email("emailtest")
     password = "oldpassword123"
     new_password = "newpassword456"
 

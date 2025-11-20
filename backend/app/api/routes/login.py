@@ -1,7 +1,7 @@
 from datetime import timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -23,7 +23,9 @@ router = APIRouter(tags=["login"])
 
 @router.post("/login/access-token")
 async def login_access_token(
-    session: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
+    response: Response,
+    session: SessionDep,
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
     """
     OAuth2 compatible token login, get an access token for future requests
@@ -44,7 +46,7 @@ async def login_access_token(
 
 
 @router.post("/login/test-token", response_model=UserPublic)
-def test_token(current_user: CurrentUser) -> Any:
+def test_token(response: Response, current_user: CurrentUser) -> Any:
     """
     Test access token
     """
@@ -52,7 +54,9 @@ def test_token(current_user: CurrentUser) -> Any:
 
 
 @router.post("/password-recovery/{email}")
-async def recover_password(email: str, session: SessionDep) -> Message:
+async def recover_password(
+    response: Response, email: str, session: SessionDep
+) -> Message:
     """
     Password Recovery
     """
@@ -76,7 +80,9 @@ async def recover_password(email: str, session: SessionDep) -> Message:
 
 
 @router.post("/reset-password/")
-async def reset_password(session: SessionDep, body: NewPassword) -> Message:
+async def reset_password(
+    response: Response, session: SessionDep, body: NewPassword
+) -> Message:
     """
     Reset password
     """
@@ -103,7 +109,9 @@ async def reset_password(session: SessionDep, body: NewPassword) -> Message:
     dependencies=[Depends(get_current_active_superuser)],
     response_class=HTMLResponse,
 )
-async def recover_password_html_content(email: str, session: SessionDep) -> Any:
+async def recover_password_html_content(
+    response: Response, email: str, session: SessionDep
+) -> Any:
     """
     HTML Content for Password Recovery
     """

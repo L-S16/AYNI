@@ -18,8 +18,8 @@ export default function OAuthCallback() {
       return
     }
 
-    const accessToken = searchParams.get('access_token')
-    const refreshToken = searchParams.get('refresh_token')
+    const code = searchParams.get('code')
+    const state = searchParams.get('state')
     const errorParam = searchParams.get('error')
 
     if (errorParam) {
@@ -30,7 +30,7 @@ export default function OAuthCallback() {
       return
     }
 
-    if (!accessToken) {
+    if (!code || !state) {
       navigate('/login', {
         state: { error: 'Error al conectar con Google. Por favor, intenta nuevamente.' }
       })
@@ -40,19 +40,15 @@ export default function OAuthCallback() {
     // Mark as processed
     hasProcessed.current = true
 
-    // Store tokens in localStorage
-    localStorage.setItem('access_token', accessToken)
-    if (refreshToken) {
-      localStorage.setItem('refresh_token', refreshToken)
-    }
-
-    // Load user profile and redirect to dashboard
-    useAuth.getState().loadUser()
+    // Exchange code for tokens via backend
+    useAuth.getState().handleOAuthCallback(code, state)
       .then(() => {
         navigate('/dashboard')
       })
       .catch(() => {
-        navigate('/login')
+        navigate('/login', {
+          state: { error: 'Error al conectar con Google. Por favor, intenta nuevamente.' }
+        })
       })
   }, [searchParams, navigate])
 

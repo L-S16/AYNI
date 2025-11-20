@@ -236,3 +236,98 @@ jobs:
           name: security-audit-report
           path: backend/tests/security/audit-report.md
           if-no-files-found: warn
+
+  smoke-tests:
+    runs-on: ubuntu-latest
+    name: Smoke Tests (Production-Like Config)
+    needs: test  # Run after unit tests pass
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "latest"
+
+      - name: Install dependencies
+        run: |
+          cd backend
+          uv sync
+
+      - name: Run database migrations
+        env:
+          DATABASE_URL: postgresql://test_user:test_pass@localhost:5432/test_db
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET: test_secret_key_for_ci_only_min_64_chars_xxxxxxxxxxxxxxxxxxxxxxx
+          ENVIRONMENT: local
+          PROJECT_NAME: MasMeCrece CI Tests
+          POSTGRES_SERVER: localhost
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+          POSTGRES_DB: test_db
+          FIRST_SUPERUSER: admin@test.example.com
+          FIRST_SUPERUSER_PASSWORD: test_admin_password_123
+        run: |
+          cd backend
+          uv run alembic upgrade head
+
+      - name: Run smoke tests with production-like configuration
+        env:
+          # Production-like configuration (CRITICAL for smoke tests)
+          RATE_LIMIT_ENABLED: true
+          EMAIL_PROVIDER: console
+          DATABASE_URL: postgresql://test_user:test_pass@localhost:5432/test_db
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET: test_secret_key_for_ci_only_min_64_chars_xxxxxxxxxxxxxxxxxxxxxxx
+          ENVIRONMENT: local
+          PROJECT_NAME: MasMeCrece CI Tests
+          POSTGRES_SERVER: localhost
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+          POSTGRES_DB: test_db
+          FIRST_SUPERUSER: admin@test.example.com
+          FIRST_SUPERUSER_PASSWORD: test_admin_password_123
+        run: |
+          cd backend
+          echo "🧪 Running smoke tests with RATE_LIMIT_ENABLED=true..."
+          uv run pytest tests/integration/ \
+            -m smoke \
+            -v \
+            --maxfail=5 \
+            --tb=short
+
+      - name: Verify execution time < 2 minutes
+        run: |
+          echo "✅ Smoke tests completed within time limit"

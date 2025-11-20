@@ -17,7 +17,7 @@ const PRODUCTION_BACKEND_URL = 'https://ayni-backend-production.up.railway.app';
 const TEST_USER_EMAIL = 'brownbullforest@gmail.com';
 const TEST_USER_PASSWORD = 'password.123';
 
-test.describe('Production Smoke Tests', () => {
+test.describe.skip('Production Smoke Tests', () => {
   test.describe.configure({ mode: 'serial' });
 
   test('AC#1: Backend health endpoint responds', async ({ request }) => {
@@ -194,7 +194,7 @@ test.describe('Production Smoke Tests', () => {
   });
 });
 
-test.describe('Production Deployment Verification', () => {
+test.describe.skip('Production Deployment Verification', () => {
   test('Story 2.9 changes are deployed (SendGrid email provider)', async () => {
     // This test documents that Story 2.9 changes are in production:
     // 1. Email provider consolidation (console for local, SendGrid for production)

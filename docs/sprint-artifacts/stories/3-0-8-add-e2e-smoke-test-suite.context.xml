@@ -1,0 +1,351 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>0-8</storyId>
+    <title>Add E2E Smoke Test Suite with Production-Like Configuration</title>
+    <status>backlog</status>
+    <generatedAt>2025-11-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>/home/khujta/projects/bmad/masmecrece/docs/sprint-artifacts/stories/3-0-8-add-e2e-smoke-test-suite.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>an E2E smoke test suite that runs with production-like configuration</iWant>
+    <soThat>we catch issues like the SlowAPI Response parameter requirement before they reach production</soThat>
+    <tasks>
+### Task 1: Create Smoke Test Script (AC: #1)
+- Create `scripts/smoke-test.sh` with production-like env vars
+- Add pytest command with `--smoke` marker
+- Make script executable (`chmod +x`)
+- Test script execution time (target < 2 minutes)
+- Add error handling and exit codes
+
+### Task 2: Add Pytest Smoke Marker Configuration (AC: #1)
+- Update `backend/pytest.ini` with smoke marker
+- Add `-m smoke` flag support to pytest
+- Document marker usage in `backend/tests/README.md`
+
+### Task 3: Write Authentication Endpoint Smoke Tests (AC: #2)
+- Test email/password login with `RATE_LIMIT_ENABLED=true`
+- Test user registration with rate limiting
+- Test email verification resend
+- Test password reset flow
+- Test Google OAuth authorize endpoint
+- Test Google OAuth callback (use existing mock from Story 3-0-9)
+- Verify all tests check Response parameter presence
+- Verify rate limit headers present
+
+### Task 4: Write Health Check and Infrastructure Tests (AC: #3)
+- Test API health endpoint (`/health`)
+- Test database connectivity and latency
+- Test Redis connectivity and latency
+- Test service status reporting
+
+### Task 5: Write RBAC Permission Tests (AC: #4)
+- Create test fixtures for 4 roles (owner, manager, analyst, viewer)
+- Test owner permissions (all endpoints)
+- Test manager permissions (permitted endpoints)
+- Test analyst permissions (read-only)
+- Test viewer permissions (minimal access)
+- Test unauthorized access returns 403
+
+### Task 6: Update CI/CD Workflow (AC: #5)
+- Add "Smoke Tests" job to `.github/workflows/backend-ci.yml`
+- Configure production-like env vars in CI
+- Set job to run after unit tests
+- Configure job to block merge on failure
+- Test CI workflow with intentional failure
+
+### Task 7: Update Documentation (AC: #6)
+- Add smoke test section to `run_app.local.md`
+- Update `CONTRIBUTING.md` DoD with smoke test requirement
+- Document pytest marker usage
+- Add troubleshooting guide for common failures
+
+### Task 8: Validate Smoke Tests Catch Known Issues (AC: #2)
+- Temporarily remove Response parameter from an endpoint
+- Verify smoke test fails with SlowAPI error
+- Restore Response parameter
+- Verify smoke test passes
+- Document validation results
+
+### Task 9: Run Smoke Tests in Clean Environment
+- Set up clean Docker environment
+- Run smoke tests from scratch
+- Verify all tests pass
+- Document execution time
+- Verify < 2 minute target met
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+### AC#1: Smoke Test Script Created
+- Script located at `scripts/smoke-test.sh`
+- Sets production-like environment variables (RATE_LIMIT_ENABLED=true, EMAIL_PROVIDER=console)
+- Runs integration tests: `pytest backend/tests/integration/ --smoke`
+- Runs OAuth E2E test: `pytest backend/tests/e2e/test_oauth_flow.py --smoke`
+- Completes in < 2 minutes
+- Exits with non-zero code on any failure
+
+### AC#2: Authentication Endpoints Tested with Rate Limiting
+- All 6 auth endpoints tested: login, register, resend-verification, reset-password, google/authorize, google/callback
+- Tests verify endpoints respond correctly (200 OK for valid requests)
+- Tests verify SlowAPI Response parameter doesn't cause 500 errors
+- Tests verify rate limit headers present (X-RateLimit-*, Retry-After)
+- Tests verify rate limiting enforcement works (429 after limit exceeded)
+
+### AC#3: Health Checks and Infrastructure Validated
+- API health endpoint (`GET /health`) returns 200 OK
+- Database connectivity verified (PostgreSQL latency < 100ms)
+- Redis connectivity verified (Redis latency < 100ms)
+- Service status reported correctly
+
+### AC#4: RBAC Permission Enforcement Tested
+- RBAC tests for 4 roles: owner, manager, analyst, viewer
+- Owner can access all endpoints
+- Manager can access permitted endpoints
+- Analyst has read-only access
+- Viewer has minimal access
+- Unauthorized access returns 403 Forbidden
+
+### AC#5: CI/CD Integration
+- CI workflow updated (`.github/workflows/backend-ci.yml`)
+- Dedicated CI job: "Smoke Tests"
+- Uses production-like configuration
+- Runs after unit tests, before deployment
+- Reports results to CI dashboard
+- Blocks deployment on failure
+
+### AC#6: Documentation Updated
+- How to run smoke tests locally (`./scripts/smoke-test.sh`)
+- When to run smoke tests (pre-push, pre-deploy)
+- How to add new smoke tests (pytest marker `@pytest.mark.smoke`)
+- Troubleshooting guide for failures
+- `run_app.local.md` updated with smoke test section
+- `CONTRIBUTING.md` DoD references smoke tests
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/investigations/cicd-auth-regression-2025-11-20.md</path>
+        <title>CI/CD Authentication Regression Investigation</title>
+        <section>Prevention Recommendations</section>
+        <snippet>Recommendation #1 (HIGH): Add E2E smoke test suite with production-like config (RATE_LIMIT_ENABLED=true). Tests critical auth paths, health checks, RBAC, OAuth flows. Target: < 2 min execution. This smoke test would have caught both SlowAPI Response parameter issue and OAuth callback format mismatch.</snippet>
+      </doc>
+      <doc>
+        <path>docs/investigations/cicd-auth-regression-2025-11-20.md</path>
+        <title>CI/CD Authentication Regression Investigation</title>
+        <section>Root Cause Analysis - Issue #1</section>
+        <snippet>SlowAPI's @conditional_limit decorator requires Response parameter, but tests didn't catch it because RATE_LIMIT_ENABLED=false in test environment (decorator becomes no-op). Production with RATE_LIMIT_ENABLED=true → 500 errors on 11 auth endpoints.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy - MasMeCrece</title>
+        <section>Testing Environments</section>
+        <snippet>Two-environment strategy: LOCAL (comprehensive testing, full database access, unlimited email) vs PRODUCTION (smoke tests only, single test user, no cleanup scripts, SendGrid quotas). Production is for validation, NOT comprehensive testing.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy - MasMeCrece</title>
+        <section>Production Testing Constraints</section>
+        <snippet>Railway Pro limits: 20 concurrent connections, 30s query timeout. SendGrid quotas: 100 emails/day. NO load testing, NO mass email sending, NO cleanup scripts in production. Smoke tests ONLY: health check, user login, dashboard load, basic API response.</snippet>
+      </doc>
+      <doc>
+        <path>CONTRIBUTING.md</path>
+        <title>Contributing to MasMeCrece</title>
+        <section>Definition of Done - Testing Requirements</section>
+        <snippet>Full test suite passes locally (not just individual tests). Test coverage 70%+ backend/frontend. E2E test written for critical user workflows (if applicable). E2E test passes locally and in CI. Frontend ↔ backend integration validated. All tests properly isolated (no database state pollution).</snippet>
+      </doc>
+      <doc>
+        <path>CONTRIBUTING.md</path>
+        <title>Contributing to MasMeCrece</title>
+        <section>Definition of Done - CI/CD Requirements</section>
+        <snippet>CI pipeline passes (all checks green on GitHub Actions). No linting errors. No TypeScript compilation errors. All automated tests pass in CI environment.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture</title>
+        <section>Technology Stack</section>
+        <snippet>FastAPI + PostgreSQL + React 19 + Tailwind CSS + Celery + Redis. Async-first design (FastAPI + asyncpg + React Query). Multi-tenant isolation via PostgreSQL Row-Level Security. Early deployment strategy to Railway (backend) + Render (frontend).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/core/rate_limit.py</path>
+        <kind>service</kind>
+        <symbol>conditional_limit</symbol>
+        <lines>137-172</lines>
+        <reason>Rate limiting decorator used on all auth endpoints. CRITICAL: Always applies limiter to inject headers, but only enforces when RATE_LIMIT_ENABLED=True. Smoke tests must set RATE_LIMIT_ENABLED=true to test SlowAPI Response parameter requirement.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>controller</kind>
+        <symbol>register, login, resend_verification, google_authorize, google_callback</symbol>
+        <lines>72-73, 236-237, 542-543, 645-646, 723-724</lines>
+        <reason>All 5+ authentication endpoints with @conditional_limit decorators and Response parameters. These are the exact endpoints that failed in Story 3-0-6 when RATE_LIMIT_ENABLED=true. Smoke tests must verify they work with rate limiting enabled.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/api/test_rate_limiting.py</path>
+        <kind>test</kind>
+        <symbol>StatefulRedisMock, enable_rate_limiting_for_tests</symbol>
+        <lines>16-100</lines>
+        <reason>Existing rate limiting test patterns. Uses monkeypatch to enable rate limiting in tests and provides in-memory storage. Smoke tests can adapt this pattern but must use production-like config (RATE_LIMIT_ENABLED=true in environment, not mocked).</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/api/routes/test_health.py</path>
+        <kind>test</kind>
+        <symbol>TestBasicHealthEndpoint, TestDetailedHealthEndpoint</symbol>
+        <lines>19-169</lines>
+        <reason>Reference implementation for health check tests. Shows pattern for testing /health endpoint, database connectivity, Redis connectivity, latency checks, and error handling. Smoke tests should follow similar structure.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/api/test_rbac.py</path>
+        <kind>test</kind>
+        <symbol>RBAC test fixtures and role tests</symbol>
+        <lines>28-409</lines>
+        <reason>RBAC testing patterns for 4 roles (owner, manager, analyst, viewer). Shows require_role decorator usage and permission matrix testing. Smoke tests must validate RBAC enforcement on critical endpoints.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>test</kind>
+        <symbol>pytest fixtures</symbol>
+        <lines>all</lines>
+        <reason>Central test fixtures for database sessions, Redis clients, test users, and async utilities. Smoke tests should reuse these fixtures for consistency and to avoid duplication.</reason>
+      </artifact>
+      <artifact>
+        <path>.github/workflows/backend-ci.yml</path>
+        <kind>config</kind>
+        <symbol>Backend CI workflow</symbol>
+        <lines>1-100+</lines>
+        <reason>Existing CI/CD workflow for backend tests. Smoke tests will add a new job after unit tests. Shows environment variable pattern, service configuration (PostgreSQL, Redis), and test execution structure.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/pytest.ini</path>
+        <kind>config</kind>
+        <symbol>pytest configuration</symbol>
+        <lines>1-2</lines>
+        <reason>Current pytest config with asyncio_mode=auto. Will need to add smoke marker registration: markers = smoke: marks tests as smoke tests for production-like configuration</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="pytest" version=">=7.4.3,<8.0.0">Core testing framework</package>
+        <package name="pytest-asyncio" version=">=0.21.0">Async test support</package>
+        <package name="pytest-cov" version=">=6.3.0">Coverage reporting</package>
+        <package name="fastapi" version=">=0.114.2,<1.0.0">Web framework</package>
+        <package name="slowapi" version=">=0.1.9">Rate limiting with Redis</package>
+        <package name="redis" version=">=5.0.0">Redis client for rate limiting</package>
+        <package name="httpx" version=">=0.25.1,<1.0.0">HTTP client for testing</package>
+        <package name="asyncpg" version=">=0.29.0,<1.0.0">Async PostgreSQL driver</package>
+        <package name="httpx-oauth" version=">=0.16.1">OAuth implementation</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Smoke tests MUST run with RATE_LIMIT_ENABLED=true (production-like config) to catch SlowAPI Response parameter issues</constraint>
+    <constraint>Execution time MUST be < 2 minutes for fast feedback loop</constraint>
+    <constraint>Tests MUST be idempotent and isolated (no database state pollution between runs)</constraint>
+    <constraint>Smoke tests target LOCAL environment only - production testing has strict constraints (Story 3-0-7, TESTING_STRATEGY.md)</constraint>
+    <constraint>Use pytest markers (@pytest.mark.smoke) to filter smoke tests from full test suite</constraint>
+    <constraint>Reuse existing test fixtures from conftest.py - do not duplicate fixture code</constraint>
+    <constraint>Follow async-first testing patterns (pytest-asyncio, async def test functions)</constraint>
+    <constraint>CI/CD smoke test job must run AFTER unit tests but BEFORE deployment</constraint>
+    <constraint>CI/CD smoke test failures must BLOCK merge (set as required check)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>POST /auth/register</name>
+      <kind>REST endpoint</kind>
+      <signature>@conditional_limit("3 per hour") + Response parameter required</signature>
+      <path>backend/app/api/routes/auth.py:72-73</path>
+    </interface>
+    <interface>
+      <name>POST /auth/login</name>
+      <kind>REST endpoint</kind>
+      <signature>@conditional_limit("5 per 15 minutes") + Response parameter required</signature>
+      <path>backend/app/api/routes/auth.py:236-237</path>
+    </interface>
+    <interface>
+      <name>POST /auth/resend-verification</name>
+      <kind>REST endpoint</kind>
+      <signature>@conditional_limit("3 per hour") + Response parameter required</signature>
+      <path>backend/app/api/routes/auth.py:542-543</path>
+    </interface>
+    <interface>
+      <name>GET /auth/google/authorize</name>
+      <kind>REST endpoint</kind>
+      <signature>@conditional_limit("20 per minute") + Response parameter required</signature>
+      <path>backend/app/api/routes/auth.py:645-646</path>
+    </interface>
+    <interface>
+      <name>GET /auth/google/callback</name>
+      <kind>REST endpoint</kind>
+      <signature>@conditional_limit("20 per minute") + Response parameter required, returns JSON (not redirect)</signature>
+      <path>backend/app/api/routes/auth.py:723-724</path>
+    </interface>
+    <interface>
+      <name>GET /health</name>
+      <kind>REST endpoint</kind>
+      <signature>No authentication, returns {"status": "healthy"}</signature>
+      <path>backend/app/api/routes/health.py (test pattern: backend/tests/api/routes/test_health.py)</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/health</name>
+      <kind>REST endpoint</kind>
+      <signature>Detailed health check with database/Redis latency checks</signature>
+      <path>backend/app/api/routes/health.py (test pattern: backend/tests/api/routes/test_health.py:41-169)</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Testing standards from TESTING_STRATEGY.md and CONTRIBUTING.md: (1) Async-first testing with pytest-asyncio, (2) Test isolation and no database state pollution, (3) Reuse fixtures from conftest.py, (4) 70%+ test coverage requirement, (5) Full test suite must pass locally before push, (6) Production-like config for smoke tests (RATE_LIMIT_ENABLED=true, EMAIL_PROVIDER=console), (7) CI/CD integration with GitHub Actions, (8) E2E tests for critical user workflows</standards>
+    <locations>
+      <location>backend/tests/api/ - API endpoint tests</location>
+      <location>backend/tests/api/routes/ - Route-specific tests (test_health.py, test_login.py)</location>
+      <location>backend/tests/conftest.py - Central test fixtures</location>
+      <location>backend/pytest.ini - Pytest configuration (will add smoke marker)</location>
+      <location>scripts/ - Shell scripts for smoke tests and cleanup</location>
+      <location>.github/workflows/backend-ci.yml - CI/CD workflows</location>
+    </locations>
+    <ideas>
+      <test id="AC1" criteria="Smoke Test Script Created">
+        <idea>Create scripts/smoke-test.sh that sets RATE_LIMIT_ENABLED=true, EMAIL_PROVIDER=console, runs pytest with -m smoke marker, exits with non-zero on failure</idea>
+        <idea>Add pytest marker to backend/pytest.ini: markers = smoke: marks tests as smoke tests for production-like configuration</idea>
+      </test>
+      <test id="AC2" criteria="Authentication Endpoints Tested">
+        <idea>Test POST /auth/register with rate limiting enabled - verify 200 OK, Response parameter doesn't cause 500, rate limit headers present</idea>
+        <idea>Test POST /auth/login with rate limiting - verify 200 OK on valid credentials, 429 after 5 attempts in 15 min</idea>
+        <idea>Test POST /auth/resend-verification - verify email sent and rate limits enforced</idea>
+        <idea>Test GET /auth/google/authorize - verify redirect URL generated and rate limits work</idea>
+        <idea>Test GET /auth/google/callback - verify JSON response (not redirect), tokens returned correctly with mock OAuth provider from Story 3-0-9</idea>
+      </test>
+      <test id="AC3" criteria="Health Checks Validated">
+        <idea>Test GET /health - verify 200 OK and {"status": "healthy"}</idea>
+        <idea>Test GET /api/v1/health - verify database connectivity, PostgreSQL latency < 100ms</idea>
+        <idea>Test GET /api/v1/health - verify Redis connectivity, Redis latency < 100ms</idea>
+        <idea>Reuse test pattern from backend/tests/api/routes/test_health.py:19-169</idea>
+      </test>
+      <test id="AC4" criteria="RBAC Permission Enforcement">
+        <idea>Test owner role can access all endpoints - verify 200/success responses</idea>
+        <idea>Test manager role can access permitted endpoints - verify proper access control</idea>
+        <idea>Test analyst role has read-only access - verify write operations return 403</idea>
+        <idea>Test viewer role has minimal access - verify most operations return 403</idea>
+        <idea>Reuse RBAC test fixtures from backend/tests/api/test_rbac.py:28-409</idea>
+      </test>
+      <test id="AC5" criteria="CI/CD Integration">
+        <idea>Add new CI job "Smoke Tests" to .github/workflows/backend-ci.yml after unit tests job</idea>
+        <idea>Configure production-like env vars in CI: RATE_LIMIT_ENABLED=true, EMAIL_PROVIDER=console</idea>
+        <idea>Set job to block merge on failure (required check in GitHub branch protection)</idea>
+      </test>
+      <test id="AC6" criteria="Documentation Updated">
+        <idea>Add smoke test section to run_app.local.md with ./scripts/smoke-test.sh usage</idea>
+        <idea>Update CONTRIBUTING.md DoD to reference smoke tests as pre-push requirement</idea>
+        <idea>Document pytest marker usage and how to add new smoke tests</idea>
+      </test>
+    </ideas>
+  </tests>
+</story-context>

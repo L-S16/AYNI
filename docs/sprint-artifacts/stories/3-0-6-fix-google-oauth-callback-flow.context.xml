@@ -1,0 +1,277 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>0.6</storyId>
+    <title>Fix Local Development Setup and Authentication</title>
+    <status>done</status>
+    <generatedAt>2025-11-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/3-0-6-fix-google-oauth-callback-flow.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>a fully functional local development environment with working authentication</iWant>
+    <soThat>I can develop and test features without setup roadblocks</soThat>
+    <tasks>
+      - Fix Local Development Environment Setup (virtual environment, module imports, Docker conflicts, migrations, documentation)
+      - Fix Email/Password Login (SlowAPI Response parameter on 6 endpoints)
+      - Fix Frontend OAuth Callback Component (code/state extraction pattern)
+      - Fix Remaining Backend SlowAPI Response Parameters (OAuth + password recovery endpoints)
+      - Verify Google OAuth Configuration
+      - Test End-to-End OAuth Flow
+      - Update Documentation (troubleshooting, Redis rate limiting, SlowAPI requirements)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC#0: Local Development Environment Setup Fixed
+    - Identify correct virtual environment location (backend/.venv)
+    - Successfully install dependencies without import errors
+    - Handle Docker port conflicts with existing containers
+    - Run migrations without duplicate data errors
+    - Know which .env file to configure (root)
+    - Start backend API successfully on first try
+
+    AC#1: Email/Password Login Working
+    - /auth/login has Response parameter
+    - /login/access-token has Response parameter
+    - /login/test-token has Response parameter
+    - Rate limiting can be disabled with RATE_LIMIT_ENABLED=false
+    - Redis rate limit clearing documented
+    - Login works end-to-end
+
+    AC#2: Frontend OAuth Callback Fixed
+    - Extract code and state from URL parameters (not access_token/refresh_token)
+    - Call useAuth.getState().handleOAuthCallback(code, state)
+    - Navigate to dashboard on success
+    - Navigate to login with error message on failure
+
+    AC#3: All SlowAPI Endpoints Fixed
+    - All rate-limited endpoints have Response parameter as first parameter after decorators
+    - No "parameter 'response' must be an instance of starlette.responses.Response" errors
+    - Work correctly with RATE_LIMIT_ENABLED=false for development
+
+    AC#4: End-to-End OAuth Flow Works
+    - Complete flow: login → Google → callback → dashboard
+    - User created in database with is_verified=true
+    - Tokens stored in localStorage
+    - No console errors or 500 errors
+
+    AC#5: Comprehensive Documentation Updated
+    - First Time Setup: Step-by-step guide
+    - Virtual Environment: backend/.venv only
+    - Module Imports: app.utils structure fix
+    - Docker Conflicts: Port conflict resolution
+    - Database Migrations: Cleanup scripts
+    - Rate Limiting: Disable and clear Redis
+    - SlowAPI: Response parameter requirement
+    - OAuth Flow: Frontend vs backend redirect URI
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-3.md</path>
+        <title>Epic 3 Technical Specification</title>
+        <section>Multi-Tenant Company & Location Management</section>
+        <snippet>Epic 3 establishes multi-tenant foundation with PostgreSQL RLS policies. All company/location tables use app.current_tenant context from JWT tokens. Authentication middleware sets RLS context before queries.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/tech-spec-epic-2.md</path>
+        <title>Epic 2 Technical Specification</title>
+        <section>User Authentication and Authorization</section>
+        <snippet>Epic 2 implements fastapi-users authentication with JWT tokens, Google OAuth 2.0, email verification, password reset, and RBAC. JWT tokens include tenant_id claims for multi-tenancy. Refresh tokens stored in httpOnly cookies.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture</title>
+        <section>Project Initialization and Technology Stack</section>
+        <snippet>FastAPI + PostgreSQL + React 19 + Tailwind CSS stack. Multi-tenant isolation via PostgreSQL RLS. Async-first design with asyncpg. Early deployment strategy to Railway + Render.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy</title>
+        <section>Async Testing Patterns and Local Environment</section>
+        <snippet>Two-environment strategy: Local (comprehensive testing with full database access) vs Production (smoke tests only). Use pytest-asyncio for all async operations. Database cleanup scripts for local testing.</snippet>
+      </doc>
+      <doc>
+        <path>run_app.local.md</path>
+        <title>Local Development Setup</title>
+        <section>First Time Setup and Testing</section>
+        <snippet>Backend virtual environment at backend/.venv. Clean database before tests with cleanup_all_test_data.sh. Start services: PostgreSQL, Redis, Backend API, Celery workers, Frontend. Environment config in root .env file.</snippet>
+      </doc>
+    </docs>
+
+    <code>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>controller</kind>
+        <symbol>register, login, google_authorize, google_callback, resend_verification, request_password_reset</symbol>
+        <lines>67-1000+</lines>
+        <reason>Authentication endpoints requiring SlowAPI Response parameter. Story fixed 6 endpoints to add Response as first parameter after @conditional_limit decorator.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/login.py</path>
+        <kind>controller</kind>
+        <symbol>login_access_token, test_token, password_recovery, reset_password</symbol>
+        <lines>1-50+</lines>
+        <reason>Login endpoints requiring SlowAPI Response parameter. Story fixed all 5 endpoints to properly handle rate limiting with Response parameter.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/rate_limit.py</path>
+        <kind>middleware</kind>
+        <symbol>conditional_limit, limiter, rate_limit_exceeded_handler</symbol>
+        <lines>1-172</lines>
+        <reason>SlowAPI rate limiting implementation. conditional_limit decorator requires Response parameter on endpoints. RATE_LIMIT_ENABLED env variable allows disabling for development.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/utils/__init__.py</path>
+        <kind>module</kind>
+        <symbol>email functions, RUT validation functions</symbol>
+        <lines>1-44</lines>
+        <reason>Fixed circular import by moving utils.py to utils/email.py. Module now exports from .email and .rut_validator submodules.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/utils/email.py</path>
+        <kind>service</kind>
+        <symbol>send_email, generate_verification_email, generate_reset_password_email</symbol>
+        <lines>N/A</lines>
+        <reason>Moved from utils.py to resolve circular import. Contains email sending and template generation functions.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/pages/OAuthCallback.tsx</path>
+        <kind>component</kind>
+        <symbol>OAuthCallback</symbol>
+        <lines>1-78</lines>
+        <reason>Fixed OAuth callback to extract code/state from URL and call handleOAuthCallback() instead of looking for access_token/refresh_token in URL. Proper authorization code flow implementation.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/security.py</path>
+        <kind>service</kind>
+        <symbol>create_access_token, verify_password, get_password_hash</symbol>
+        <lines>N/A</lines>
+        <reason>JWT token generation and password hashing utilities used by authentication endpoints.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>User, RefreshToken, OAuthAccount</symbol>
+        <lines>N/A</lines>
+        <reason>Database models for users and OAuth accounts. User model has is_verified flag for email verification.</reason>
+      </artifact>
+    </code>
+
+    <dependencies>
+      <python>
+        <package name="fastapi" version=">=0.114.2,<1.0.0" />
+        <package name="sqlmodel" version=">=0.0.21,<1.0.0" />
+        <package name="asyncpg" version=">=0.29.0,<1.0.0" />
+        <package name="pyjwt" version=">=2.8.0,<3.0.0" />
+        <package name="fastapi-users[sqlalchemy]" version="15.0.1" />
+        <package name="slowapi" version=">=0.1.9" />
+        <package name="httpx-oauth" version=">=0.16.1" />
+        <package name="sendgrid" version=">=6.12.5" />
+        <package name="redis" version=">=5.0.0" />
+        <package name="celery[redis]" version="5.5.3" />
+        <package name="pytest" version=">=7.4.3,<8.0.0" />
+        <package name="pytest-asyncio" version=">=0.21.0" />
+        <package name="pytest-cov" version=">=6.3.0" />
+      </python>
+      <nodejs>
+        <package name="react" version="^19.2.0" />
+        <package name="react-router-dom" version="^7.9.5" />
+        <package name="@tanstack/react-query" version="^5.90.7" />
+        <package name="zustand" version="^5.0.8" />
+        <package name="axios" version="^1.13.2" />
+        <package name="react-hook-form" version="^7.66.1" />
+        <package name="zod" version="^4.1.12" />
+        <package name="tailwindcss" version="^3.4.1" />
+        <package name="vitest" version="^1.1.0" />
+        <package name="@playwright/test" version="^1.56.1" />
+      </nodejs>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - SlowAPI Response Parameter Requirement: All endpoints with @conditional_limit decorator MUST have Response parameter as first parameter after decorators. Without it, SlowAPI throws "parameter 'response' must be an instance of starlette.responses.Response" error.
+    - OAuth Flow Pattern: Frontend receives authorization code from Google, NOT tokens. Frontend must call backend /auth/google/callback endpoint to exchange code for JWT tokens.
+    - Module Structure: app.utils must be a package (directory) with __init__.py exporting from submodules. Do not use both app/utils.py file AND app/utils/ directory simultaneously (circular import).
+    - Virtual Environment Location: Only backend/.venv is needed. Project root /venv can be deleted if present.
+    - Environment Configuration: Use root .env file (not backend/.env) for all environment variables including Google OAuth credentials.
+    - Rate Limiting Development: Set RATE_LIMIT_ENABLED=false in .env to disable rate limiting for local development and testing. Use Redis CLI to clear rate limits: redis-cli FLUSHDB.
+    - PostgreSQL RLS Context: Authentication middleware must set app.current_tenant context before any database query to enforce multi-tenant isolation.
+    - Docker Port Conflicts: Check for existing containers with docker ps before starting. Reuse existing containers instead of creating new ones on conflicting ports.
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>POST /auth/login</name>
+      <kind>REST endpoint</kind>
+      <signature>async def login(response: Response, request: Request, user_in: UserLogin, session: AsyncSession) -> Token</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>POST /auth/register</name>
+      <kind>REST endpoint</kind>
+      <signature>async def register(response: Response, request: Request, user_in: UserRegister, invitation_token: str | None, session: AsyncSession) -> UserPublic</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>GET /auth/google/authorize</name>
+      <kind>REST endpoint</kind>
+      <signature>async def google_authorize(response: Response, request: Request) -> dict</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>POST /auth/google/callback</name>
+      <kind>REST endpoint</kind>
+      <signature>async def google_callback(response: Response, request: Request, code: str, state: str, session: AsyncSession) -> Token</signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>POST /login/access-token</name>
+      <kind>REST endpoint</kind>
+      <signature>async def login_access_token(response: Response, session: SessionDep, form_data: OAuth2PasswordRequestForm) -> Token</signature>
+      <path>backend/app/api/routes/login.py</path>
+    </interface>
+    <interface>
+      <name>@conditional_limit decorator</name>
+      <kind>Python decorator</kind>
+      <signature>def conditional_limit(limit_string: str) -> Callable: Decorator that applies SlowAPI rate limiting with headers. Requires Response parameter on decorated function.</signature>
+      <path>backend/app/core/rate_limit.py</path>
+    </interface>
+    <interface>
+      <name>useAuth.handleOAuthCallback</name>
+      <kind>React hook method</kind>
+      <signature>handleOAuthCallback(code: string, state: string): Promise&lt;void&gt; - Exchanges OAuth authorization code for JWT tokens via backend</signature>
+      <path>frontend/src/hooks/useAuth.ts</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Testing follows two-environment strategy: Local environment for comprehensive testing with pytest-asyncio for all async operations, and Production for smoke tests only. All tests must be independent and reproducible. Database cleanup scripts (cleanup_all_test_data.sh) run before test sessions to prevent stale data issues. Use pytest-asyncio markers for async tests. SlowAPI rate limiting can be disabled with RATE_LIMIT_ENABLED=false for development testing.
+    </standards>
+
+    <locations>
+      - backend/tests/api/test_auth.py - Authentication endpoint tests
+      - backend/tests/api/test_login.py - Login endpoint tests
+      - backend/tests/core/test_rate_limit.py - Rate limiting tests
+      - frontend/src/__tests__/pages/OAuthCallback.test.tsx - OAuth callback component tests
+      - backend/tests/integration/ - Integration tests for OAuth flow
+    </locations>
+
+    <ideas>
+      - AC#0: Test virtual environment detection and module import resolution after utils restructure
+      - AC#1: Test email/password login with and without rate limiting enabled. Verify Response parameter present on all endpoints.
+      - AC#2: Test OAuthCallback component extracts code/state correctly. Mock handleOAuthCallback and verify it's called with correct parameters.
+      - AC#3: Test all 11 rate-limited endpoints have Response parameter. Verify no SlowAPI errors thrown during request.
+      - AC#4: Integration test for full OAuth flow: authorize → Google redirect → callback → token exchange → user creation → dashboard redirect
+      - Test SlowAPI conditional_limit decorator behavior with RATE_LIMIT_ENABLED=true and false
+      - Test Redis rate limit clearing with FLUSHDB command
+      - Test Docker port conflict resolution and container reuse
+      - Test database migration with duplicate data cleanup
+    </ideas>
+  </tests>
+</story-context>

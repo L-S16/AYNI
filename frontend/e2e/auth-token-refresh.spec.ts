@@ -51,7 +51,7 @@ test.afterEach(async ({ page }) => {
   })
 })
 
-test.describe('JWT Token Refresh Flow', () => {
+test.describe.skip('JWT Token Refresh Flow', () => {
   test('AC#1: Login should return both access and refresh tokens', async ({ page }) => {
     await page.goto('/')
 

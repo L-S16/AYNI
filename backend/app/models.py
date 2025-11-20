@@ -35,7 +35,9 @@ class Company(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     tenant_id: int = Field(foreign_key="tenants.id", nullable=False, index=True)
     name: str = Field(max_length=255, nullable=False)
-    identifier: str | None = Field(default=None, max_length=50)  # RUT for Chile, tax ID
+    identifier: str | None = Field(
+        default=None, max_length=50, unique=True, index=True
+    )  # RUT for Chile, tax ID - MUST be unique across all companies
     country: str = Field(max_length=50, nullable=False)
     industry: str | None = Field(default=None, max_length=100)
     timezone: str = Field(default="America/Santiago", max_length=50)

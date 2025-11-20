@@ -7,16 +7,18 @@ import VerifyEmail from './pages/VerifyEmail'
 import OAuthCallback from './pages/OAuthCallback'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
+import CompanyCreate from './pages/CompanyCreate'
 import { useAuth } from './hooks/useAuth'
 import './App.css'
 
 function App() {
-  const { loadUser, isAuthenticated } = useAuth()
+  const { loadUser, isAuthenticated, isLoading } = useAuth()
 
   // Load user on app mount
   useEffect(() => {
     loadUser()
-  }, [loadUser])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <Router>
@@ -28,12 +30,19 @@ function App() {
         <Route path="/auth/callback" element={<OAuthCallback />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/company/create" element={<CompanyCreate />} />
 
         {/* Dashboard route (protected) */}
         <Route
           path="/dashboard"
           element={
-            isAuthenticated ? (
+            isLoading ? (
+              <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                  <p className="text-gray-600">Loading...</p>
+                </div>
+              </div>
+            ) : isAuthenticated ? (
               <div className="min-h-screen bg-gray-50 flex items-center justify-center">
                 <div className="text-center">
                   <h1 className="text-4xl font-bold text-gray-900 mb-4">

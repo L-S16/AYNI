@@ -24,7 +24,7 @@ interface AuthState {
 export const useAuth = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: false,
-  isLoading: false,
+  isLoading: true, // Start with loading=true to prevent premature redirects
   error: null,
 
   login: async (email: string, password: string) => {

@@ -20,7 +20,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
 from app.models import Location, User
-from tests.utils.utils import test_email
+from tests.utils.utils import test_email as make_test_email
 
 
 async def create_verified_user_with_company(
@@ -35,7 +35,7 @@ async def create_verified_user_with_company(
     Returns:
         Tuple of (auth_token, company_id, user_id)
     """
-    email = test_email(email_prefix)
+    email = make_test_email(email_prefix)
     password = "testpassword123"
 
     # Register user
@@ -99,7 +99,7 @@ async def test_list_locations_success(
     - Primary location appears first
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "list-locations", "21.111.111-1"
+        async_client, async_db, "list-locations", "21.111.111-9"
     )
 
     # List locations
@@ -130,10 +130,10 @@ async def test_list_locations_rls_isolation(
     """
     # Create two users with companies
     token1, company1_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "tenant1-loc", "31.111.111-1"
+        async_client, async_db, "tenant1-loc", "31.111.111-6"
     )
     token2, company2_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "tenant2-loc", "32.222.222-2"
+        async_client, async_db, "tenant2-loc", "32.222.222-K"
     )
 
     # User 1 tries to access User 2's company locations
@@ -160,7 +160,7 @@ async def test_create_location_with_address(
     Test creating a location with address only (AC#2, AC#3).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "create-loc-addr", "41.111.111-1"
+        async_client, async_db, "create-loc-addr", "41.111.111-3"
     )
 
     # Create location with address
@@ -226,7 +226,7 @@ async def test_create_location_both_address_and_website(
     Test creating a location with both address and website (AC#2).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "create-loc-both", "43.111.111-1"
+        async_client, async_db, "create-loc-both", "43.111.111-K"
     )
 
     response = await async_client.post(
@@ -254,7 +254,7 @@ async def test_create_location_neither_address_nor_website(
     Test creating location fails without address or website (AC#2).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "create-loc-fail", "44.111.111-1"
+        async_client, async_db, "create-loc-fail", "44.111.111-8"
     )
 
     response = await async_client.post(
@@ -284,7 +284,7 @@ async def test_update_location_success(
     Test updating a location (AC#4).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "update-loc", "51.111.111-1"
+        async_client, async_db, "update-loc", "51.111.111-0"
     )
 
     # Create a location to update
@@ -327,7 +327,7 @@ async def test_update_location_remove_both_address_and_website(
     Test updating a location to remove both address and website fails (AC#4).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "update-loc-fail", "52.111.111-1"
+        async_client, async_db, "update-loc-fail", "52.111.111-9"
     )
 
     # Create a location
@@ -363,7 +363,7 @@ async def test_delete_location_success(
     Test deleting a non-last location succeeds (AC#5).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "delete-loc", "61.111.111-1"
+        async_client, async_db, "delete-loc", "61.111.111-8"
     )
 
     # Create a second location
@@ -398,7 +398,7 @@ async def test_delete_last_location_fails(
     Test deleting the last location fails (AC#6).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "delete-last-loc", "62.111.111-1"
+        async_client, async_db, "delete-last-loc", "62.111.111-6"
     )
 
     # Get the primary (and only) location
@@ -433,7 +433,7 @@ async def test_set_primary_location_success(
     Test setting a location as primary (AC#7).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "set-primary", "71.111.111-1"
+        async_client, async_db, "set-primary", "71.111.111-5"
     )
 
     # Create a second location
@@ -479,7 +479,7 @@ async def test_set_primary_atomic_operation(
     Test that setting primary atomically unsets previous primary (AC#7).
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "atomic-primary", "72.111.111-1"
+        async_client, async_db, "atomic-primary", "72.111.111-3"
     )
 
     # Get original primary location
@@ -543,7 +543,7 @@ async def test_create_location_requires_manager_role(
     A full RBAC test would require creating users with different roles.
     """
     token, company_id, _ = await create_verified_user_with_company(
-        async_client, async_db, "rbac-create", "81.111.111-1"
+        async_client, async_db, "rbac-create", "81.111.111-2"
     )
 
     # Owner should be able to create locations

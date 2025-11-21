@@ -144,6 +144,34 @@ async def cleanup_orphans():
 asyncio.run(cleanup_orphans())
 " 2>&1 | grep -v "UserWarning"
 
+# Step 4: Reset demo_created flag for dev user (khujta@gmail.com)
+echo ""
+echo "Step 4: Resetting demo_created flag for dev user..."
+.venv/bin/python -c "
+import asyncio
+from app.core.db import async_session_maker
+from sqlalchemy import update
+from app.models import User
+
+async def reset_demo_flag():
+    async with async_session_maker() as session:
+        # Reset demo_created for khujta@gmail.com so demo option shows again
+        result = await session.execute(
+            update(User)
+            .where(User.email == 'khujta@gmail.com')
+            .values(demo_created=False)
+            .returning(User.email)
+        )
+        updated = result.fetchone()
+        if updated:
+            print(f'  Reset demo_created=False for {updated[0]}')
+        else:
+            print('  Dev user khujta@gmail.com not found (this is OK)')
+        await session.commit()
+
+asyncio.run(reset_demo_flag())
+" 2>&1 | grep -v "UserWarning"
+
 echo ""
 echo "✅ Cleanup complete! Database is ready for testing."
 echo ""

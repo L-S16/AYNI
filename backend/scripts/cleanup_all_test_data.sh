@@ -6,8 +6,9 @@
 #
 # This script:
 # 1. Cleans @example.com test users and their data
-# 2. Cleans orphaned tenants/companies/locations
-# 3. Reinitializes the database with just the superuser
+# 2. Cleans E2E test companies (named "E2E" or "Duplicate Test")
+# 3. Cleans orphaned tenants/companies/locations
+# 4. Reinitializes the database with just the superuser
 
 set -e
 
@@ -18,14 +19,73 @@ echo ""
 echo "Step 1: Deleting @example.com test users..."
 echo "DELETE TEST DATA" | .venv/bin/python ../scripts/cleanup_test_suite_data.py --confirm 2>&1 | grep -v "UserWarning" || true
 
-# Step 2: Clean orphaned tenants/companies/locations
+# Step 2: Clean E2E test companies
 echo ""
-echo "Step 2: Deleting orphaned tenants, companies, and locations..."
+echo "Step 2: Deleting E2E test companies..."
+.venv/bin/python -c "
+import asyncio
+from app.core.db import async_session_maker
+from sqlalchemy import select, delete, or_
+from app.models import Company, Location, Transaction
+
+async def cleanup_e2e_companies():
+    async with async_session_maker() as session:
+        # Find E2E test companies by name pattern
+        result = await session.execute(
+            select(Company.id, Company.name).where(
+                or_(
+                    Company.name.ilike('%E2E%'),
+                    Company.name == 'Duplicate Test',
+                    Company.name == 'Test Company',
+                )
+            )
+        )
+        e2e_companies = result.all()
+
+        if e2e_companies:
+            company_ids = [row[0] for row in e2e_companies]
+            print(f'  Found {len(company_ids)} E2E test companies')
+
+            # Get locations for these companies
+            result = await session.execute(
+                select(Location.id).where(Location.company_id.in_(company_ids))
+            )
+            location_ids = [row[0] for row in result.all()]
+
+            # Delete transactions first (FK constraint: transactions -> locations)
+            if location_ids:
+                result = await session.execute(
+                    delete(Transaction).where(Transaction.location_id.in_(location_ids))
+                )
+                print(f'  Deleted {result.rowcount} transactions')
+
+            # Delete locations
+            result = await session.execute(
+                delete(Location).where(Location.company_id.in_(company_ids))
+            )
+            print(f'  Deleted {result.rowcount} locations')
+
+            # Delete companies
+            result = await session.execute(
+                delete(Company).where(Company.id.in_(company_ids))
+            )
+            print(f'  Deleted {result.rowcount} companies')
+
+            await session.commit()
+        else:
+            print('  No E2E test companies found')
+
+asyncio.run(cleanup_e2e_companies())
+" 2>&1 | grep -v "UserWarning"
+
+# Step 3: Clean orphaned tenants/companies/locations
+echo ""
+echo "Step 3: Deleting orphaned tenants, companies, and locations..."
 .venv/bin/python -c "
 import asyncio
 from app.core.db import async_session_maker
 from sqlalchemy import select, func, delete
-from app.models import Company, Location, Tenant, User
+from app.models import Company, Location, Tenant, User, Transaction
 
 async def cleanup_orphans():
     async with async_session_maker() as session:
@@ -45,8 +105,21 @@ async def cleanup_orphans():
             )
             company_ids = [row[0] for row in result.all()]
 
-            # Delete locations first
             if company_ids:
+                # Get locations for these companies
+                result = await session.execute(
+                    select(Location.id).where(Location.company_id.in_(company_ids))
+                )
+                location_ids = [row[0] for row in result.all()]
+
+                # Delete transactions first (FK constraint: transactions -> locations)
+                if location_ids:
+                    result = await session.execute(
+                        delete(Transaction).where(Transaction.location_id.in_(location_ids))
+                    )
+                    print(f'  Deleted {result.rowcount} transactions')
+
+                # Delete locations
                 result = await session.execute(
                     delete(Location).where(Location.company_id.in_(company_ids))
                 )

@@ -8,6 +8,8 @@ import OAuthCallback from './pages/OAuthCallback'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import CompanyCreate from './pages/CompanyCreate'
+import Dashboard from './pages/Dashboard'
+import Upload from './pages/Upload'
 import { useAuth } from './hooks/useAuth'
 import './App.css'
 
@@ -32,7 +34,7 @@ function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/company/create" element={<CompanyCreate />} />
 
-        {/* Dashboard route (protected) */}
+        {/* Protected routes */}
         <Route
           path="/dashboard"
           element={
@@ -43,23 +45,23 @@ function App() {
                 </div>
               </div>
             ) : isAuthenticated ? (
+              <Dashboard />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route
+          path="/upload"
+          element={
+            isLoading ? (
               <div className="min-h-screen bg-gray-50 flex items-center justify-center">
                 <div className="text-center">
-                  <h1 className="text-4xl font-bold text-gray-900 mb-4">
-                    Welcome to Ayni Dashboard
-                  </h1>
-                  <p className="text-gray-600">You are successfully logged in!</p>
-                  <button
-                    onClick={() => {
-                      useAuth.getState().logout()
-                      window.location.href = '/login'
-                    }}
-                    className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
-                  >
-                    Logout
-                  </button>
+                  <p className="text-gray-600">Loading...</p>
                 </div>
               </div>
+            ) : isAuthenticated ? (
+              <Upload />
             ) : (
               <Navigate to="/login" replace />
             )

@@ -73,6 +73,37 @@ class Location(SQLModel, table=True):
 
 
 # ============================================================================
+# Transaction Models (Story 3.2 - Demo Data)
+# ============================================================================
+
+
+class Transaction(SQLModel, table=True):
+    """
+    Transaction model for storing raw transaction data.
+
+    Part of Epic 4 (CSV uploads) but minimal version added in Story 3.2
+    for demo company synthetic data generation.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="companies.id", index=True)
+    location_id: int = Field(foreign_key="locations.id", index=True)
+
+    # Transaction details
+    transaction_datetime: datetime = Field(index=True)
+    transaction_id: str = Field(max_length=100, index=True)
+    product_id: str = Field(max_length=100)
+    quantity: float
+    price_total: float
+    cost_total: float | None = None
+    margin: float | None = None
+    customer_id: str | None = Field(default=None, max_length=100)
+    category: str | None = Field(default=None, max_length=100)
+
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+# ============================================================================
 # User Models (Extended for Multi-Tenancy)
 # ============================================================================
 
@@ -137,6 +168,9 @@ class User(UserBase, table=True):
     is_verified: bool = Field(
         default=False, description="Email verification status"
     )  # fastapi-users uses is_verified instead of email_verified
+    demo_created: bool = Field(
+        default=False, description="Has user created demo company"
+    )  # Story 3.2: Track demo company creation for first-login flow
 
     # Multi-tenant and custom fields
     tenant_id: int | None = Field(default=None, foreign_key="tenants.id", index=True)

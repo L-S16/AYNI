@@ -11,8 +11,8 @@ import { test, expect } from '@playwright/test'
  */
 
 const TEST_USER = {
-  email: 'test@example.com',
-  password: 'Password123!',
+  email: 'khujta@gmail.com',
+  password: 'password.123',
 }
 
 const BASE_URL = 'http://localhost:5173'

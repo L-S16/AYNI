@@ -1063,6 +1063,21 @@ docker exec masmecrece-db-1 psql -U ayni_user -d ayni_dev -c "SELECT pg_terminat
 # To prevent this: Run the cleanup command before using DBeaver after running tests
 ```
 
+**Database locked by hanging pytest process:**
+```bash
+# If you can't query tables and the database seems locked, pytest processes may be holding connections.
+# Kill all hanging pytest processes:
+pkill -9 -f pytest
+
+# If that doesn't work, find and kill specific PIDs:
+ps aux | grep -E "pytest|python.*test" | grep -v grep
+# Note the PIDs from the output, then:
+kill -9 <PID1> <PID2> <PID3>
+
+# Then verify database is accessible:
+docker exec masmecrece-db-1 psql -U ayni_user -d ayni_dev -c 'SELECT id, email FROM "user" LIMIT 3;'
+```
+
 **Check for active connections and idle transactions:**
 ```bash
 # See what's blocking the database

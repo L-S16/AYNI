@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlmodel import col
 
 from app.api.deps import CurrentUser, SessionDep, set_tenant_context
@@ -186,8 +187,11 @@ async def get_my_company(
         )
 
     # Query company for current tenant (RLS automatically filters)
+    # Use selectinload to eagerly load locations to avoid lazy load issues with async
     result = await session.execute(
-        select(Company).where(Company.tenant_id == current_user.tenant_id)
+        select(Company)
+        .where(Company.tenant_id == current_user.tenant_id)
+        .options(selectinload(Company.locations))
     )
     company = result.scalar_one_or_none()
 
@@ -196,14 +200,5 @@ async def get_my_company(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Empresa no encontrada",
         )
-
-    # Load locations
-    locations_result = await session.execute(
-        select(Location).where(Location.company_id == company.id)
-    )
-    locations = locations_result.scalars().all()
-
-    # Attach locations to company for response
-    company.locations = list(locations)
 
     return company

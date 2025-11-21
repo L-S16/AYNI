@@ -1,6 +1,16 @@
 from fastapi import APIRouter
 
-from app.api.routes import auth, companies, health, items, login, private, users, utils
+from app.api.routes import (
+    auth,
+    companies,
+    demo,
+    health,
+    items,
+    login,
+    private,
+    users,
+    utils,
+)
 from app.api.v1.endpoints import monitoring, tasks
 from app.core.config import settings
 
@@ -12,6 +22,7 @@ api_router.include_router(users.router)
 api_router.include_router(utils.router)
 api_router.include_router(items.router)
 api_router.include_router(companies.router)
+api_router.include_router(demo.router, prefix="/demo", tags=["demo"])
 api_router.include_router(tasks.router, prefix="/tasks")
 api_router.include_router(monitoring.router, prefix="/monitoring")
 

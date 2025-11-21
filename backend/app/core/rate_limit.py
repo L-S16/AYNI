@@ -126,9 +126,12 @@ limiter = Limiter(
     # Use moving window strategy (more accurate than fixed window)
     strategy="moving-window",
     # Default limits (can be overridden per endpoint)
-    default_limits=["200 per day", "50 per hour"],
+    # When RATE_LIMIT_ENABLED=False, no default limits to avoid blocking requests
+    default_limits=["200 per day", "50 per hour"]
+    if settings.RATE_LIMIT_ENABLED
+    else [],
     # Enable automatic header injection (X-RateLimit-*)
-    headers_enabled=True,
+    headers_enabled=settings.RATE_LIMIT_ENABLED,
     # Swallow errors if Redis is unavailable (graceful degradation)
     swallow_errors=not settings.RATE_LIMIT_ENABLED,
 )
@@ -138,22 +141,17 @@ def conditional_limit(limit_string: str):
     """
     Conditional rate limiting decorator.
 
-    Always adds rate limit headers (X-RateLimit-*) for API transparency,
-    but only enforces limits when RATE_LIMIT_ENABLED=True.
+    Only enforces limits when RATE_LIMIT_ENABLED=True.
 
     When RATE_LIMIT_ENABLED=False:
-    - Headers are still injected (headers_enabled=True)
-    - Limits are not enforced (swallow_errors=True)
-    - No Redis connection needed (storage_uri=None uses in-memory)
-
-    This allows tests to verify header presence while avoiding actual
-    rate limiting enforcement.
+    - Rate limiting is completely bypassed (no limit enforcement)
+    - No Redis connection needed
 
     Args:
         limit_string: Rate limit string (e.g., "5 per 15 minutes")
 
     Returns:
-        Decorator function that applies rate limiting with headers
+        Decorator function that applies rate limiting conditionally
 
     Usage:
         @conditional_limit("3 per hour")
@@ -162,10 +160,10 @@ def conditional_limit(limit_string: str):
     """
 
     def decorator(func):
-        # Always apply the limiter decorator to inject headers
-        # When RATE_LIMIT_ENABLED=False:
-        # - limiter.swallow_errors=True (line 132) prevents actual enforcement
-        # - limiter.storage_uri=None uses in-memory storage for header calculation
-        return limiter.limit(limit_string)(func)
+        # Only apply rate limiting when enabled
+        if settings.RATE_LIMIT_ENABLED:
+            return limiter.limit(limit_string)(func)
+        # When disabled, return the function unchanged (no rate limiting)
+        return func
 
     return decorator

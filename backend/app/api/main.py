@@ -6,6 +6,7 @@ from app.api.routes import (
     demo,
     health,
     items,
+    locations,
     login,
     private,
     users,
@@ -22,6 +23,7 @@ api_router.include_router(users.router)
 api_router.include_router(utils.router)
 api_router.include_router(items.router)
 api_router.include_router(companies.router)
+api_router.include_router(locations.router)
 api_router.include_router(demo.router, prefix="/demo", tags=["demo"])
 api_router.include_router(tasks.router, prefix="/tasks")
 api_router.include_router(monitoring.router, prefix="/monitoring")

@@ -5,10 +5,9 @@ Story 3.3: Multi-Location Management (Progressive Enhancement)
 Handles location CRUD operations with RLS and RBAC enforcement.
 """
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, status
 
-from app.api.deps import CurrentUser, SessionDep, require_role
-from app.models import User, UserRole
+from app.api.deps import CurrentUser, SessionDep, check_company_role
 from app.schemas.location import (
     LocationCreate,
     LocationListResponse,
@@ -64,7 +63,7 @@ async def create_location(
     company_id: int,
     location_in: LocationCreate,
     session: SessionDep,
-    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+    current_user: CurrentUser,
 ) -> LocationSingleResponse:
     """
     Create a new location for a company (AC#2, AC#3).
@@ -80,11 +79,14 @@ async def create_location(
     - Subsequent locations default to is_primary=FALSE
 
     ## Authorization:
-    - Only Owner or Manager roles can create locations (RBAC)
+    - Only Owner or Manager roles can create locations (per-company RBAC)
 
     ## Returns:
     - Created location with success message
     """
+    # Check if user has owner or manager role for THIS company
+    await check_company_role(session, current_user.id, company_id, ["owner", "manager"])
+
     location = await location_service.create_location(
         session, company_id, current_user.tenant_id, location_in
     )
@@ -132,7 +134,7 @@ async def update_location(
     location_id: int,
     location_in: LocationUpdate,
     session: SessionDep,
-    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+    current_user: CurrentUser,
 ) -> LocationSingleResponse:
     """
     Update a location (AC#4).
@@ -148,11 +150,22 @@ async def update_location(
     - Validation ensures address OR website remains after update
 
     ## Authorization:
-    - Only Owner or Manager roles can update locations (RBAC)
+    - Only Owner or Manager roles can update locations (per-company RBAC)
 
     ## Returns:
     - Updated location with success message
     """
+    # First, get the location to check which company it belongs to
+    location = await location_service.get_location_for_company(
+        session, location_id, current_user.tenant_id
+    )
+
+    # Check if user has owner or manager role for this location's company
+    await check_company_role(
+        session, current_user.id, location.company_id, ["owner", "manager"]
+    )
+
+    # Now update the location
     location = await location_service.update_location(
         session, location_id, current_user.tenant_id, location_in
     )
@@ -171,7 +184,7 @@ async def update_location(
 async def delete_location(
     location_id: int,
     session: SessionDep,
-    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+    current_user: CurrentUser,
 ) -> None:
     """
     Delete a location (AC#5, AC#6).
@@ -182,7 +195,7 @@ async def delete_location(
     - CASCADE deletes associated transactions and aggregates
 
     ## Authorization:
-    - Only Owner or Manager roles can delete locations (RBAC)
+    - Only Owner or Manager roles can delete locations (per-company RBAC)
 
     ## Errors:
     - 400: Cannot delete last location
@@ -191,6 +204,17 @@ async def delete_location(
     ## Returns:
     - 204 No Content on success
     """
+    # First, get the location to check which company it belongs to
+    location = await location_service.get_location_for_company(
+        session, location_id, current_user.tenant_id
+    )
+
+    # Check if user has owner or manager role for this location's company
+    await check_company_role(
+        session, current_user.id, location.company_id, ["owner", "manager"]
+    )
+
+    # Now delete the location
     await location_service.delete_location(session, location_id, current_user.tenant_id)
 
 
@@ -206,7 +230,7 @@ async def delete_location(
 async def set_primary_location(
     location_id: int,
     session: SessionDep,
-    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER)),
+    current_user: CurrentUser,
 ) -> LocationSingleResponse:
     """
     Set a location as the primary location (AC#7).
@@ -216,11 +240,22 @@ async def set_primary_location(
     - Only one location can be primary at any time (enforced by unique index)
 
     ## Authorization:
-    - Only Owner or Manager roles can set primary location (RBAC)
+    - Only Owner or Manager roles can set primary location (per-company RBAC)
 
     ## Returns:
     - Updated location (now primary) with success message
     """
+    # First, get the location to check which company it belongs to
+    location = await location_service.get_location_for_company(
+        session, location_id, current_user.tenant_id
+    )
+
+    # Check if user has owner or manager role for this location's company
+    await check_company_role(
+        session, current_user.id, location.company_id, ["owner", "manager"]
+    )
+
+    # Now set this location as primary
     location = await location_service.set_primary_location(
         session, location_id, current_user.tenant_id
     )

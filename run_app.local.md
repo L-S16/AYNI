@@ -205,6 +205,9 @@ docker compose up -d redis db
 # Verify services are healthy
 docker ps
 
+# Run database migrations (IMPORTANT: First time or after pulling new code)
+cd backend && uv run alembic upgrade head
+
 # Start backend API (in one terminal)
 cd backend && uv run uvicorn app.main:app --reload
 
@@ -1018,6 +1021,23 @@ cd backend
 
 # Then retry migrations
 uv run alembic upgrade head
+```
+
+**Error: "column user.demo_created does not exist":**
+```bash
+# This means migrations haven't been run yet or are out of date
+# First check if there are existing locations with invalid data:
+docker exec ayni-db-1 psql -U ayni_user -d ayni_dev -c \
+  "UPDATE locations SET address = 'Default Address' \
+   WHERE address IS NULL AND website IS NULL AND deleted_at IS NULL;"
+
+# Then run migrations:
+cd backend
+uv run alembic upgrade head
+
+# Verify current migration version:
+uv run alembic current
+# Should show: a1b2c3d4e5f6 (head)
 ```
 
 **ImportError: cannot import name 'X' from 'app.utils':**

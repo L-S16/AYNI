@@ -144,32 +144,48 @@ async def cleanup_orphans():
 asyncio.run(cleanup_orphans())
 " 2>&1 | grep -v "UserWarning"
 
-# Step 4: Reset demo_created flag for dev user (khujta@gmail.com)
+# Step 4: Reset demo_created flag and ensure tenant associations for dev users
 echo ""
-echo "Step 4: Resetting demo_created flag for dev user..."
+echo "Step 4: Resetting demo_created flag and ensuring tenant associations for dev users..."
 .venv/bin/python -c "
 import asyncio
 from app.core.db import async_session_maker
-from sqlalchemy import update
-from app.models import User
+from sqlalchemy import select, update, or_
+from app.models import User, Tenant
 
-async def reset_demo_flag():
+async def reset_demo_and_ensure_tenant():
     async with async_session_maker() as session:
-        # Reset demo_created for khujta@gmail.com so demo option shows again
+        # Get dev users
         result = await session.execute(
-            update(User)
-            .where(User.email == 'khujta@gmail.com')
-            .values(demo_created=False)
-            .returning(User.email)
+            select(User).where(
+                or_(
+                    User.email == 'khujta@gmail.com',
+                    User.email == 'brownbullforest@gmail.com'
+                )
+            )
         )
-        updated = result.fetchone()
-        if updated:
-            print(f'  Reset demo_created=False for {updated[0]}')
-        else:
-            print('  Dev user khujta@gmail.com not found (this is OK)')
+        dev_users = result.scalars().all()
+
+        if not dev_users:
+            print('  No dev users found (this is OK)')
+            return
+
+        for user in dev_users:
+            # Ensure user has a tenant
+            if not user.tenant_id:
+                new_tenant = Tenant()
+                session.add(new_tenant)
+                await session.flush()
+                user.tenant_id = new_tenant.id
+                print(f'  Created tenant {new_tenant.id} for {user.email}')
+
+            # Reset demo_created flag
+            user.demo_created = False
+            print(f'  Reset demo_created=False for {user.email}')
+
         await session.commit()
 
-asyncio.run(reset_demo_flag())
+asyncio.run(reset_demo_and_ensure_tenant())
 " 2>&1 | grep -v "UserWarning"
 
 echo ""

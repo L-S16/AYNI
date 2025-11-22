@@ -10,6 +10,7 @@ import ResetPassword from './pages/ResetPassword'
 import CompanyCreate from './pages/CompanyCreate'
 import Dashboard from './pages/Dashboard'
 import Upload from './pages/Upload'
+import Settings from './pages/Settings'
 import { useAuth } from './hooks/useAuth'
 import './App.css'
 
@@ -62,6 +63,22 @@ function App() {
               </div>
             ) : isAuthenticated ? (
               <Upload />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            isLoading ? (
+              <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                  <p className="text-gray-600">Loading...</p>
+                </div>
+              </div>
+            ) : isAuthenticated ? (
+              <Settings />
             ) : (
               <Navigate to="/login" replace />
             )

@@ -12,7 +12,7 @@ from app.api.routes import (
     users,
     utils,
 )
-from app.api.v1.endpoints import monitoring, tasks
+from app.api.v1.endpoints import analytics, monitoring, tasks
 from app.core.config import settings
 
 api_router = APIRouter()
@@ -25,6 +25,7 @@ api_router.include_router(items.router)
 api_router.include_router(companies.router)
 api_router.include_router(locations.router)
 api_router.include_router(demo.router, prefix="/demo", tags=["demo"])
+api_router.include_router(analytics.router, prefix="/analytics", tags=["analytics"])
 api_router.include_router(tasks.router, prefix="/tasks")
 api_router.include_router(monitoring.router, prefix="/monitoring")
 

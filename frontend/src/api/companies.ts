@@ -20,6 +20,8 @@ export interface Company {
   identifier: string | null
   industry: string | null
   timezone: string
+  currency: string // Story 3.5
+  fiscal_year_start: number // Story 3.5
   opt_in_benchmarking: boolean
   is_demo: boolean
   created_at: string
@@ -66,11 +68,13 @@ export async function createCompany(
 /**
  * Get current user's company with locations
  *
+ * @param companyId - Optional company ID to fetch specific company
  * @returns Current user's company or null if no company
  */
-export async function getMyCompany(): Promise<CompanyWithLocations | null> {
+export async function getMyCompany(companyId?: number): Promise<CompanyWithLocations | null> {
   try {
-    const response = await apiClient.get<CompanyWithLocations>('/companies/me')
+    const url = companyId ? `/companies/me?company_id=${companyId}` : '/companies/me'
+    const response = await apiClient.get<CompanyWithLocations>(url)
     return response.data
   } catch (error: unknown) {
     const axiosError = error as { response?: { status?: number } }

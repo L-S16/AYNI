@@ -41,6 +41,8 @@ class Company(SQLModel, table=True):
     country: str = Field(max_length=50, nullable=False)
     industry: str | None = Field(default=None, max_length=100)
     timezone: str = Field(default="America/Santiago", max_length=50)
+    currency: str = Field(default="CLP", max_length=3)  # Story 3.5
+    fiscal_year_start: int = Field(default=1, ge=1, le=12)  # Story 3.5
     opt_in_benchmarking: bool = Field(default=True)
     is_demo: bool = Field(default=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -70,6 +72,44 @@ class Location(SQLModel, table=True):
 
     # Relationships
     company: Company | None = Relationship(back_populates="locations")
+
+
+# ============================================================================
+# User-Company Junction Table (Story 3.4 - Multi-Company Support)
+# ============================================================================
+
+
+class UserCompany(SQLModel, table=True):
+    """
+    Junction table linking users to companies with role-based access.
+
+    Enables multi-company support where one user can access multiple companies.
+    User.tenant_id represents the CURRENTLY SELECTED company's tenant.
+    This table tracks ALL companies a user has access to.
+
+    Story 3.4: Company Switcher for Multi-Company Users
+    """
+
+    __tablename__ = "user_companies"
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    company_id: int = Field(
+        foreign_key="companies.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    role: str = Field(
+        max_length=20,
+        nullable=False,
+        description="User role for this company: owner, manager, analyst, viewer",
+    )
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    class Config:
+        """SQLModel config for unique constraint"""
+
+        table_args = {"unique_together": ("user_id", "company_id")}
 
 
 # ============================================================================

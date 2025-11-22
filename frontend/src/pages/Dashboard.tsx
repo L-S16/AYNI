@@ -1,24 +1,38 @@
 /**
- * Dashboard Page - Main application page with demo integration
+ * Dashboard Page - Main application page with location filtering
  * Story 3.2 - Integration of demo components (Tasks 8, 10)
+ * Story 3.6 - Multi-Location Dashboard View Toggle (Tasks 3-6)
  */
 
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getDemoStatus } from '../api/demo'
 import { getMyCompany, type Company } from '../api/companies'
+import { getDashboardData, type DashboardData } from '../api/analytics'
 import { showError } from '../utils/toast'
 import { IndustrySelectionModal } from '../components/demo/IndustrySelectionModal'
 import { DemoBanner } from '../components/demo/DemoBanner'
 import { DemoIndicator } from '../components/demo/DemoIndicator'
 import { Spinner } from '../components/common/Spinner'
+import { CompanySwitcher } from '../components/navigation/CompanySwitcher'
+import { LocationBreakdownPanel } from '../components/dashboard/LocationBreakdownPanel'
+import { DashboardBreadcrumb } from '../components/dashboard/DashboardBreadcrumb'
 import { useAuth } from '../hooks/useAuth'
 
 export default function Dashboard() {
   const { logout } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [company, setCompany] = useState<Company | null>(null)
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null)
   const [showIndustryModal, setShowIndustryModal] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [isDashboardLoading, setIsDashboardLoading] = useState(false)
+
+  // Get company_id and location_id from URL query params (AC#4)
+  const companyIdParam = searchParams.get('company_id')
+  const locationIdParam = searchParams.get('location_id')
+  const companyId = companyIdParam ? parseInt(companyIdParam, 10) : undefined
+  const locationId = locationIdParam ? parseInt(locationIdParam, 10) : null
 
   useEffect(() => {
     async function initialize() {
@@ -26,11 +40,23 @@ export default function Dashboard() {
         // Check demo status
         const demoStatus = await getDemoStatus()
 
-        // Load company
-        const companyData = await getMyCompany()
+        // Load company - pass company_id if available
+        const companyData = await getMyCompany(companyId)
 
         if (companyData) {
           setCompany(companyData)
+
+          // Load dashboard data (AC#1, AC#2)
+          try {
+            setIsDashboardLoading(true)
+            const dashboard = await getDashboardData(companyData.id, locationId)
+            setDashboardData(dashboard.data)
+          } catch (dashErr) {
+            console.error('Error loading dashboard data:', dashErr)
+            showError('Error al cargar datos del dashboard')
+          } finally {
+            setIsDashboardLoading(false)
+          }
         } else if (
           !demoStatus.data.demo_created &&
           !demoStatus.data.has_companies
@@ -47,7 +73,7 @@ export default function Dashboard() {
     }
 
     initialize()
-  }, [])
+  }, [companyId, locationId])
 
   const handleModalSuccess = () => {
     setShowIndustryModal(false)
@@ -57,6 +83,20 @@ export default function Dashboard() {
   const handleModalClose = () => {
     setShowIndustryModal(false)
     // User chose to skip demo, can create real company instead
+  }
+
+  // Handle location click to drill down (AC#2)
+  const handleLocationClick = (selectedLocationId: number) => {
+    const params = new URLSearchParams(searchParams)
+    params.set('location_id', selectedLocationId.toString())
+    setSearchParams(params)
+  }
+
+  // Handle return to company view (AC#5)
+  const handleReturnToCompanyView = () => {
+    const params = new URLSearchParams(searchParams)
+    params.delete('location_id')
+    setSearchParams(params)
   }
 
   if (isLoading) {
@@ -87,15 +127,19 @@ export default function Dashboard() {
                 {/* Demo Indicator - AC#8 */}
                 {company?.is_demo && <DemoIndicator size="md" />}
               </div>
-              <button
-                onClick={() => {
-                  logout()
-                  window.location.href = '/login'
-                }}
-                className="px-4 py-2 bg-sky-600 text-white rounded-md hover:bg-sky-700 transition-colors"
-              >
-                Cerrar Sesión
-              </button>
+              <div className="flex items-center gap-4">
+                {/* Story 3.4: Company Switcher - AC#1 */}
+                <CompanySwitcher />
+                <button
+                  onClick={() => {
+                    logout()
+                    window.location.href = '/login'
+                  }}
+                  className="px-4 py-2 bg-sky-600 text-white rounded-md hover:bg-sky-700 transition-colors"
+                >
+                  Cerrar Sesión
+                </button>
+              </div>
             </div>
           </div>
         </header>
@@ -104,53 +148,25 @@ export default function Dashboard() {
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           {company ? (
             <>
-              {/* Company Info Card */}
-              <div className="bg-white rounded-lg shadow p-6 mb-8">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2 flex items-center">
-                      {company.name}
-                      {company.is_demo && (
-                        <DemoIndicator size="sm" className="ml-3" />
-                      )}
-                    </h2>
-                    <div className="text-sm text-gray-600 space-y-1">
-                      <p>
-                        <span className="font-medium">País:</span> {company.country}
-                      </p>
-                      {company.industry && (
-                        <p>
-                          <span className="font-medium">Industria:</span>{' '}
-                          {company.industry}
-                        </p>
-                      )}
-                      <p>
-                        <span className="font-medium">Zona Horaria:</span>{' '}
-                        {company.timezone}
-                      </p>
-                    </div>
-                  </div>
-                  {!company.is_demo && (
-                    <Link
-                      to="/settings"
-                      className="text-sky-600 hover:text-sky-700 text-sm font-medium"
-                    >
-                      Configuración →
-                    </Link>
-                  )}
-                </div>
-              </div>
+              {/* Breadcrumb Navigation - AC#2, AC#5 */}
+              {dashboardData && (
+                <DashboardBreadcrumb
+                  companyName={company.name}
+                  locationName={dashboardData.location_name}
+                  onCompanyClick={handleReturnToCompanyView}
+                />
+              )}
 
-              {/* Quick Actions */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Upload Data */}
-                <Link
-                  to="/upload"
-                  className="bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow group"
-                >
-                  <div className="flex items-center mb-4">
+              {/* View All Locations Button - AC#5 */}
+              {dashboardData?.location_id && (
+                <div className="mb-6">
+                  <button
+                    onClick={handleReturnToCompanyView}
+                    className="inline-flex items-center px-4 py-2 bg-sky-600 text-white rounded-md hover:bg-sky-700 transition-colors"
+                    type="button"
+                  >
                     <svg
-                      className="w-8 h-8 text-sky-500 group-hover:text-sky-600"
+                      className="w-4 h-4 mr-2"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -159,99 +175,179 @@ export default function Dashboard() {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={2}
-                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                        d="M15 19l-7-7 7-7"
                       />
                     </svg>
-                    {company.is_demo && (
-                      <span className="ml-auto">
+                    Ver Todas las Ubicaciones
+                  </button>
+                </div>
+              )}
+
+              {/* Dashboard Data Loading */}
+              {isDashboardLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Spinner size="lg" />
+                </div>
+              ) : (
+                <>
+                  {/* Location Breakdown Panel - AC#1, AC#3 */}
+                  {dashboardData?.location_breakdown && (
+                    <LocationBreakdownPanel
+                      locations={dashboardData.location_breakdown}
+                      onLocationClick={handleLocationClick}
+                    />
+                  )}
+
+                  {/* Company Info Card */}
+                  <div className="bg-white rounded-lg shadow p-6 mb-8">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h2 className="text-2xl font-bold text-gray-900 mb-2 flex items-center">
+                          {company.name}
+                          {company.is_demo && (
+                            <DemoIndicator size="sm" className="ml-3" />
+                          )}
+                        </h2>
+                        <div className="text-sm text-gray-600 space-y-1">
+                          <p>
+                            <span className="font-medium">País:</span> {company.country}
+                          </p>
+                          {company.industry && (
+                            <p>
+                              <span className="font-medium">Industria:</span>{' '}
+                              {company.industry}
+                            </p>
+                          )}
+                          <p>
+                            <span className="font-medium">Zona Horaria:</span>{' '}
+                            {company.timezone}
+                          </p>
+                        </div>
+                      </div>
+                      {!company.is_demo && (
+                        <Link
+                          to="/settings"
+                          className="text-sky-600 hover:text-sky-700 text-sm font-medium"
+                        >
+                          Configuración →
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Quick Actions */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* Upload Data */}
+                    <Link
+                      to="/upload"
+                      className="bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow group"
+                    >
+                      <div className="flex items-center mb-4">
                         <svg
-                          className="w-5 h-5 text-gray-400"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
+                          className="w-8 h-8 text-sky-500 group-hover:text-sky-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
                         >
                           <path
-                            fillRule="evenodd"
-                            d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
-                            clipRule="evenodd"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                           />
                         </svg>
-                      </span>
-                    )}
+                        {company.is_demo && (
+                          <span className="ml-auto">
+                            <svg
+                              className="w-5 h-5 text-gray-400"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                        Subir Datos CSV
+                      </h3>
+                      <p className="text-sm text-gray-600">
+                        {company.is_demo
+                          ? 'Requiere empresa real'
+                          : 'Importa tus transacciones'}
+                      </p>
+                    </Link>
+
+                    {/* Analytics */}
+                    <div className="bg-white rounded-lg shadow p-6 opacity-50">
+                      <svg
+                        className="w-8 h-8 text-gray-400 mb-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                        />
+                      </svg>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                        Analíticas
+                      </h3>
+                      <p className="text-sm text-gray-600">
+                        Próximamente en Epic 5
+                      </p>
+                    </div>
+
+                    {/* Benchmarking */}
+                    <div className="bg-white rounded-lg shadow p-6 opacity-50">
+                      <svg
+                        className="w-8 h-8 text-gray-400 mb-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
+                        />
+                      </svg>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                        Benchmarking
+                      </h3>
+                      <p className="text-sm text-gray-600">
+                        Próximamente en Epic 7
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    Subir Datos CSV
-                  </h3>
-                  <p className="text-sm text-gray-600">
-                    {company.is_demo
-                      ? 'Requiere empresa real'
-                      : 'Importa tus transacciones'}
-                  </p>
-                </Link>
 
-                {/* Analytics */}
-                <div className="bg-white rounded-lg shadow p-6 opacity-50">
-                  <svg
-                    className="w-8 h-8 text-gray-400 mb-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                    />
-                  </svg>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    Analíticas
-                  </h3>
-                  <p className="text-sm text-gray-600">
-                    Próximamente en Epic 5
-                  </p>
-                </div>
-
-                {/* Benchmarking */}
-                <div className="bg-white rounded-lg shadow p-6 opacity-50">
-                  <svg
-                    className="w-8 h-8 text-gray-400 mb-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                    />
-                  </svg>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    Benchmarking
-                  </h3>
-                  <p className="text-sm text-gray-600">
-                    Próximamente en Epic 7
-                  </p>
-                </div>
-              </div>
-
-              {/* Demo Info */}
-              {company.is_demo && (
-                <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-blue-900 mb-2">
-                    Explorando con Datos Demo
-                  </h3>
-                  <p className="text-blue-800 mb-4">
-                    Esta empresa demo incluye 10,000 transacciones de los últimos 12
-                    meses con patrones realistas de la industria {company.industry}.
-                  </p>
-                  <Link
-                    to="/company/create"
-                    className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                  >
-                    Crear Mi Empresa Real →
-                  </Link>
-                </div>
+                  {/* Demo Info */}
+                  {company.is_demo && (
+                    <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
+                      <h3 className="text-lg font-semibold text-blue-900 mb-2">
+                        Explorando con Datos Demo
+                      </h3>
+                      <p className="text-blue-800 mb-4">
+                        Esta empresa demo incluye 10,000 transacciones de los últimos 12
+                        meses con patrones realistas de la industria {company.industry}.
+                      </p>
+                      <Link
+                        to="/company/create"
+                        className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                      >
+                        Crear Mi Empresa Real →
+                      </Link>
+                    </div>
+                  )}
+                </>
               )}
             </>
           ) : (

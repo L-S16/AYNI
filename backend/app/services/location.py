@@ -241,6 +241,9 @@ async def delete_location(
     Prevents deletion of the last location for a company.
     Uses hard delete (CASCADE handles transactions/aggregates).
 
+    Operation is wrapped in an explicit nested transaction to ensure atomicity
+    when reassigning primary location during deletion.
+
     Args:
         session: Database session with RLS context set
         location_id: ID of the location to delete
@@ -269,25 +272,30 @@ async def delete_location(
             detail="No puedes eliminar la última ubicación. Una empresa debe tener al menos una ubicación.",
         )
 
-    # If deleting the primary location, need to assign a new primary
-    if location.is_primary:
-        # Find another location to make primary
-        result = await session.execute(
-            select(Location)
-            .where(
-                Location.company_id == location.company_id,
-                Location.id != location_id,
-                Location.deleted_at.is_(None),
+    # Wrap deletion and primary reassignment in nested transaction for atomicity
+    # This prevents race condition where deletion succeeds but primary reassignment fails
+    async with session.begin_nested():
+        # If deleting the primary location, need to assign a new primary
+        if location.is_primary:
+            # Find another location to make primary
+            result = await session.execute(
+                select(Location)
+                .where(
+                    Location.company_id == location.company_id,
+                    Location.id != location_id,
+                    Location.deleted_at.is_(None),
+                )
+                .limit(1)
             )
-            .limit(1)
-        )
-        new_primary = result.scalar_one_or_none()
-        if new_primary:
-            new_primary.is_primary = True
-            session.add(new_primary)
+            new_primary = result.scalar_one_or_none()
+            if new_primary:
+                new_primary.is_primary = True
+                session.add(new_primary)
 
-    # Hard delete the location
-    await session.delete(location)
+        # Hard delete the location
+        await session.delete(location)
+
+    # Commit the outer transaction
     await session.commit()
 
 
@@ -329,6 +337,8 @@ async def set_primary_location(
         current_primary.is_primary = False
         current_primary.updated_at = datetime.utcnow()
         session.add(current_primary)
+        # Flush to ensure constraint is satisfied before setting new primary
+        await session.flush()
 
     # Set new primary
     location.is_primary = True

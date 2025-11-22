@@ -6,13 +6,25 @@ Handles Chilean RUT validation and company creation/update operations.
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.utils.rut_validator import validate_and_format_rut
 
 
 class CompanyCreate(BaseModel):
     """Schema for creating a new company"""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "name": "Mi Restaurante",
+                "country": "CL",
+                "identifier": "12.345.678-5",
+                "industry": "Restaurant",
+                "timezone": "America/Santiago",
+            }
+        }
+    )
 
     name: str = Field(..., min_length=1, max_length=255, description="Company name")
     country: str = Field(
@@ -66,24 +78,87 @@ class CompanyCreate(BaseModel):
             # For non-Chilean companies, just clean up whitespace
             return v.strip()
 
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "name": "Mi Restaurante",
-                "country": "CL",
-                "identifier": "12.345.678-5",
-                "industry": "Restaurant",
-                "timezone": "America/Santiago",
-            }
-        }
-
 
 class CompanyUpdate(BaseModel):
-    """Schema for updating company settings"""
+    """Schema for updating company settings (Story 3.5)"""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "name": "Mi Restaurante Actualizado",
+                "industry": "Distributor",
+                "timezone": "America/Santiago",
+                "currency": "USD",
+                "fiscal_year_start": 4,
+            }
+        }
+    )
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     industry: str | None = Field(default=None, max_length=100)
     timezone: str | None = Field(default=None, max_length=50)
+    currency: str | None = Field(
+        default=None,
+        min_length=3,
+        max_length=3,
+        description="Currency code (CLP, USD, EUR)",
+    )
+    fiscal_year_start: int | None = Field(
+        default=None, ge=1, le=12, description="Fiscal year start month (1-12)"
+    )
+
+    @field_validator("industry")
+    @classmethod
+    def validate_industry(cls, v: str | None) -> str | None:
+        """Validate industry against allowed values (matches frontend dropdown)"""
+        if v is None:
+            return v
+
+        allowed_industries = [
+            "Restaurant",
+            "Distributor",
+            "Clothing",
+            "Electronics",
+            "Medical",
+            "Other",
+        ]
+        if v not in allowed_industries:
+            raise ValueError(
+                f"Industry must be one of: {', '.join(allowed_industries)}"
+            )
+        return v
+
+    @field_validator("currency")
+    @classmethod
+    def validate_currency(cls, v: str | None) -> str | None:
+        """Validate currency code is uppercase and in allowed list"""
+        if v is None:
+            return v
+
+        v = v.upper()
+        allowed_currencies = ["CLP", "USD", "EUR"]
+        if v not in allowed_currencies:
+            raise ValueError(
+                f"Currency must be one of: {', '.join(allowed_currencies)}"
+            )
+        return v
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, v: str | None) -> str | None:
+        """Validate timezone against pytz timezones"""
+        if v is None:
+            return v
+
+        try:
+            import pytz
+
+            if v not in pytz.all_timezones:
+                raise ValueError(f"Invalid timezone: {v}")
+            return v
+        except ImportError:
+            # If pytz not available, skip validation
+            return v
 
 
 class LocationBase(BaseModel):
@@ -97,25 +172,25 @@ class LocationBase(BaseModel):
 class CompanyResponse(BaseModel):
     """Schema for company API response"""
 
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     country: str
     identifier: str | None
     industry: str | None
     timezone: str
+    currency: str  # Story 3.5
+    fiscal_year_start: int  # Story 3.5
     opt_in_benchmarking: bool
     is_demo: bool
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class CompanyWithLocationsResponse(CompanyResponse):
     """Company response with associated locations"""
 
-    locations: list[LocationBase] = []
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True
+    locations: list[LocationBase] = []

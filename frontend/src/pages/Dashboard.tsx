@@ -18,9 +18,11 @@ import { CompanySwitcher } from '../components/navigation/CompanySwitcher'
 import { LocationBreakdownPanel } from '../components/dashboard/LocationBreakdownPanel'
 import { DashboardBreadcrumb } from '../components/dashboard/DashboardBreadcrumb'
 import { useAuth } from '../hooks/useAuth'
+import { useCompanyStore } from '../store/companyStore'
 
 export default function Dashboard() {
   const { logout } = useAuth()
+  const { setSelectedCompanyId } = useCompanyStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const [company, setCompany] = useState<Company | null>(null)
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null)
@@ -45,6 +47,8 @@ export default function Dashboard() {
 
         if (companyData) {
           setCompany(companyData)
+          // Sync with company store so dropdown shows correct selection
+          setSelectedCompanyId(companyData.id)
 
           // Load dashboard data (AC#1, AC#2)
           try {

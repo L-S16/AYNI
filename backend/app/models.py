@@ -2,6 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
+import sqlalchemy.dialects.postgresql
 from pydantic import EmailStr
 from sqlmodel import Column, Enum, Field, Relationship, SQLModel
 
@@ -47,6 +48,9 @@ class Company(SQLModel, table=True):
     is_demo: bool = Field(default=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
+    deleted_at: datetime | None = Field(
+        default=None, index=True
+    )  # Story 3.7: Soft delete
 
     # Relationships
     tenant: Tenant | None = Relationship(back_populates="companies")
@@ -110,6 +114,56 @@ class UserCompany(SQLModel, table=True):
         """SQLModel config for unique constraint"""
 
         table_args = {"unique_together": ("user_id", "company_id")}
+
+
+# ============================================================================
+# CSV Upload & Column Mapping Models (Epic 4)
+# ============================================================================
+
+
+class MappingTemplate(SQLModel, table=True):
+    """
+    Saved column mapping templates for CSV uploads.
+
+    Allows users to save their column mappings for reuse across multiple uploads.
+    Particularly useful for regular uploads from the same POS system.
+
+    Story 4.2: Column Mapping Interface with Chilean POS Intelligence
+    """
+
+    __tablename__ = "mapping_templates"
+
+    id: int | None = Field(default=None, primary_key=True)
+    company_id: int = Field(
+        foreign_key="companies.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    location_id: int | None = Field(
+        default=None, foreign_key="locations.id", ondelete="SET NULL"
+    )
+    name: str = Field(max_length=255, nullable=False)
+    mapping_config: dict = Field(
+        sa_column=Column(
+            "mapping_config", type_=sqlalchemy.dialects.postgresql.JSONB, nullable=False
+        ),
+        description="Column mappings: {csv_column -> system_column}",
+    )
+    format_config: dict = Field(
+        sa_column=Column(
+            "format_config", type_=sqlalchemy.dialects.postgresql.JSONB, nullable=False
+        ),
+        description="Format settings: number_format, date_format, detected_pos_system",
+    )
+    detected_pos_system: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Detected POS: defontana, buk, nubox, siigo, or generic",
+    )
+    is_default: bool = Field(
+        default=False, description="Default template for this location"
+    )
+    last_used_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 # ============================================================================

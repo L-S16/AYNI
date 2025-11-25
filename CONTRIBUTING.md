@@ -429,7 +429,7 @@ test.describe('Company Management E2E', () => {
 - Preserve production test user: `brownbullforest@gmail.com`
 
 **Available Cleanup Scripts:**
-- `scripts/cleanup_all_test_data.py` - Pattern-based deletion with dry-run
+- `scripts/cleanup_all_test_data.py` - Pattern-based deletion with dry-run (includes Epic 4 tables: transactions, uploads, mapping_templates, 6 aggregate tables)
 - `scripts/cleanup_test_data.py` - Test suite cleanup
 - `scripts/cleanup_keep_only_production.py` - Preserve production user only
 

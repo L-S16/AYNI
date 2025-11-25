@@ -6,6 +6,33 @@ This module verifies that:
 3. Cross-tenant access attempts return 0 results
 
 CRITICAL: These tests prevent CATASTROPHIC cross-tenant data leaks.
+
+⚠️ KNOWN LIMITATION - BYPASSRLS Privilege (Story 3-0-5, 3-8):
+==============================================================
+These direct database tests FAIL in test environments where the database user has
+BYPASSRLS privilege. This is because:
+
+1. PostgreSQL BYPASSRLS privilege bypasses ALL RLS policies unconditionally
+2. Even FORCE ROW LEVEL SECURITY cannot prevent BYPASSRLS from bypassing policies
+3. Test infrastructure requires BYPASSRLS for: creating tables, migrations, cleanup
+
+Why BYPASSRLS is needed in tests:
+- Test setup creates tables (requires superuser/BYPASSRLS)
+- Alembic migrations run with elevated privileges
+- Test cleanup needs to delete data across all tenants
+
+Solution (Story 3-8):
+--------------------
+RLS enforcement is now tested through the application layer instead:
+→ See: backend/tests/security/test_rls_api_isolation.py
+
+API-based tests verify RLS works correctly in production because:
+1. Production users do NOT have BYPASSRLS privilege
+2. API endpoints use set_tenant_context() in deps.py for RLS enforcement
+3. Tests prove the actual user experience (API requests, not direct DB access)
+
+Status: These legacy tests are KEPT for documentation purposes but may fail in
+test environments. The real RLS validation happens in test_rls_api_isolation.py.
 """
 
 import pytest

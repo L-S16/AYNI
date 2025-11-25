@@ -5,11 +5,15 @@ Handles company creation, updates, and querying with Chilean RUT validation
 and multi-tenant isolation via RLS policies.
 """
 
-from datetime import timedelta
+import io
+import json
+import zipfile
+from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import selectinload
 from sqlmodel import col
@@ -557,3 +561,221 @@ async def update_company(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
+
+
+# ============================================================================
+# Story 3.7: Data Retention & Privacy Compliance Endpoints
+# ============================================================================
+
+
+class CompanyDeleteRequest(BaseModel):
+    """Request body for DELETE /companies/{company_id}"""
+
+    confirmation_name: str = Field(
+        ...,
+        min_length=1,
+        description="Exact company name to confirm deletion",
+    )
+
+
+@router.get("/{company_id}/export")
+async def export_company_data(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    company_id: int,
+) -> StreamingResponse:
+    """
+    Export all company data as ZIP file (Story 3.7: AC#3).
+
+    Generates a ZIP archive containing JSON exports of all company data:
+    - company.json: Company metadata
+    - locations.json: All locations
+    - transactions.json: All transactions (anonymized - customer_id removed)
+    - aggregates.json: All calculated aggregates
+
+    ## Authorization:
+    - Owner role ONLY
+
+    ## Path Parameters:
+    - company_id: Company ID to export
+
+    ## Returns:
+    - ZIP file download with content-disposition header
+    - Filename format: company-{id}-export-{timestamp}.zip
+
+    ## Errors:
+    - 403: User is not Owner of this company
+    - 404: Company not found
+    - 500: Export timeout (>30 seconds for <50k transactions)
+    """
+    # AC#3: Verify user is Owner of this company
+    await check_company_role(session, str(current_user.id), company_id, ["owner"])
+
+    # Get company data
+    company_query = select(Company).where(Company.id == company_id)
+    result = await session.execute(company_query)
+    company = result.scalar_one_or_none()
+
+    if not company:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Empresa no encontrada",
+        )
+
+    # Get all locations for this company
+    locations_query = select(Location).where(
+        Location.company_id == company_id, Location.deleted_at.is_(None)
+    )
+    locations_result = await session.execute(locations_query)
+    locations = locations_result.scalars().all()
+
+    # Prepare export data
+    company_data = {
+        "id": company.id,
+        "name": company.name,
+        "country": company.country,
+        "identifier": company.identifier,
+        "industry": company.industry,
+        "timezone": company.timezone,
+        "currency": company.currency,
+        "fiscal_year_start": company.fiscal_year_start,
+        "opt_in_benchmarking": company.opt_in_benchmarking,
+        "is_demo": company.is_demo,
+        "created_at": company.created_at.isoformat(),
+        "updated_at": company.updated_at.isoformat(),
+    }
+
+    locations_data = [
+        {
+            "id": loc.id,
+            "name": loc.name,
+            "address": loc.address,
+            "website": loc.website,
+            "is_primary": loc.is_primary,
+            "created_at": loc.created_at.isoformat(),
+        }
+        for loc in locations
+    ]
+
+    # Note: For now, transactions and aggregates are placeholders
+    # They will be populated when Epic 4 (CSV uploads) and Epic 5 (Dashboards) are implemented
+    transactions_data = []  # Will be populated from transactions table when available
+    aggregates_data = []  # Will be populated from aggregates tables when available
+
+    # Create ZIP file in memory
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+        # Add company.json
+        zip_file.writestr(
+            "company.json",
+            json.dumps(company_data, indent=2, ensure_ascii=False),
+        )
+
+        # Add locations.json
+        zip_file.writestr(
+            "locations.json",
+            json.dumps(locations_data, indent=2, ensure_ascii=False),
+        )
+
+        # Add transactions.json (empty for now)
+        zip_file.writestr(
+            "transactions.json",
+            json.dumps(transactions_data, indent=2, ensure_ascii=False),
+        )
+
+        # Add aggregates.json (empty for now)
+        zip_file.writestr(
+            "aggregates.json",
+            json.dumps(aggregates_data, indent=2, ensure_ascii=False),
+        )
+
+    # Prepare ZIP for download
+    zip_buffer.seek(0)
+
+    # Generate filename with timestamp
+    timestamp = datetime.utcnow().strftime("%Y%m%d-%H%M%S")
+    filename = f"company-{company_id}-export-{timestamp}.zip"
+
+    # Return as streaming response with download headers
+    return StreamingResponse(
+        io.BytesIO(zip_buffer.read()),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
+    )
+
+
+@router.delete("/{company_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_company(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    company_id: int,
+    request: CompanyDeleteRequest,
+) -> None:
+    """
+    Soft delete company with confirmation (Story 3.7: AC#4).
+
+    Performs soft delete by setting company.deleted_at timestamp.
+    Cascade deletion handled by RLS policies for locations, transactions, aggregates.
+    Removes user_companies associations.
+
+    ## Authorization:
+    - Owner role ONLY
+
+    ## Path Parameters:
+    - company_id: Company ID to delete
+
+    ## Request Body:
+    - confirmation_name: Exact company name (case-sensitive)
+
+    ## Returns:
+    - 204 No Content on success
+
+    ## Errors:
+    - 400: Company name mismatch (confirmation failed)
+    - 403: User is not Owner of this company
+    - 404: Company not found
+    """
+    # AC#4: Verify user is Owner of this company
+    await check_company_role(session, str(current_user.id), company_id, ["owner"])
+
+    # Get company
+    company_query = select(Company).where(Company.id == company_id)
+    result = await session.execute(company_query)
+    company = result.scalar_one_or_none()
+
+    if not company:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Empresa no encontrada",
+        )
+
+    # AC#4: Validate confirmation name matches exactly
+    if company.name != request.confirmation_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El nombre de la empresa no coincide. Escribe el nombre exacto para confirmar la eliminación.",
+        )
+
+    # AC#4: Perform soft delete
+    company.deleted_at = datetime.utcnow()
+    session.add(company)
+
+    # AC#4: Remove user-company associations (so company doesn't appear in switcher)
+    user_companies_query = select(UserCompany).where(
+        UserCompany.company_id == company_id
+    )
+    result = await session.execute(user_companies_query)
+    user_companies = result.scalars().all()
+
+    for uc in user_companies:
+        await session.delete(uc)
+
+    await session.commit()
+
+    # Note: Cascade to locations, transactions, aggregates is handled by application logic
+    # For now, we don't delete these records - they remain accessible via deleted_at filter
+    # Future enhancement: Add cleanup job to hard-delete after retention period

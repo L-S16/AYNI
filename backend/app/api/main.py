@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     auth,
     companies,
+    data,
     demo,
     health,
     items,
@@ -24,6 +25,7 @@ api_router.include_router(utils.router)
 api_router.include_router(items.router)
 api_router.include_router(companies.router)
 api_router.include_router(locations.router)
+api_router.include_router(data.router)
 api_router.include_router(demo.router, prefix="/demo", tags=["demo"])
 api_router.include_router(analytics.router, prefix="/analytics", tags=["analytics"])
 api_router.include_router(tasks.router, prefix="/tasks")

@@ -284,7 +284,10 @@ uv run python ../scripts/cleanup_keep_only_production.py --confirm --force
 `cleanup_all_test_data.py` (Comprehensive):
 - All users matching test patterns
 - **All their tenants and EVERYTHING associated**
-- Complete cascade deletion across all tables
+- Complete cascade deletion across all tables (including Epic 4 tables)
+- **Epic 4 tables deleted** (Story 4-0-2): transactions, uploads, mapping_templates, and 6 aggregate tables (hourly, daily, weekly, monthly, quarterly, yearly)
+- Cascade order: aggregates → transactions → uploads → mapping_templates → locations → companies → users → tenants
+- Gracefully skips Epic 4 tables if models don't exist yet (for pre-Epic 4 compatibility)
 - Safety: Prevents deletion if >50% of users/tenants match
 
 `cleanup_keep_only_production.py` (Nuclear):

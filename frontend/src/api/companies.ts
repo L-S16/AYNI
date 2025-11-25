@@ -84,3 +84,91 @@ export async function getMyCompany(companyId?: number): Promise<CompanyWithLocat
     throw error
   }
 }
+
+/**
+ * Export company data as a ZIP file (Story 3.7: AC#3)
+ *
+ * Downloads a ZIP file containing:
+ * - company.json: Company information
+ * - locations.json: All locations
+ * - transactions.json: All transactions
+ * - aggregates.json: Analytics data
+ *
+ * @param companyId - Company ID to export
+ * @throws Error if export fails or user is not owner
+ */
+export async function exportCompanyData(companyId: number): Promise<void> {
+  try {
+    const response = await apiClient.get(`/companies/${companyId}/export`, {
+      responseType: 'blob',
+    })
+
+    // Create blob from response
+    const blob = new Blob([response.data], { type: 'application/zip' })
+
+    // Extract filename from Content-Disposition header
+    const contentDisposition = response.headers['content-disposition']
+    let filename = `company-${companyId}-export.zip`
+    if (contentDisposition) {
+      const filenameMatch = contentDisposition.match(/filename="?(.+)"?/)
+      if (filenameMatch) {
+        filename = filenameMatch[1]
+      }
+    }
+
+    // Create download link and trigger download
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+
+    // Cleanup
+    window.URL.revokeObjectURL(url)
+    document.body.removeChild(link)
+  } catch (error: unknown) {
+    const axiosError = error as { response?: { status?: number; data?: { detail?: string } } }
+    if (axiosError.response?.status === 403) {
+      throw new Error('No tienes permisos para exportar esta empresa. Solo el Owner puede exportar datos.')
+    }
+    throw new Error('Error al exportar los datos. Por favor, intenta nuevamente.')
+  }
+}
+
+/**
+ * Delete a company (soft delete) (Story 3.7: AC#4)
+ *
+ * Requires:
+ * - User must be Owner role
+ * - Confirmation name must match company name exactly
+ *
+ * @param companyId - Company ID to delete
+ * @param confirmationName - Exact company name for confirmation
+ * @throws Error if deletion fails or user is not owner
+ */
+export async function deleteCompany(
+  companyId: number,
+  confirmationName: string
+): Promise<void> {
+  try {
+    await apiClient.delete(`/companies/${companyId}`, {
+      data: { confirmation_name: confirmationName },
+    })
+  } catch (error: unknown) {
+    const axiosError = error as {
+      response?: { status?: number; data?: { detail?: string } }
+    }
+
+    if (axiosError.response?.status === 400) {
+      const detail = axiosError.response.data?.detail || ''
+      throw new Error(detail || 'El nombre de confirmación no coincide.')
+    }
+
+    if (axiosError.response?.status === 403) {
+      throw new Error('No tienes permisos para eliminar esta empresa. Solo el Owner puede eliminar empresas.')
+    }
+
+    throw new Error('Error al eliminar la empresa. Por favor, intenta nuevamente.')
+  }
+}

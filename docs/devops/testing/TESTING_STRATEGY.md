@@ -18,6 +18,7 @@ This document defines the comprehensive testing strategy for MasMeCrece, coverin
 - **Async-first testing:** Use `pytest-asyncio` for all database and API operations
 - **Test isolation:** Each test must be independent and reproducible
 - **Cleanup scripts:** Pattern-based deletion for local testing, no cleanup in production
+- **Priority-based testing:** Use the [Testing Priority Matrix](./TESTING_PRIORITY_MATRIX.md) to focus on what matters most
 
 ---
 
@@ -69,7 +70,7 @@ This document defines the comprehensive testing strategy for MasMeCrece, coverin
 
 **Cleanup Scripts:**
 
-- `scripts/cleanup_all_test_data.py` - Pattern-based deletion
+- `scripts/cleanup_all_test_data.py` - Pattern-based deletion (includes Epic 4 tables: transactions, uploads, mapping_templates, aggregates)
 - `scripts/cleanup_test_data.py` - Test suite cleanup
 - `scripts/cleanup_keep_only_production.py` - Preserve production user only
 
@@ -1485,9 +1486,11 @@ npx playwright test e2e/production-smoke.spec.ts --project=chromium
 
 ## Test Coverage Strategy
 
-**Last Updated:** 2025-11-19 (Story 3-0-2)
+**Last Updated:** 2025-11-25 (Story 4-0-1)
 **Current Coverage:** 68%
 **Target Coverage:** 70% overall
+
+> **Important:** Coverage targets should guide, not block. Use the [Testing Priority Matrix](./TESTING_PRIORITY_MATRIX.md) to determine which tests are CRITICAL (100%), HIGH (80%), MEDIUM (60%), or LOW (manual/skip). Don't let coverage targets block feature delivery for low-priority test gaps.
 
 ### Coverage Targets by Module Type
 
@@ -1757,6 +1760,7 @@ Add to README.md:
 
 | Version | Date       | Author       | Changes |
 |---------|------------|--------------|---------|
+| 1.2     | 2025-11-25 | Dev Team | Added reference to Testing Priority Matrix (Story 4-0-1) - Prioritize testing efforts |
 | 1.1     | 2025-11-19 | Dev Team | Added Test Coverage Strategy section (Story 3-0-2) - Coverage targets, workflow, best practices |
 | 1.0     | 2025-11-18 | Dana + Charlie | Initial version - Production constraints + Async patterns (Epic 2 Action Items #2 and #7) |
 

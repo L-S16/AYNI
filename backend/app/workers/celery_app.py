@@ -53,6 +53,11 @@ celery_app.conf.beat_schedule = {
         "task": "app.workers.tasks.mark_expired_invitations",
         "schedule": crontab(hour=1, minute=0),  # Daily at 01:00 UTC
     },
+    # Delete old CSV files daily at 2 AM UTC (Story 3.7: AC#1)
+    "delete-old-csv-files": {
+        "task": "app.workers.tasks.delete_old_csv_files",
+        "schedule": crontab(hour=2, minute=0),  # Daily at 02:00 UTC
+    },
 }
 
 # Auto-discover tasks from workers.tasks module

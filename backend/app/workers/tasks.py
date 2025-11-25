@@ -4,8 +4,9 @@ This module contains background task definitions with retry policies and error h
 Tasks use the @celery_app.task decorator with bind=True for access to task context.
 """
 import logging
+import os
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlmodel import update
@@ -176,6 +177,88 @@ def send_invitation_email_task(
         logger.error(
             f"Error sending invitation email to {to_email}: {str(exc)}", exc_info=True
         )
+        # Exponential backoff: 60s, 120s, 240s
+        countdown = 60 * (2**self.request.retries)
+        raise self.retry(exc=exc, countdown=countdown)
+
+
+@celery_app.task(
+    bind=True, max_retries=3, name="app.workers.tasks.delete_old_csv_files"
+)
+def delete_old_csv_files(self) -> dict[str, Any]:
+    """Delete CSV files older than 15 days (Story 3.7: AC#1).
+
+    This task runs daily (configured in celery_app beat schedule) to automatically
+    delete CSV upload files that are older than 15 days, in compliance with
+    Chilean Data Protection Law 19.628 data retention policy.
+
+    The task finds CSV files in the uploads directory (or object storage) that
+    are older than 15 days and deletes them from the filesystem.
+
+    Returns:
+        dict: Task result with count of deleted files
+
+    Raises:
+        Exception: On failure, triggers retry with exponential backoff
+
+    Note:
+        - CSV uploads are implemented in Epic 4 (Story 4.1)
+        - For now, this is a placeholder that logs the deletion logic
+        - When Epic 4 is complete, this will delete actual CSV files
+    """
+    try:
+        logger.info("Starting task: delete_old_csv_files")
+
+        # Calculate cutoff date (15 days ago)
+        cutoff_date = datetime.utcnow() - timedelta(days=15)
+        deleted_count = 0
+
+        # TODO Story 4.1: Implement actual CSV file deletion when uploads are available
+        # For now, this is a placeholder implementation
+
+        # Future implementation will:
+        # 1. Query uploads directory or object storage for CSV files
+        # 2. Check file modification time
+        # 3. Delete files older than cutoff_date
+        # 4. Log deletion events
+
+        # Placeholder: Check if uploads directory exists
+        uploads_dir = os.getenv("CSV_UPLOADS_DIR", "/tmp/uploads")
+        if os.path.exists(uploads_dir):
+            # Walk through uploads directory
+            for root, _dirs, files in os.walk(uploads_dir):
+                for filename in files:
+                    if filename.endswith(".csv"):
+                        file_path = os.path.join(root, filename)
+                        try:
+                            # Get file modification time
+                            file_mtime = datetime.fromtimestamp(
+                                os.path.getmtime(file_path)
+                            )
+
+                            # Delete if older than 15 days
+                            if file_mtime < cutoff_date:
+                                os.remove(file_path)
+                                deleted_count += 1
+                                logger.info(f"Deleted old CSV file: {file_path}")
+                        except Exception as e:
+                            logger.warning(
+                                f"Failed to delete file {file_path}: {str(e)}"
+                            )
+                            continue
+
+        logger.info(f"Deleted {deleted_count} CSV files older than 15 days")
+
+        return {
+            "status": "success",
+            "deleted_count": deleted_count,
+            "cutoff_date": cutoff_date.isoformat(),
+            "timestamp": datetime.utcnow().isoformat(),
+            "task_id": self.request.id,
+        }
+
+    except Exception as exc:
+        logger.error(f"Error deleting old CSV files: {str(exc)}", exc_info=True)
         # Exponential backoff: 60s, 120s, 240s
         countdown = 60 * (2**self.request.retries)
         raise self.retry(exc=exc, countdown=countdown)

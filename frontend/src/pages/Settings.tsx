@@ -2,6 +2,7 @@
  * Settings Page - Company settings and location management
  * Story 3.3: Location management
  * Story 3.5: Company settings management
+ * Story 3.7: Data retention & privacy compliance display
  */
 
 import { useState } from 'react'
@@ -12,10 +13,11 @@ import type { Company } from '../api/companies'
 import { Spinner } from '../components/common/Spinner'
 import { LocationsList } from '../components/locations/LocationsList'
 import { CompanySettingsForm } from '../components/company/CompanySettingsForm'
+import { DataPrivacy } from '../components/company/DataPrivacy'
 import { useAuth } from '../hooks/useAuth'
 import { useCompanyStore } from '../store/companyStore'
 
-type TabType = 'company' | 'locations'
+type TabType = 'company' | 'locations' | 'data-privacy'
 
 export default function Settings() {
   const { logout } = useAuth()
@@ -124,6 +126,16 @@ export default function Settings() {
             >
               Ubicaciones
             </button>
+            <button
+              onClick={() => setActiveTab('data-privacy')}
+              className={`px-4 py-2 text-sm font-medium ${
+                activeTab === 'data-privacy'
+                  ? 'text-sky-600 border-b-2 border-sky-600'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Datos y Privacidad
+            </button>
           </nav>
         </div>
 
@@ -160,6 +172,23 @@ export default function Settings() {
               </p>
 
               <LocationsList companyId={company.id} />
+            </div>
+          </div>
+        )}
+
+        {/* Data & Privacy Tab (Story 3.7) */}
+        {activeTab === 'data-privacy' && (
+          <div className="bg-white rounded-lg shadow">
+            <div className="p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                Datos y Privacidad
+              </h2>
+              <p className="text-sm text-gray-600 mb-6">
+                Información sobre cómo manejamos tus datos, políticas de retención
+                y cumplimiento con la Ley 19.628 de Chile.
+              </p>
+
+              <DataPrivacy companyName={company.name} />
             </div>
           </div>
         )}

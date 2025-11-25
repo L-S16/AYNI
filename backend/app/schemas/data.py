@@ -223,3 +223,145 @@ class MappingTemplateResponseWrapped(BaseModel):
     status: str = "success"
     data: MappingTemplateResponse
     message: str | None = None
+
+
+class FormatDetectionRequest(BaseModel):
+    """
+    Request schema for POST /api/v1/data/detect-format endpoint.
+    Story 4.3 - Task 6.2 (AC#7)
+    """
+
+    sample_data: list[dict[str, str]] = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+        description="First 100 rows of CSV data for format detection",
+    )
+    column_name: str = Field(
+        ..., min_length=1, description="Column name to detect format for"
+    )
+
+
+class SampleParseResult(BaseModel):
+    """
+    Result of parsing a sample value.
+    Story 4.3 - Task 6.3 (AC#7)
+    """
+
+    original: str = Field(..., description="Original string value")
+    parsed: float | str | None = Field(
+        ..., description="Parsed value (number or ISO date string)"
+    )
+    success: bool = Field(..., description="Whether parsing succeeded")
+
+
+class FormatWarning(BaseModel):
+    """
+    Warning about format inconsistencies.
+    Story 4.3 - Task 6.3 (AC#5, AC#7)
+    """
+
+    type: str = Field(..., description="Warning type (e.g., 'mixed_format')")
+    column: str = Field(..., description="Column name")
+    rows: list[int] = Field(..., description="Affected row numbers")
+    message: str = Field(..., description="Warning message")
+
+
+class FormatDetectionResponse(BaseModel):
+    """
+    Response schema for POST /api/v1/data/detect-format endpoint.
+    Story 4.3 - Task 6.3 (AC#7)
+    """
+
+    number_format: str = Field(
+        ..., description="Detected number format: 'chilean', 'us', or 'ambiguous'"
+    )
+    number_confidence: ConfidenceLevel = Field(
+        ..., description="Confidence in number format detection"
+    )
+    date_format: str = Field(
+        ...,
+        description="Detected date format: 'DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY', or 'ambiguous'",
+    )
+    date_confidence: ConfidenceLevel = Field(
+        ..., description="Confidence in date format detection"
+    )
+    sample_parses: list[SampleParseResult] = Field(
+        default_factory=list,
+        description="Example values with parsed results for preview",
+    )
+    warnings: list[FormatWarning] = Field(
+        default_factory=list, description="List of detected issues (mixed formats, etc)"
+    )
+
+
+class FormatDetectionResponseWrapped(BaseModel):
+    """Wrapped API response for format detection endpoint"""
+
+    status: str = "success"
+    data: FormatDetectionResponse
+    message: str | None = None
+
+
+# ============================================================================
+# Validation Schemas (Story 4.4 - AC#2, AC#9)
+# ============================================================================
+
+
+class UploadMode(str, Enum):
+    """Upload mode for CSV validation"""
+
+    REPLACE = "replace"
+    APPEND = "append"
+
+
+class ValidationError(BaseModel):
+    """
+    Validation error for a specific row/column.
+    Story 4.4 - Task 8.1 (AC#2, AC#9)
+    """
+
+    row_number: int = Field(
+        ..., description="Row number where error occurred (1-indexed)"
+    )
+    column: str = Field(..., description="Column name with error")
+    value: str = Field(..., description="Value that failed validation")
+    error_type: str = Field(
+        ...,
+        description="Error type: invalid_date, invalid_number, missing_required, duplicate, range_error, format_error",
+    )
+    message: str = Field(
+        ..., description="Spanish error message describing the problem"
+    )
+    suggested_fix: str | None = Field(
+        None, description="Actionable suggestion to fix the error"
+    )
+
+
+class ValidationResult(BaseModel):
+    """
+    Result of CSV validation with errors and warnings.
+    Story 4.4 - Task 8.2 (AC#9)
+    """
+
+    is_valid: bool = Field(..., description="Whether validation passed (zero errors)")
+    total_rows: int = Field(..., description="Total rows in CSV (excluding header)")
+    valid_rows: int = Field(..., description="Number of valid rows")
+    error_count: int = Field(..., description="Number of validation errors (blocking)")
+    warning_count: int = Field(
+        ..., description="Number of warnings (non-blocking, optional fields)"
+    )
+    errors: list[ValidationError] = Field(
+        default_factory=list, description="List of validation errors"
+    )
+    warnings: list[ValidationError] = Field(
+        default_factory=list, description="List of validation warnings"
+    )
+
+
+class ValidationResultWrapped(BaseModel):
+    """Wrapped API response for validation endpoint"""
+
+    status: str = "success"
+    data: ValidationResult
+    message: str | None = None

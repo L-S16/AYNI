@@ -3,19 +3,25 @@
 This module contains background task definitions with retry policies and error handling.
 Tasks use the @celery_app.task decorator with bind=True for access to task context.
 """
+import json
 import logging
 import os
 import time
 from datetime import datetime, timedelta
 from typing import Any
 
+import redis
 from sqlmodel import update
 
+from app.core.config import settings
 from app.core.db import engine
 from app.models import InvitationStatus, UserInvitation
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
+
+# Initialize Redis client for progress tracking (Story 4.5 - Task 12)
+redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
 
 
 @celery_app.task(bind=True, max_retries=3, name="app.workers.tasks.sample_task")
@@ -597,16 +603,33 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
                     session.commit()
                     transactions_to_insert = []
 
-                    # Update progress in Redis (AC#3)
-                    # TODO: Redis progress tracking
-                    # redis.set(f"upload:{upload_id}:progress", json.dumps({
-                    #     "progress_pct": (rows_processed / total_rows) * 100,
-                    #     "rows_processed": rows_processed,
-                    #     "estimated_remaining_seconds": estimated_time
-                    # }))
+                    # Update progress in Redis (AC#3) - Story 4.5 Task 12
+                    progress_pct = (
+                        (rows_processed / total_rows) * 100 if total_rows > 0 else 0
+                    )
+                    elapsed_seconds = time.time() - start_time
+                    avg_time_per_row = (
+                        elapsed_seconds / rows_processed if rows_processed > 0 else 0
+                    )
+                    estimated_remaining_seconds = int(
+                        (total_rows - rows_processed) * avg_time_per_row
+                    )
+
+                    redis_client.set(
+                        f"upload:{upload_id}:progress",
+                        json.dumps(
+                            {
+                                "progress_pct": round(progress_pct, 1),
+                                "rows_processed": rows_processed,
+                                "rows_total": total_rows,
+                                "estimated_remaining_seconds": estimated_remaining_seconds,
+                            }
+                        ),
+                        ex=3600,  # Expire in 1 hour
+                    )
 
                     logger.info(
-                        f"Upload {upload_id}: Processed {rows_processed}/{total_rows} rows"
+                        f"Upload {upload_id}: Processed {rows_processed}/{total_rows} rows ({progress_pct:.1f}%)"
                     )
 
             # Insert remaining rows
@@ -683,9 +706,47 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
 
             # Calculate quality metrics (AC#4, AC#5)
             rejection_rate = (rows_rejected / total_rows) * 100 if total_rows > 0 else 0
-            completeness_score = Decimal(
-                "100.0"
-            )  # TODO: Calculate based on optional fields
+
+            # Calculate completeness score based on optional fields (Story 4.5 - Task 15)
+            # Optional fields to check
+            optional_fields = [
+                "trans_type",
+                "customer_id",
+                "description",
+                "category",
+                "unit_type",
+                "stock_level",
+                "cost_unit",
+                "cost_total",
+            ]
+
+            # Sample transactions from this upload to calculate completeness
+
+            sample_transactions = (
+                session.query(Transaction)
+                .filter(Transaction.upload_id == upload_id)
+                .limit(min(1000, rows_processed))
+                .all()
+            )  # Sample max 1000 rows for performance
+
+            if sample_transactions:
+                total_optional_fields = len(optional_fields) * len(sample_transactions)
+                populated_optional_fields = 0
+
+                for transaction in sample_transactions:
+                    for field in optional_fields:
+                        if getattr(transaction, field, None) is not None:
+                            populated_optional_fields += 1
+
+                completeness_score = Decimal(
+                    str(
+                        (populated_optional_fields / total_optional_fields * 100)
+                        if total_optional_fields > 0
+                        else 100.0
+                    )
+                )
+            else:
+                completeness_score = Decimal("100.0")
 
             # Determine quality score (AC#5)
             if rejection_rate < 5:
@@ -702,9 +763,25 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
             session.add(upload)
             session.commit()
 
-            # TODO: Task 8 - Trigger gabeda_core aggregation (AC#2)
-            # from app.services.gabeda_integration import trigger_aggregation
-            # trigger_aggregation(company_id=upload.company_id, location_id=upload.location_id)
+            # Trigger aggregation pipeline (Story 4.5 - Task 13)
+            # Actual implementation in Story 4.6
+            try:
+                from app.services.aggregation_service import trigger_aggregation
+
+                aggregation_start = datetime.utcnow()
+                trigger_aggregation(
+                    company_id=upload.company_id, location_id=upload.location_id
+                )
+                aggregation_duration_ms = int(
+                    (datetime.utcnow() - aggregation_start).total_seconds() * 1000
+                )
+                logger.info(
+                    f"Aggregation completed in {aggregation_duration_ms}ms for upload {upload_id}"
+                )
+            except Exception as e:
+                # Log aggregation error but don't fail the upload
+                # Aggregation can be re-run manually or via scheduled job
+                logger.error(f"Aggregation failed for upload {upload_id}: {str(e)}")
 
             # Update upload record with final stats
             processing_time_ms = int((time.time() - start_time) * 1000)
@@ -719,6 +796,9 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
             upload.aggregated_at = datetime.utcnow()
             session.add(upload)
             session.commit()
+
+            # Clear Redis progress key on completion (Story 4.5 Task 12)
+            redis_client.delete(f"upload:{upload_id}:progress")
 
             logger.info(
                 f"Upload {upload_id}: Completed successfully. "
@@ -753,6 +833,9 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
                     upload.error_log = str(exc)
                     session.add(upload)
                     session.commit()
+
+                    # Clear Redis progress key on failure (Story 4.5 Task 12)
+                    redis_client.delete(f"upload:{upload_id}:progress")
         except Exception as db_exc:
             logger.error(f"Failed to update upload status: {str(db_exc)}")
 

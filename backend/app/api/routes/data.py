@@ -4,20 +4,25 @@ Data upload and CSV processing endpoints.
 Story 4.1 - Task 5: CSV preview (AC#5, AC#6)
 Story 4.2 - Task 7: Column mapping analysis (AC#2, AC#7)
 Story 4.4 - Task 2: CSV validation (AC#9)
+Story 4.5 - Task 12: Redis progress tracking (AC#3)
 """
 
 import csv
 import io
+import json
+import logging
 import re
 import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import redis
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
 from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep, set_tenant_context
+from app.core.config import settings
 from app.core.rate_limit import company_rate_limit, conditional_limit
 from app.models import MappingTemplate, Upload
 from app.schemas.data import (
@@ -48,7 +53,12 @@ from app.services.data_validator import DataValidator
 from app.services.format_detector import FormatDetector
 from app.services.pos_detector import ChileanPOSDetector
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/data", tags=["data"])
+
+# Initialize Redis client for progress tracking (Story 4.5 - Task 12)
+redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
 
 # Constants
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB in bytes
@@ -1367,25 +1377,37 @@ async def get_upload_status(
             detail="No tiene acceso a esta carga",
         )
 
-    # TODO: Task 7 - Retrieve progress from Redis cache
-    # from app.core.redis import get_redis_client
-    # redis = get_redis_client()
-    # progress_key = f"upload:{upload_id}:progress"
-    # progress_data = redis.get(progress_key)
-    # if progress_data:
-    #     progress_json = json.loads(progress_data)
-    #     progress_pct = progress_json.get("progress_pct")
-    #     rows_processed = progress_json.get("rows_processed")
-    #     estimated_remaining_seconds = progress_json.get("estimated_remaining_seconds")
+    # Retrieve progress from Redis cache (Story 4.5 - Task 12)
+    progress_pct = None
+    estimated_remaining_seconds = None
+
+    # Only check Redis if upload is in processing state
+    if upload.status in [
+        UploadStatus.PROCESSING,
+        UploadStatus.VALIDATING,
+        UploadStatus.AGGREGATING,
+    ]:
+        try:
+            progress_key = f"upload:{upload_id}:progress"
+            progress_data = redis_client.get(progress_key)
+            if progress_data:
+                progress_json = json.loads(progress_data)
+                progress_pct = progress_json.get("progress_pct")
+                estimated_remaining_seconds = progress_json.get(
+                    "estimated_remaining_seconds"
+                )
+        except Exception as e:
+            # Log error but don't fail the request
+            logger.warning(f"Redis error retrieving progress: {e}")
 
     # Build response
     response_data = ProcessingStatusResponse(
         upload_id=upload.id,
         status=upload.status,
-        progress_pct=None,  # TODO: Get from Redis
+        progress_pct=progress_pct,  # From Redis cache (Task 12)
         rows_processed=upload.rows_processed,
         rows_total=upload.rows_total,
-        estimated_remaining_seconds=None,  # TODO: Get from Redis
+        estimated_remaining_seconds=estimated_remaining_seconds,  # From Redis cache (Task 12)
         errors=[upload.error_log] if upload.error_log else [],
         quality_score=upload.quality_score,
         completeness_score=upload.completeness_score,

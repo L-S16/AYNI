@@ -166,34 +166,190 @@ class MappingTemplate(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 
+class CompanyRateLimit(SQLModel, table=True):
+    """
+    Per-company rate limiting configuration.
+
+    Allows companies to have customizable rate limits based on their
+    subscription tier. Default limits apply if no custom configuration exists.
+
+    Story 4.4: Per-company rate limiting for CSV validation
+    """
+
+    __tablename__ = "company_rate_limits"
+
+    id: int | None = Field(default=None, primary_key=True)
+    company_id: int = Field(
+        foreign_key="companies.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    endpoint: str = Field(
+        max_length=100,
+        nullable=False,
+        description="Endpoint identifier (e.g., 'data/validate', 'data/preview')",
+    )
+    # Rate limit configuration
+    requests_per_hour: int = Field(
+        default=5,
+        ge=1,
+        le=1000,
+        description="Maximum requests per hour for this endpoint",
+    )
+    requests_per_day: int = Field(
+        default=50,
+        ge=1,
+        le=10000,
+        description="Maximum requests per day for this endpoint",
+    )
+    # Subscription tier tracking
+    tier: str = Field(
+        default="free",
+        max_length=50,
+        description="Subscription tier: free, basic, pro, enterprise",
+    )
+    # Timestamps
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+    class Config:
+        """SQLModel config for unique constraint"""
+
+        table_args = {"unique_together": ("company_id", "endpoint")}
+
+
 # ============================================================================
-# Transaction Models (Story 3.2 - Demo Data)
+# Transaction & Upload Models (Epic 4 - CSV Processing)
 # ============================================================================
+
+
+class UploadMode(str, enum.Enum):
+    """Upload mode enumeration for CSV processing"""
+
+    REPLACE = "replace"
+    APPEND = "append"
+
+
+class UploadStatus(str, enum.Enum):
+    """Upload processing status enumeration"""
+
+    PENDING = "pending"
+    VALIDATING = "validating"
+    PROCESSING = "processing"
+    AGGREGATING = "aggregating"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class QualityScore(str, enum.Enum):
+    """Data quality score enumeration"""
+
+    EXCELLENT = "excellent"  # >95%
+    GOOD = "good"  # 85-95%
+    FAIR = "fair"  # 70-85%
+    POOR = "poor"  # <70%
+
+
+class Upload(SQLModel, table=True):
+    """
+    Upload tracking model for CSV file processing.
+
+    Story 4.5: Background CSV Processing with Celery & Transactions Table Import
+    Tracks upload lifecycle, processing status, quality metrics, and data lineage (AC#1, #4, #5)
+    """
+
+    __tablename__ = "uploads"
+
+    id: int | None = Field(default=None, primary_key=True)
+    company_id: int = Field(
+        foreign_key="companies.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    location_id: int = Field(
+        foreign_key="locations.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    mapping_template_id: int | None = Field(
+        default=None, foreign_key="mapping_templates.id", ondelete="SET NULL"
+    )
+
+    # File info
+    file_name: str = Field(max_length=500, nullable=False)
+    file_size_bytes: int = Field(nullable=False)
+    file_path: str | None = Field(
+        default=None, max_length=1000
+    )  # NULL after 15-day deletion
+
+    # Processing info
+    mode: UploadMode = Field(nullable=False)
+    status: UploadStatus = Field(
+        default=UploadStatus.PENDING, nullable=False, index=True
+    )
+    task_id: str | None = Field(default=None, max_length=100)  # Celery task ID
+
+    # Results
+    rows_total: int | None = Field(default=None)
+    rows_processed: int | None = Field(default=None)
+    rows_rejected: int | None = Field(default=None)
+    rejection_rate: float | None = Field(default=None)  # Will be Numeric in DB
+    processing_time_ms: int | None = Field(default=None)
+    error_log: str | None = Field(default=None)
+
+    # Quality metrics
+    completeness_score: float | None = Field(default=None)  # Will be Numeric in DB
+    anomaly_count: int = Field(default=0, nullable=False)
+    quality_score: QualityScore | None = Field(default=None)
+
+    # Timestamps
+    uploaded_at: datetime = Field(default_factory=datetime.utcnow, index=True)
+    validated_at: datetime | None = Field(default=None)
+    processed_at: datetime | None = Field(default=None)
+    aggregated_at: datetime | None = Field(default=None)
+    file_deleted_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class Transaction(SQLModel, table=True):
     """
-    Transaction model for storing raw transaction data.
+    Transaction model for storing raw transaction data from CSV uploads.
 
-    Part of Epic 4 (CSV uploads) but minimal version added in Story 3.2
-    for demo company synthetic data generation.
+    Story 4.5: Background CSV Processing with Celery & Transactions Table Import
+    Updated with full schema for CSV upload processing (AC#8)
     """
 
+    __tablename__ = "transaction"
+
     id: int | None = Field(default=None, primary_key=True)
-    company_id: int = Field(foreign_key="companies.id", index=True)
-    location_id: int = Field(foreign_key="locations.id", index=True)
+    company_id: int = Field(foreign_key="companies.id", index=True, nullable=False)
+    location_id: int = Field(foreign_key="locations.id", index=True, nullable=False)
+    upload_id: int | None = Field(default=None, foreign_key="uploads.id", index=True)
 
-    # Transaction details
-    transaction_datetime: datetime = Field(index=True)
-    transaction_id: str = Field(max_length=100, index=True)
-    product_id: str = Field(max_length=100)
-    quantity: float
-    price_total: float
-    cost_total: float | None = None
-    margin: float | None = None
-    customer_id: str | None = Field(default=None, max_length=100)
-    category: str | None = Field(default=None, max_length=100)
+    # Required fields (from CSV mapping)
+    transaction_dt: datetime = Field(index=True, nullable=False)
+    transaction_id: str = Field(max_length=255, index=True, nullable=False)
+    product_id: str = Field(max_length=255, nullable=False)
+    quantity: float = Field(
+        nullable=False
+    )  # Will be Numeric in DB (migration handles conversion)
+    price_total: float = Field(nullable=False)  # Will be Numeric in DB
 
+    # Optional fields
+    trans_type: str | None = Field(default=None, max_length=100)
+    customer_id: str | None = Field(default=None, max_length=255)
+    description: str | None = Field(default=None)
+    category: str | None = Field(default=None, max_length=255)
+    unit_type: str | None = Field(default=None, max_length=50)
+    stock_level: int | None = Field(default=None)
+
+    # Inferable/calculated fields
+    cost_unit: float | None = Field(default=None)  # Will be Numeric in DB
+    cost_total: float | None = Field(default=None)  # Will be Numeric in DB
+    price_unit: float | None = Field(default=None)  # Will be Numeric in DB
+    margin: float | None = Field(default=None)  # Will be Numeric in DB
+    discount_total: float = Field(default=0, nullable=False)  # Will be Numeric in DB
+    commission_total: float = Field(default=0, nullable=False)  # Will be Numeric in DB
+
+    # Metadata
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 

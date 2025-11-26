@@ -344,13 +344,19 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
             session.add(upload)
             session.commit()
 
-            # Get mapping and format configuration (for TODO implementation)
-            # mapping_config = upload.mapping_config if hasattr(upload, "mapping_config") else {}
-            # format_config = upload.format_config if hasattr(upload, "format_config") else {}
+            # Get mapping and format configuration
+            mapping_config = upload.mapping_config or {}
+            format_config = upload.format_config or {}
 
-            # TODO: Parse CSV values using FormatDetector
-            # from app.services.format_detector import FormatDetector
-            # detector = FormatDetector()
+            # Initialize FormatDetector for parsing Chilean vs US formats
+            from app.services.format_detector import FormatDetector
+
+            detector = FormatDetector()
+            number_format = format_config.get("number_format", "us")
+            date_format = format_config.get("date_format", "DD/MM/YYYY")
+
+            # Reverse mapping: system_field -> csv_column
+            reverse_mapping = {v: k for k, v in mapping_config.items()}
 
             # Process rows in batches of 1,000 (AC#9: Performance requirement)
             batch_size = 1000
@@ -358,23 +364,154 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
             rows_rejected = 0
             transactions_to_insert = []
 
-            for i, _row in enumerate(rows):
+            for i, row in enumerate(rows):
                 try:
-                    # TODO: Map CSV columns to system columns using mapping_config
-                    # TODO: Parse values using format_config (Chilean vs US formats)
-                    # TODO: Validate data types and ranges
+                    # Map CSV columns to system columns using mapping_config
+                    # Extract required fields
+                    transaction_dt_str = row.get(
+                        reverse_mapping.get("transaction_dt", "")
+                    )
+                    if not transaction_dt_str:
+                        raise ValueError("Missing required field: transaction_dt")
 
-                    # Placeholder: Create Transaction object
-                    # This will be implemented with actual mapping and parsing
+                    transaction_id_str = row.get(
+                        reverse_mapping.get("transaction_id", "")
+                    )
+                    if not transaction_id_str:
+                        raise ValueError("Missing required field: transaction_id")
+
+                    product_id_str = row.get(reverse_mapping.get("product_id", ""))
+                    if not product_id_str:
+                        raise ValueError("Missing required field: product_id")
+
+                    quantity_str = row.get(reverse_mapping.get("quantity", ""))
+                    if not quantity_str:
+                        raise ValueError("Missing required field: quantity")
+
+                    price_total_str = row.get(reverse_mapping.get("price_total", ""))
+                    if not price_total_str:
+                        raise ValueError("Missing required field: price_total")
+
+                    # Parse values using format_config
+                    transaction_dt = detector.parse_date(
+                        transaction_dt_str, date_format
+                    )
+
+                    # Parse numeric values
+                    if number_format == "chilean":
+                        quantity = Decimal(
+                            str(detector.parse_chilean_number(quantity_str))
+                        )
+                        price_total = Decimal(
+                            str(detector.parse_chilean_number(price_total_str))
+                        )
+                    else:
+                        quantity = Decimal(str(detector.parse_us_number(quantity_str)))
+                        price_total = Decimal(
+                            str(detector.parse_us_number(price_total_str))
+                        )
+
+                    # Parse optional fields
+                    trans_type = row.get(reverse_mapping.get("trans_type"))
+                    customer_id = row.get(reverse_mapping.get("customer_id"))
+                    description = row.get(reverse_mapping.get("description"))
+                    category = row.get(reverse_mapping.get("category"))
+                    unit_type = row.get(reverse_mapping.get("unit_type"))
+
+                    # Parse optional numeric fields
+                    stock_level_str = row.get(reverse_mapping.get("stock_level"))
+                    stock_level = int(stock_level_str) if stock_level_str else None
+
+                    cost_unit_str = row.get(reverse_mapping.get("cost_unit"))
+                    cost_unit = None
+                    if cost_unit_str:
+                        cost_unit = Decimal(
+                            str(
+                                detector.parse_chilean_number(cost_unit_str)
+                                if number_format == "chilean"
+                                else detector.parse_us_number(cost_unit_str)
+                            )
+                        )
+
+                    cost_total_str = row.get(reverse_mapping.get("cost_total"))
+                    cost_total = None
+                    if cost_total_str:
+                        cost_total = Decimal(
+                            str(
+                                detector.parse_chilean_number(cost_total_str)
+                                if number_format == "chilean"
+                                else detector.parse_us_number(cost_total_str)
+                            )
+                        )
+
+                    price_unit_str = row.get(reverse_mapping.get("price_unit"))
+                    price_unit = None
+                    if price_unit_str:
+                        price_unit = Decimal(
+                            str(
+                                detector.parse_chilean_number(price_unit_str)
+                                if number_format == "chilean"
+                                else detector.parse_us_number(price_unit_str)
+                            )
+                        )
+
+                    margin_str = row.get(reverse_mapping.get("margin"))
+                    margin = None
+                    if margin_str:
+                        margin = Decimal(
+                            str(
+                                detector.parse_chilean_number(margin_str)
+                                if number_format == "chilean"
+                                else detector.parse_us_number(margin_str)
+                            )
+                        )
+
+                    discount_total_str = row.get(reverse_mapping.get("discount_total"))
+                    discount_total = Decimal("0.0")
+                    if discount_total_str:
+                        discount_total = Decimal(
+                            str(
+                                detector.parse_chilean_number(discount_total_str)
+                                if number_format == "chilean"
+                                else detector.parse_us_number(discount_total_str)
+                            )
+                        )
+
+                    commission_total_str = row.get(
+                        reverse_mapping.get("commission_total")
+                    )
+                    commission_total = Decimal("0.0")
+                    if commission_total_str:
+                        commission_total = Decimal(
+                            str(
+                                detector.parse_chilean_number(commission_total_str)
+                                if number_format == "chilean"
+                                else detector.parse_us_number(commission_total_str)
+                            )
+                        )
+
+                    # Create Transaction object
                     transaction = Transaction(
                         company_id=upload.company_id,
                         location_id=upload.location_id,
                         upload_id=upload.id,
-                        transaction_dt=datetime.utcnow(),  # TODO: Parse from CSV
-                        transaction_id=str(i),  # TODO: Map from CSV
-                        product_id="placeholder",  # TODO: Map from CSV
-                        quantity=Decimal("1.0"),  # TODO: Parse from CSV
-                        price_total=Decimal("0.0"),  # TODO: Parse from CSV
+                        transaction_dt=transaction_dt,
+                        transaction_id=transaction_id_str,
+                        product_id=product_id_str,
+                        quantity=quantity,
+                        price_total=price_total,
+                        trans_type=trans_type,
+                        customer_id=customer_id,
+                        description=description,
+                        category=category,
+                        unit_type=unit_type,
+                        stock_level=stock_level,
+                        cost_unit=cost_unit,
+                        cost_total=cost_total,
+                        price_unit=price_unit,
+                        margin=margin,
+                        discount_total=discount_total,
+                        commission_total=commission_total,
                     )
                     transactions_to_insert.append(transaction)
                     rows_processed += 1
@@ -386,10 +523,77 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
 
                 # Batch insert every 1,000 rows
                 if len(transactions_to_insert) >= batch_size:
-                    # TODO: Implement UPSERT/Skip logic
-                    # Replace mode: INSERT ... ON CONFLICT DO UPDATE SET
-                    # Append mode: INSERT ... ON CONFLICT DO NOTHING
-                    session.add_all(transactions_to_insert)
+                    # Implement UPSERT/Skip logic (AC#6, AC#7)
+                    from sqlalchemy.dialects.postgresql import insert
+
+                    from app.models import UploadMode
+
+                    for transaction in transactions_to_insert:
+                        stmt = insert(Transaction).values(
+                            company_id=transaction.company_id,
+                            location_id=transaction.location_id,
+                            upload_id=transaction.upload_id,
+                            transaction_dt=transaction.transaction_dt,
+                            transaction_id=transaction.transaction_id,
+                            product_id=transaction.product_id,
+                            quantity=transaction.quantity,
+                            price_total=transaction.price_total,
+                            trans_type=transaction.trans_type,
+                            customer_id=transaction.customer_id,
+                            description=transaction.description,
+                            category=transaction.category,
+                            unit_type=transaction.unit_type,
+                            stock_level=transaction.stock_level,
+                            cost_unit=transaction.cost_unit,
+                            cost_total=transaction.cost_total,
+                            price_unit=transaction.price_unit,
+                            margin=transaction.margin,
+                            discount_total=transaction.discount_total,
+                            commission_total=transaction.commission_total,
+                            created_at=datetime.utcnow(),
+                        )
+
+                        # AC#6: Replace mode = UPSERT (like Windows "Replace the file")
+                        if upload.mode == UploadMode.REPLACE:
+                            stmt = stmt.on_conflict_do_update(
+                                index_elements=[
+                                    "company_id",
+                                    "transaction_id",
+                                    "transaction_dt",
+                                ],
+                                set_={
+                                    "location_id": transaction.location_id,
+                                    "upload_id": transaction.upload_id,
+                                    "product_id": transaction.product_id,
+                                    "quantity": transaction.quantity,
+                                    "price_total": transaction.price_total,
+                                    "trans_type": transaction.trans_type,
+                                    "customer_id": transaction.customer_id,
+                                    "description": transaction.description,
+                                    "category": transaction.category,
+                                    "unit_type": transaction.unit_type,
+                                    "stock_level": transaction.stock_level,
+                                    "cost_unit": transaction.cost_unit,
+                                    "cost_total": transaction.cost_total,
+                                    "price_unit": transaction.price_unit,
+                                    "margin": transaction.margin,
+                                    "discount_total": transaction.discount_total,
+                                    "commission_total": transaction.commission_total,
+                                    "created_at": datetime.utcnow(),
+                                },
+                            )
+                        # AC#7: Append mode = Skip (like Windows "Skip")
+                        else:
+                            stmt = stmt.on_conflict_do_nothing(
+                                index_elements=[
+                                    "company_id",
+                                    "transaction_id",
+                                    "transaction_dt",
+                                ]
+                            )
+
+                        session.execute(stmt)
+
                     session.commit()
                     transactions_to_insert = []
 
@@ -407,7 +611,74 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
 
             # Insert remaining rows
             if transactions_to_insert:
-                session.add_all(transactions_to_insert)
+                from sqlalchemy.dialects.postgresql import insert
+
+                from app.models import UploadMode
+
+                for transaction in transactions_to_insert:
+                    stmt = insert(Transaction).values(
+                        company_id=transaction.company_id,
+                        location_id=transaction.location_id,
+                        upload_id=transaction.upload_id,
+                        transaction_dt=transaction.transaction_dt,
+                        transaction_id=transaction.transaction_id,
+                        product_id=transaction.product_id,
+                        quantity=transaction.quantity,
+                        price_total=transaction.price_total,
+                        trans_type=transaction.trans_type,
+                        customer_id=transaction.customer_id,
+                        description=transaction.description,
+                        category=transaction.category,
+                        unit_type=transaction.unit_type,
+                        stock_level=transaction.stock_level,
+                        cost_unit=transaction.cost_unit,
+                        cost_total=transaction.cost_total,
+                        price_unit=transaction.price_unit,
+                        margin=transaction.margin,
+                        discount_total=transaction.discount_total,
+                        commission_total=transaction.commission_total,
+                        created_at=datetime.utcnow(),
+                    )
+
+                    if upload.mode == UploadMode.REPLACE:
+                        stmt = stmt.on_conflict_do_update(
+                            index_elements=[
+                                "company_id",
+                                "transaction_id",
+                                "transaction_dt",
+                            ],
+                            set_={
+                                "location_id": transaction.location_id,
+                                "upload_id": transaction.upload_id,
+                                "product_id": transaction.product_id,
+                                "quantity": transaction.quantity,
+                                "price_total": transaction.price_total,
+                                "trans_type": transaction.trans_type,
+                                "customer_id": transaction.customer_id,
+                                "description": transaction.description,
+                                "category": transaction.category,
+                                "unit_type": transaction.unit_type,
+                                "stock_level": transaction.stock_level,
+                                "cost_unit": transaction.cost_unit,
+                                "cost_total": transaction.cost_total,
+                                "price_unit": transaction.price_unit,
+                                "margin": transaction.margin,
+                                "discount_total": transaction.discount_total,
+                                "commission_total": transaction.commission_total,
+                                "created_at": datetime.utcnow(),
+                            },
+                        )
+                    else:
+                        stmt = stmt.on_conflict_do_nothing(
+                            index_elements=[
+                                "company_id",
+                                "transaction_id",
+                                "transaction_dt",
+                            ]
+                        )
+
+                    session.execute(stmt)
+
                 session.commit()
 
             # Calculate quality metrics (AC#4, AC#5)

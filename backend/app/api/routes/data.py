@@ -1220,6 +1220,8 @@ async def upload_csv(
         mode=upload_req.mode,
         status=UploadStatus.PENDING,
         task_id=None,  # Will be set after queuing Celery task
+        mapping_config=upload_req.mapping_config,
+        format_config=upload_req.format_config,
         uploaded_at=datetime.utcnow(),
         created_at=datetime.utcnow(),
         updated_at=datetime.utcnow(),
@@ -1230,11 +1232,10 @@ async def upload_csv(
     await session.refresh(new_upload)
 
     # Queue Celery task for background processing
-    # TODO: Task 7 - Implement process_csv_task
-    # from app.tasks.csv_processing import process_csv_task
-    # task = process_csv_task.delay(new_upload.id)
-    # task_id = task.id
-    task_id = "placeholder-task-id"  # Temporary until Celery task is implemented
+    from app.workers.tasks import process_csv_task
+
+    task = process_csv_task.delay(new_upload.id)
+    task_id = task.id
 
     # Update upload record with task_id
     new_upload.task_id = task_id

@@ -4,6 +4,7 @@ from datetime import datetime
 
 import sqlalchemy.dialects.postgresql
 from pydantic import EmailStr
+from sqlalchemy import JSON
 from sqlmodel import Column, Enum, Field, Relationship, SQLModel
 
 # ============================================================================
@@ -285,6 +286,12 @@ class Upload(SQLModel, table=True):
         default=UploadStatus.PENDING, nullable=False, index=True
     )
     task_id: str | None = Field(default=None, max_length=100)  # Celery task ID
+    mapping_config: dict | None = Field(
+        default=None, sa_column=Column(JSON)
+    )  # JSON column mapping
+    format_config: dict | None = Field(
+        default=None, sa_column=Column(JSON)
+    )  # JSON format settings
 
     # Results
     rows_total: int | None = Field(default=None)

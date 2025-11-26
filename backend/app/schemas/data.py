@@ -118,6 +118,12 @@ class UploadPreviewResponse(BaseModel):
     format_detection: FormatDetectionResult | None = Field(
         None, description="Detected number/date formats and POS system"
     )
+    # Smart-sampled rows for format detection (includes unambiguous dates)
+    sampled_date_rows: list[dict[str, str]] = Field(
+        default_factory=list,
+        description="Rows with unambiguous dates (day>12) for format detection. "
+        "Falls back to first 10 rows if no unambiguous dates found.",
+    )
 
 
 class UploadPreviewResponseWrapped(BaseModel):
@@ -303,6 +309,50 @@ class FormatDetectionResponseWrapped(BaseModel):
     message: str | None = None
 
 
+class ReparseRequest(BaseModel):
+    """
+    Request schema for POST /api/v1/data/reparse-samples endpoint.
+    Story 4.3 - Dynamic format preview when user changes format selection.
+    """
+
+    sample_values: list[str] = Field(
+        ...,
+        min_length=1,
+        max_length=20,
+        description="Original sample values to reparse",
+    )
+    number_format: str = Field(
+        ..., description="Number format to use: 'chilean' or 'us'"
+    )
+    date_format: str = Field(
+        ...,
+        description="Date format to use: 'DD/MM/YYYY', 'YYYY-MM-DD', or 'MM/DD/YYYY'",
+    )
+    data_type: str = Field(
+        ...,
+        description="Data type hint: 'number', 'integer', 'date', or 'text'",
+    )
+
+
+class ReparseResponse(BaseModel):
+    """
+    Response schema for POST /api/v1/data/reparse-samples endpoint.
+    Story 4.3 - Dynamic format preview.
+    """
+
+    sample_parses: list[SampleParseResult] = Field(
+        ..., description="Parsed results for each sample value"
+    )
+
+
+class ReparseResponseWrapped(BaseModel):
+    """Wrapped API response for reparse endpoint"""
+
+    status: str = "success"
+    data: ReparseResponse
+    message: str | None = None
+
+
 # ============================================================================
 # Validation Schemas (Story 4.4 - AC#2, AC#9)
 # ============================================================================
@@ -364,4 +414,110 @@ class ValidationResultWrapped(BaseModel):
 
     status: str = "success"
     data: ValidationResult
+    message: str | None = None
+
+
+# ============================================================================
+# Upload & Processing Schemas (Story 4.5 - CSV Background Processing)
+# ============================================================================
+
+
+class UploadStatus(str, Enum):
+    """Upload processing status"""
+
+    PENDING = "pending"
+    VALIDATING = "validating"
+    PROCESSING = "processing"
+    AGGREGATING = "aggregating"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class QualityScore(str, Enum):
+    """Data quality score after processing"""
+
+    EXCELLENT = "excellent"  # >95%
+    GOOD = "good"  # 85-95%
+    FAIR = "fair"  # 70-85%
+    POOR = "poor"  # <70%
+
+
+class UploadRequest(BaseModel):
+    """
+    Request schema for POST /api/v1/data/upload endpoint.
+    Story 4.5 - Task 4 (AC#1)
+    """
+
+    location_id: int = Field(..., description="Location ID for this upload")
+    mode: UploadMode = Field(..., description="Upload mode: replace or append")
+    mapping_config: dict[str, str] = Field(
+        ..., description="Column mappings: {csv_column -> system_column}"
+    )
+    format_config: dict[str, str] = Field(
+        ...,
+        description="Format settings: number_format, date_format",
+    )
+    save_template: bool = Field(
+        default=False, description="Save mapping as template for future uploads"
+    )
+    template_name: str | None = Field(
+        default=None, description="Template name if save_template=true"
+    )
+
+
+class UploadResponse(BaseModel):
+    """
+    Response schema for POST /api/v1/data/upload endpoint.
+    Story 4.5 - Task 4 (AC#1)
+    """
+
+    upload_id: int = Field(..., description="Upload record ID for status polling")
+    task_id: str = Field(..., description="Celery task ID for background processing")
+    status: UploadStatus = Field(..., description="Initial status (pending)")
+    message: str = Field(..., description="Success message with upload details")
+
+
+class UploadResponseWrapped(BaseModel):
+    """Wrapped API response for upload endpoint"""
+
+    status: str = "success"
+    data: UploadResponse
+    message: str | None = None
+
+
+class ProcessingStatusResponse(BaseModel):
+    """
+    Response schema for GET /api/v1/data/status/{upload_id} endpoint.
+    Story 4.5 - Task 5 (AC#3)
+    """
+
+    upload_id: int = Field(..., description="Upload record ID")
+    status: UploadStatus = Field(..., description="Current processing status")
+    progress_pct: float | None = Field(None, description="Progress percentage (0-100)")
+    rows_processed: int | None = Field(
+        None, description="Number of rows processed so far"
+    )
+    rows_total: int | None = Field(None, description="Total rows to process")
+    estimated_remaining_seconds: int | None = Field(
+        None, description="Estimated seconds until completion"
+    )
+    errors: list[str] = Field(
+        default_factory=list, description="List of error messages if failed"
+    )
+    quality_score: QualityScore | None = Field(
+        None, description="Data quality score (only available when completed)"
+    )
+    completeness_score: float | None = Field(
+        None, description="Percentage of optional fields populated"
+    )
+    processing_time_ms: int | None = Field(
+        None, description="Total processing time in milliseconds (when completed)"
+    )
+
+
+class ProcessingStatusResponseWrapped(BaseModel):
+    """Wrapped API response for status polling endpoint"""
+
+    status: str = "success"
+    data: ProcessingStatusResponse
     message: str | None = None

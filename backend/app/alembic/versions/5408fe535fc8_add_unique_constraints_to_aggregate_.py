@@ -4,14 +4,13 @@ Revision ID: 5408fe535fc8
 Revises: 364f2b25fd0d
 Create Date: 2025-12-03 16:07:14.676928
 
-This migration adds unique constraints to all aggregate tables to support
-UPSERT operations (ON CONFLICT DO UPDATE) in the aggregation service.
+NOTE: This migration is now a NO-OP because the unique constraints were
+already added in the previous migration (364f2b25fd0d) that creates the
+aggregate tables. The constraints are created as part of the table definition.
 
-The unique constraint is on (company_id, location_id, period_start) which
-ensures only one aggregate record per company/location/period combination.
+This migration exists for historical reasons and to maintain alembic version
+chain integrity. It does nothing on upgrade/downgrade.
 """
-from alembic import op
-
 
 # revision identifiers, used by Alembic.
 revision = '5408fe535fc8'
@@ -20,28 +19,15 @@ branch_labels = None
 depends_on = None
 
 
-# List of aggregate tables and their unique constraint names
-AGGREGATE_TABLES = [
-    ("aggregates_hourly", "uq_aggregates_hourly_company_location_period"),
-    ("aggregates_daily", "uq_aggregates_daily_company_location_period"),
-    ("aggregates_weekly", "uq_aggregates_weekly_company_location_period"),
-    ("aggregates_monthly", "uq_aggregates_monthly_company_location_period"),
-    ("aggregates_quarterly", "uq_aggregates_quarterly_company_location_period"),
-    ("aggregates_yearly", "uq_aggregates_yearly_company_location_period"),
-]
-
-
 def upgrade():
-    """Add unique constraints to all aggregate tables."""
-    for table_name, constraint_name in AGGREGATE_TABLES:
-        op.create_unique_constraint(
-            constraint_name,
-            table_name,
-            ["company_id", "location_id", "period_start"]
-        )
+    """No-op: constraints already exist from previous migration."""
+    # The unique constraints were already created in migration 364f2b25fd0d
+    # as part of the CREATE TABLE statement (see UniqueConstraint in that file)
+    pass
 
 
 def downgrade():
-    """Remove unique constraints from all aggregate tables."""
-    for table_name, constraint_name in AGGREGATE_TABLES:
-        op.drop_constraint(constraint_name, table_name, type_="unique")
+    """No-op: constraints will be dropped when tables are dropped."""
+    # The unique constraints are part of the table definition and will be
+    # dropped automatically when the tables are dropped in 364f2b25fd0d downgrade
+    pass

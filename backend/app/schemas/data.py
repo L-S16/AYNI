@@ -622,9 +622,9 @@ class UploadListItem(BaseModel):
         None,
         description="Name of the user who uploaded the file",
     )
-    uploaded_by_id: int | None = Field(
+    uploaded_by_id: str | None = Field(
         None,
-        description="ID of the user who uploaded the file",
+        description="UUID of the user who uploaded the file",
     )
     # Story 4-10: Chilean POS Detection Badge (AC#3)
     detected_pos_system: str | None = Field(
@@ -712,7 +712,7 @@ class UploadDetailResponse(BaseModel):
 
     # User info
     uploaded_by: str | None = Field(None, description="Name of the user who uploaded")
-    uploaded_by_id: int | None = Field(None, description="User ID who uploaded")
+    uploaded_by_id: str | None = Field(None, description="UUID of user who uploaded")
 
     # Data date range (AC#3)
     data_date_min: datetime | None = Field(

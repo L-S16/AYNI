@@ -26,7 +26,7 @@ import { useCompanyStore } from '../store/companyStore'
 
 export default function Dashboard() {
   const { logout } = useAuth()
-  const { setSelectedCompanyId } = useCompanyStore()
+  const { selectedCompanyId: storeCompanyId, setSelectedCompanyId } = useCompanyStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const [company, setCompany] = useState<Company | null>(null)
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null)
@@ -41,9 +41,10 @@ export default function Dashboard() {
   const [showDeleteLocationModal, setShowDeleteLocationModal] = useState(false)
 
   // Get company_id and location_id from URL query params (AC#4)
+  // Falls back to selectedCompanyId from store if not in URL
   const companyIdParam = searchParams.get('company_id')
   const locationIdParam = searchParams.get('location_id')
-  const companyId = companyIdParam ? parseInt(companyIdParam, 10) : undefined
+  const companyId = companyIdParam ? parseInt(companyIdParam, 10) : (storeCompanyId ?? undefined)
   const locationId = locationIdParam ? parseInt(locationIdParam, 10) : null
 
   useEffect(() => {

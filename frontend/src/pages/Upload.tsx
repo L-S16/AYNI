@@ -6,6 +6,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyCompany, type Company, type Location } from '../api/companies'
+import { useCompanyStore } from '../store/companyStore'
 import {
   previewCSV,
   validateCSV,
@@ -42,6 +43,9 @@ export type ColumnValidationResultMap = Record<string, ColumnValidationResult | 
 export type UploadMode = 'replace' | 'append'
 
 export default function Upload() {
+  // Get selected company ID from global store
+  const { selectedCompanyId } = useCompanyStore()
+
   const [company, setCompany] = useState<Company | null>(null)
   const [locations, setLocations] = useState<Location[]>([])
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -84,11 +88,12 @@ export default function Upload() {
   const [isSavingTemplate, setIsSavingTemplate] = useState(false)
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null)
 
-  // Load company and locations
+  // Load company and locations - uses selectedCompanyId from store
   useEffect(() => {
     async function loadData() {
       try {
-        const companyData = await getMyCompany()
+        // Pass selectedCompanyId to get the correct company data
+        const companyData = await getMyCompany(selectedCompanyId ?? undefined)
         setCompany(companyData)
 
         if (companyData) {
@@ -110,7 +115,7 @@ export default function Upload() {
     }
 
     loadData()
-  }, [])
+  }, [selectedCompanyId]) // Re-fetch when selected company changes
 
   // Load mapping templates when location changes
   useEffect(() => {

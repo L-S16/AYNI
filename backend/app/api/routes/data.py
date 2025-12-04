@@ -1776,25 +1776,7 @@ async def get_upload_status(
     # Set tenant context for RLS
     await set_tenant_context(session, current_user.tenant_id)
 
-    # Get user's company_id
-    from app.models import UserCompany
-
-    result = await session.execute(
-        select(UserCompany).where(
-            UserCompany.user_id == current_user.id,
-        )
-    )
-    user_company_record = result.scalars().first()
-
-    if not user_company_record:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tiene acceso a ninguna empresa",
-        )
-
-    company_id = user_company_record.company_id
-
-    # Fetch upload record (RLS will automatically filter by company)
+    # Fetch upload record first
     upload = await session.get(Upload, upload_id)
 
     if not upload:
@@ -1803,8 +1785,18 @@ async def get_upload_status(
             detail="Carga no encontrada",
         )
 
-    # Verify user has access to this upload (additional check beyond RLS)
-    if upload.company_id != company_id:
+    # Verify user has access to the upload's company (multi-company support)
+    from app.models import UserCompany
+
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+            UserCompany.company_id == upload.company_id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No tiene acceso a esta carga",
@@ -1930,24 +1922,26 @@ async def list_uploads(
     # Set tenant context for RLS
     await set_tenant_context(session, current_user.tenant_id)
 
-    # Get user's company_id
+    # Get ALL user's companies (multi-company support)
     result = await session.execute(
         select(UserCompany).where(
             UserCompany.user_id == current_user.id,
         )
     )
-    user_company_record = result.scalars().first()
+    user_company_records = result.scalars().all()
 
-    if not user_company_record:
+    if not user_company_records:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User not associated with any company",
         )
 
-    company_id = user_company_record.company_id
+    # Get list of company IDs the user has access to
+    company_ids = [uc.company_id for uc in user_company_records]
 
     # Build filter conditions (Story 4.8 - AC#2)
-    conditions = [Upload.company_id == company_id]
+    # Filter by all companies user has access to (multi-company support)
+    conditions = [Upload.company_id.in_(company_ids)]
 
     if location_id is not None:
         conditions.append(Upload.location_id == location_id)
@@ -2107,23 +2101,7 @@ async def get_upload_detail(
     # Set tenant context for RLS
     await set_tenant_context(session, current_user.tenant_id)
 
-    # Get user's company_id
-    result = await session.execute(
-        select(UserCompany).where(
-            UserCompany.user_id == current_user.id,
-        )
-    )
-    user_company_record = result.scalars().first()
-
-    if not user_company_record:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User not associated with any company",
-        )
-
-    company_id = user_company_record.company_id
-
-    # Get upload with location and user info
+    # Get upload with location and user info first
     result = await session.execute(
         select(
             Upload,
@@ -2133,7 +2111,6 @@ async def get_upload_detail(
         .outerjoin(Location, Upload.location_id == Location.id)
         .outerjoin(User, Upload.user_id == User.id)
         .where(Upload.id == upload_id)
-        .where(Upload.company_id == company_id)
     )
     row = result.first()
 
@@ -2146,6 +2123,21 @@ async def get_upload_detail(
     upload = row[0]
     location_name = row[1]
     user_name = row[2]
+
+    # Verify user has access to the upload's company (multi-company support)
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+            UserCompany.company_id == upload.company_id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a esta carga",
+        )
 
     # Get mapping template info if used (AC#3)
     mapping_template_name = None

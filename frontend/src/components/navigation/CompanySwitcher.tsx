@@ -5,11 +5,14 @@
  * AC#1: Dropdown display with current company name + chevron
  * AC#2: Company list with role badges and location counts
  * AC#7: Single company case handling
+ *
+ * Auto-hide demo companies: When user has at least one real company,
+ * demo companies are hidden from the dropdown to reduce clutter.
  */
 
 import { ChevronDownIcon } from '@heroicons/react/20/solid'
 import { CheckIcon } from '@heroicons/react/24/outline'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCompanyStore, useSelectedCompany } from '../../store/companyStore'
 
@@ -35,10 +38,33 @@ export function CompanySwitcher() {
 
   const selectedCompany = useSelectedCompany()
 
+  // Auto-hide demo companies when user has real companies
+  const displayedCompanies = useMemo(() => {
+    const realCompanies = companies.filter((c) => !c.is_demo)
+    // If user has at least one real company, hide demo companies
+    if (realCompanies.length > 0) {
+      return realCompanies
+    }
+    // Otherwise show all companies (including demo)
+    return companies
+  }, [companies])
+
   // Load companies on mount
   useEffect(() => {
     loadCompanies()
   }, [loadCompanies])
+
+  // Auto-switch to first real company if current selection is a hidden demo
+  useEffect(() => {
+    const realCompanies = companies.filter((c) => !c.is_demo)
+    // Only auto-switch if:
+    // 1. User has real companies
+    // 2. Currently selected company is a demo (which is now hidden)
+    if (realCompanies.length > 0 && selectedCompany?.is_demo) {
+      // Switch to the first real company
+      switchCompany(realCompanies[0].id)
+    }
+  }, [companies, selectedCompany, switchCompany])
 
   const handleCompanySwitch = async (companyId: number) => {
     if (companyId === selectedCompanyId) {
@@ -87,7 +113,7 @@ export function CompanySwitcher() {
       {isOpen && (
         <div className="absolute right-0 z-10 mt-2 w-80 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
           <div className="max-h-96 overflow-auto py-1">
-            {companies.map((company) => (
+            {displayedCompanies.map((company) => (
               <button
                 key={company.id}
                 onClick={() => handleCompanySwitch(company.id)}

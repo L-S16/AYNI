@@ -108,8 +108,7 @@ export const companyCreateSchema = z.object({
     .optional(),
   timezone: z
     .string()
-    .min(1, 'Zona horaria es requerida')
-    .default('America/Santiago'),
+    .min(1, 'Zona horaria es requerida'),
 }).superRefine((data, ctx) => {
   // Validate RUT for Chilean companies
   if (data.country === 'CL' && data.identifier) {

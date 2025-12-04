@@ -312,7 +312,7 @@ export default function Upload() {
         name,
         mapping_config: mappingConfig,
         format_config: formatConfig,
-        detected_pos_system: previewData.detected_pos_system || null,
+        detected_pos_system: previewData.format_detection?.detected_pos_system || null,
         location_id: selectedLocationId,
         is_default: isDefault,
       })
@@ -403,12 +403,19 @@ export default function Upload() {
       const userNumberFormat = configuredFormats.find(f => f?.numberFormat)?.numberFormat
       const userDateFormat = configuredFormats.find(f => f?.dateFormat)?.dateFormat
 
+      // Convert columnMapping to Record<string, string> by filtering out null values
+      const mappingConfig: Record<string, string> = {}
+      for (const [csvCol, systemCol] of Object.entries(columnMapping)) {
+        if (systemCol) {
+          mappingConfig[csvCol] = systemCol
+        }
+      }
+
       const validationRequest = {
-        mapping_config: columnMapping,
+        mapping_config: mappingConfig,
         format_config: {
-          ...detectedFormat,
-          date_format: userDateFormat || detectedFormat.date_format,
-          number_format: userNumberFormat || detectedFormat.number_format,
+          number_format: (userNumberFormat || detectedFormat.number_format) as 'chilean' | 'us',
+          date_format: (userDateFormat || detectedFormat.date_format) as 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY',
         },
         upload_mode: uploadMode,
         location_id: selectedLocationId,
@@ -453,12 +460,19 @@ export default function Upload() {
       const userNumberFormat = configuredFormats.find(f => f?.numberFormat)?.numberFormat
       const userDateFormat = configuredFormats.find(f => f?.dateFormat)?.dateFormat
 
+      // Convert columnMapping to Record<string, string> by filtering out null values
+      const mappingConfig: Record<string, string> = {}
+      for (const [csvCol, systemCol] of Object.entries(columnMapping)) {
+        if (systemCol) {
+          mappingConfig[csvCol] = systemCol
+        }
+      }
+
       const validationRequest = {
-        mapping_config: columnMapping,
+        mapping_config: mappingConfig,
         format_config: {
-          ...detectedFormat,
-          date_format: userDateFormat || detectedFormat.date_format,
-          number_format: userNumberFormat || detectedFormat.number_format,
+          number_format: (userNumberFormat || detectedFormat.number_format) as 'chilean' | 'us',
+          date_format: (userDateFormat || detectedFormat.date_format) as 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY',
         },
         upload_mode: uploadMode,
         location_id: selectedLocationId,
@@ -542,7 +556,7 @@ export default function Upload() {
       // Upload CSV file
       const response = await uploadCSV(selectedFile, {
         location_id: selectedLocationId,
-        upload_mode: uploadMode,
+        upload_mode: uploadMode.toUpperCase() as 'REPLACE' | 'APPEND',
         mapping_config: mappingConfig,
         format_config: {
           number_format: numberFormat as 'chilean' | 'us',
@@ -1277,7 +1291,7 @@ export default function Upload() {
         onSave={handleSaveTemplate}
         suggestedName={selectedFile?.name.replace(/\.csv$/i, '') || ''}
         hasExistingDefault={savedTemplates.some(t => t.is_default)}
-        detectedPosSystem={previewData?.detected_pos_system || null}
+        detectedPosSystem={previewData?.format_detection?.detected_pos_system || null}
         isSaving={isSavingTemplate}
       />
     </div>

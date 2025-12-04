@@ -281,6 +281,7 @@ export interface UploadDetailResponse {
   rows_processed: number | null
   rows_rejected: number | null
   quality_score: 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR' | null
+  completeness_pct: number | null
   processing_time_ms: number | null
   created_at: string
   completed_at: string | null

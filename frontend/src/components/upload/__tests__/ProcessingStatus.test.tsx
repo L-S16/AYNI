@@ -22,7 +22,7 @@ function createStatusResponse(
 ): UploadStatusResponse {
   return {
     upload_id: 1,
-    status: 'pending',
+    status: 'PENDING',
     progress_pct: 0,
     rows_processed: 0,
     rows_total: 1000,
@@ -31,6 +31,7 @@ function createStatusResponse(
     completeness_pct: null,
     error_log: null,
     processing_time_ms: null,
+    detected_pos_system: null,
     ...overrides,
   }
 }
@@ -79,7 +80,7 @@ describe('ProcessingStatus', () => {
 
   describe('pending state', () => {
     it('shows pending status with correct label', async () => {
-      const status = createStatusResponse({ status: 'pending' })
+      const status = createStatusResponse({ status: 'PENDING' })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
 
       renderWithProviders(1)
@@ -93,7 +94,7 @@ describe('ProcessingStatus', () => {
   describe('validating state', () => {
     it('shows validating status with spinner', async () => {
       const status = createStatusResponse({
-        status: 'validating',
+        status: 'VALIDATING',
         progress_pct: 10,
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -112,7 +113,7 @@ describe('ProcessingStatus', () => {
   describe('processing state', () => {
     it('shows progress bar with percentage', async () => {
       const status = createStatusResponse({
-        status: 'processing',
+        status: 'PROCESSING',
         progress_pct: 45.5,
         rows_processed: 455,
         rows_total: 1000,
@@ -133,7 +134,7 @@ describe('ProcessingStatus', () => {
 
     it('shows estimated time remaining', async () => {
       const status = createStatusResponse({
-        status: 'processing',
+        status: 'PROCESSING',
         progress_pct: 50,
         estimated_remaining_seconds: 45,
       })
@@ -148,7 +149,7 @@ describe('ProcessingStatus', () => {
 
     it('shows estimated time in minutes and seconds', async () => {
       const status = createStatusResponse({
-        status: 'processing',
+        status: 'PROCESSING',
         progress_pct: 25,
         estimated_remaining_seconds: 125, // 2m 5s
       })
@@ -163,7 +164,7 @@ describe('ProcessingStatus', () => {
 
     it('has shimmer animation on progress bar', async () => {
       const status = createStatusResponse({
-        status: 'processing',
+        status: 'PROCESSING',
         progress_pct: 30,
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -180,7 +181,7 @@ describe('ProcessingStatus', () => {
   describe('aggregating state', () => {
     it('shows aggregating status', async () => {
       const status = createStatusResponse({
-        status: 'aggregating',
+        status: 'AGGREGATING',
         progress_pct: 95,
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -196,7 +197,7 @@ describe('ProcessingStatus', () => {
   describe('completed state', () => {
     it('shows success message and statistics', async () => {
       const status = createStatusResponse({
-        status: 'completed',
+        status: 'COMPLETED',
         rows_processed: 1000,
         rows_total: 1000,
         processing_time_ms: 2500,
@@ -217,7 +218,7 @@ describe('ProcessingStatus', () => {
 
     it('shows View Dashboard button', async () => {
       const status = createStatusResponse({
-        status: 'completed',
+        status: 'COMPLETED',
         rows_processed: 500,
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -231,7 +232,7 @@ describe('ProcessingStatus', () => {
 
     it('shows quality score badge when available', async () => {
       const status = createStatusResponse({
-        status: 'completed',
+        status: 'COMPLETED',
         quality_score: 'EXCELLENT',
         completeness_pct: 98.5,
       })
@@ -247,7 +248,7 @@ describe('ProcessingStatus', () => {
 
     it('shows quality score GOOD', async () => {
       const status = createStatusResponse({
-        status: 'completed',
+        status: 'COMPLETED',
         quality_score: 'GOOD',
         completeness_pct: 85.0,
       })
@@ -263,7 +264,7 @@ describe('ProcessingStatus', () => {
 
     it('shows quality score FAIR', async () => {
       const status = createStatusResponse({
-        status: 'completed',
+        status: 'COMPLETED',
         quality_score: 'FAIR',
         completeness_pct: 70.0,
       })
@@ -278,7 +279,7 @@ describe('ProcessingStatus', () => {
 
     it('shows quality score POOR', async () => {
       const status = createStatusResponse({
-        status: 'completed',
+        status: 'COMPLETED',
         quality_score: 'POOR',
         completeness_pct: 50.0,
       })
@@ -293,7 +294,7 @@ describe('ProcessingStatus', () => {
 
     it('calls onComplete callback', async () => {
       const status = createStatusResponse({
-        status: 'completed',
+        status: 'COMPLETED',
         rows_processed: 100,
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -308,7 +309,7 @@ describe('ProcessingStatus', () => {
 
     it('shows success toast notification', async () => {
       const status = createStatusResponse({
-        status: 'completed',
+        status: 'COMPLETED',
         rows_processed: 2500,
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -327,7 +328,7 @@ describe('ProcessingStatus', () => {
   describe('failed state', () => {
     it('shows error message', async () => {
       const status = createStatusResponse({
-        status: 'failed',
+        status: 'FAILED',
         error_log: 'Database connection failed',
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -346,7 +347,7 @@ describe('ProcessingStatus', () => {
 
     it('shows Download Error Report button', async () => {
       const status = createStatusResponse({
-        status: 'failed',
+        status: 'FAILED',
         error_log: 'Processing error details',
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -360,7 +361,7 @@ describe('ProcessingStatus', () => {
 
     it('calls onError callback', async () => {
       const status = createStatusResponse({
-        status: 'failed',
+        status: 'FAILED',
         error_log: 'Test error',
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -375,7 +376,7 @@ describe('ProcessingStatus', () => {
 
     it('shows error toast notification', async () => {
       const status = createStatusResponse({
-        status: 'failed',
+        status: 'FAILED',
         error_log: 'Critical processing error',
       })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
@@ -394,7 +395,7 @@ describe('ProcessingStatus', () => {
   describe('polling behavior', () => {
     it('polls status every 2 seconds while processing', async () => {
       const getUploadStatusSpy = vi.spyOn(dataApi, 'getUploadStatus')
-        .mockResolvedValue(createStatusResponse({ status: 'processing' }))
+        .mockResolvedValue(createStatusResponse({ status: 'PROCESSING' }))
 
       renderWithProviders(1)
 
@@ -410,7 +411,7 @@ describe('ProcessingStatus', () => {
 
     it('stops polling when status is completed', async () => {
       const getUploadStatusSpy = vi.spyOn(dataApi, 'getUploadStatus')
-        .mockResolvedValue(createStatusResponse({ status: 'completed' }))
+        .mockResolvedValue(createStatusResponse({ status: 'COMPLETED' }))
 
       renderWithProviders(1)
 
@@ -431,7 +432,7 @@ describe('ProcessingStatus', () => {
 
     it('stops polling when status is failed', async () => {
       const getUploadStatusSpy = vi.spyOn(dataApi, 'getUploadStatus')
-        .mockResolvedValue(createStatusResponse({ status: 'failed', error_log: 'Test error' }))
+        .mockResolvedValue(createStatusResponse({ status: 'FAILED', error_log: 'Test error' }))
 
       renderWithProviders(1)
 
@@ -484,7 +485,7 @@ describe('ProcessingStatus', () => {
 
   describe('info box', () => {
     it('shows background processing info when processing', async () => {
-      const status = createStatusResponse({ status: 'processing' })
+      const status = createStatusResponse({ status: 'PROCESSING' })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
 
       renderWithProviders(1)
@@ -496,7 +497,7 @@ describe('ProcessingStatus', () => {
     })
 
     it('does not show info box when completed', async () => {
-      const status = createStatusResponse({ status: 'completed' })
+      const status = createStatusResponse({ status: 'COMPLETED' })
       vi.spyOn(dataApi, 'getUploadStatus').mockResolvedValue(status)
 
       renderWithProviders(1)

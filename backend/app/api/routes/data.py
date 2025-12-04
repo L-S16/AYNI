@@ -1627,6 +1627,7 @@ async def upload_csv(
         )
 
     # Save file to persistent storage: {UPLOAD_DIR}/{company_id}/{timestamp}_{filename}.csv
+    # Also store in Redis for cross-container access (Railway ephemeral filesystem)
     upload_dir = Path(settings.UPLOAD_DIR) / str(company_id)
     upload_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1638,6 +1639,23 @@ async def upload_csv(
         with open(file_path, "wb") as f:
             f.write(contents)
     except Exception as e:
+        # Log but don't fail - we'll use Redis as primary storage
+        logger.warning(f"Failed to save file to local storage: {e}")
+
+    # Store CSV content in Redis for Celery worker access (Railway ephemeral filesystem fix)
+    # Key format: csv_content:{file_path} with 24h TTL
+    try:
+        from app.core.redis import RedisClient
+
+        redis_client = await RedisClient.get_client()
+        redis_key = f"csv_content:{file_path}"
+        # Store as UTF-8 string (CSV is text content)
+        csv_content = contents.decode("utf-8")
+        # Set 24 hour TTL for cleanup
+        await redis_client.setex(redis_key, 86400, csv_content)
+        logger.info(f"CSV content stored in Redis: {redis_key}")
+    except Exception as e:
+        logger.error(f"Failed to store CSV in Redis: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error al guardar el archivo: {str(e)}",

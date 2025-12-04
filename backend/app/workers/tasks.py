@@ -539,13 +539,27 @@ def process_csv_task(self, upload_id: int) -> dict[str, Any]:
             start_time = time.time()
             csv_file_path = upload.file_path
 
-            if not os.path.exists(csv_file_path):
-                raise ValueError(f"CSV file not found: {csv_file_path}")
+            # Try reading from local file first, fall back to Redis
+            # (Railway ephemeral filesystem - API and Celery don't share disk)
+            csv_content = None
+            if os.path.exists(csv_file_path):
+                with open(csv_file_path, encoding="utf-8") as f:
+                    csv_content = f.read()
+                logger.info(f"CSV read from local file: {csv_file_path}")
+            else:
+                # Try reading from Redis (stored by upload endpoint)
+                redis_key = f"csv_content:{csv_file_path}"
+                csv_content = redis_client.get(redis_key)
+                if csv_content:
+                    logger.info(f"CSV read from Redis: {redis_key}")
+                else:
+                    raise ValueError(f"CSV file not found: {csv_file_path}")
 
             # Parse CSV and count rows
-            with open(csv_file_path, encoding="utf-8") as f:
-                csv_reader = csv.DictReader(f)
-                rows = list(csv_reader)
+            import io
+
+            csv_reader = csv.DictReader(io.StringIO(csv_content))
+            rows = list(csv_reader)
 
             total_rows = len(rows)
             upload.rows_total = total_rows

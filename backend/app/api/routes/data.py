@@ -425,25 +425,50 @@ async def create_mapping_template(
     # Set tenant context for RLS
     await set_tenant_context(session, current_user.tenant_id)
 
-    # Get user's company_id from current_user
-    # Note: current_user.tenant_id maps to a company via the tenant relationship
-    # We need to get the company_id for the currently selected company
-    from app.models import UserCompany
+    from app.models import Location, UserCompany
 
-    result = await session.execute(
-        select(UserCompany).where(
-            UserCompany.user_id == current_user.id,
+    # Determine company_id from location (for multi-company user support)
+    # If location_id is specified, use its company; otherwise use user's first company
+    if template_data.location_id:
+        location = await session.get(Location, template_data.location_id)
+        if not location:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tiene acceso a esta ubicación",
+            )
+
+        # Verify user has access to this location's company
+        result = await session.execute(
+            select(UserCompany).where(
+                UserCompany.user_id == current_user.id,
+                UserCompany.company_id == location.company_id,
+            )
         )
-    )
-    user_company_record = result.scalars().first()
+        user_company_record = result.scalars().first()
 
-    if not user_company_record:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tiene acceso a ninguna empresa",
+        if not user_company_record:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tiene acceso a esta ubicación",
+            )
+
+        company_id = location.company_id
+    else:
+        # No location specified - use user's first company (for company-wide templates)
+        result = await session.execute(
+            select(UserCompany).where(
+                UserCompany.user_id == current_user.id,
+            )
         )
+        user_company_record = result.scalars().first()
 
-    company_id = user_company_record.company_id
+        if not user_company_record:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tiene acceso a ninguna empresa",
+            )
+
+        company_id = user_company_record.company_id
 
     # Check if template name already exists for this company
     existing_result = await session.execute(
@@ -457,17 +482,6 @@ async def create_mapping_template(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Ya existe una plantilla con el nombre '{template_data.name}'",
         )
-
-    # If location_id specified, verify user has access to that location
-    if template_data.location_id:
-        from app.models import Location
-
-        location = await session.get(Location, template_data.location_id)
-        if not location or location.company_id != company_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="No tiene acceso a esta ubicación",
-            )
 
     # If marking as default, unset other defaults for this location
     if template_data.is_default and template_data.location_id:
@@ -1197,12 +1211,22 @@ async def validate_csv(
     # Story 4.4 - Task 2.5: Set tenant context for RLS
     await set_tenant_context(session, current_user.tenant_id)
 
-    # Get user's company_id
-    from app.models import UserCompany
+    # First get the location to determine which company context to use
+    from app.models import Location, UserCompany
 
+    location = await session.get(Location, location_id)
+    if not location:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a esta ubicación",
+        )
+
+    # Now verify user has access to the location's company
+    # This supports multi-company users by checking against the location's company
     result = await session.execute(
         select(UserCompany).where(
             UserCompany.user_id == current_user.id,
+            UserCompany.company_id == location.company_id,
         )
     )
     user_company_record = result.scalars().first()
@@ -1210,20 +1234,10 @@ async def validate_csv(
     if not user_company_record:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tiene acceso a ninguna empresa",
-        )
-
-    company_id = user_company_record.company_id
-
-    # Verify user has access to location
-    from app.models import Location
-
-    location = await session.get(Location, location_id)
-    if not location or location.company_id != company_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
             detail="No tiene acceso a esta ubicación",
         )
+
+    company_id = location.company_id
 
     # Validate file extension
     if not file.filename or not file.filename.lower().endswith(".csv"):
@@ -1358,12 +1372,21 @@ async def download_rejected_rows(
     # Set tenant context for RLS
     await set_tenant_context(session, current_user.tenant_id)
 
-    # Get user's company_id
-    from app.models import UserCompany
+    # First get the location to determine which company context to use
+    from app.models import Location, UserCompany
 
+    location = await session.get(Location, location_id)
+    if not location:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a esta ubicación",
+        )
+
+    # Verify user has access to the location's company
     result = await session.execute(
         select(UserCompany).where(
             UserCompany.user_id == current_user.id,
+            UserCompany.company_id == location.company_id,
         )
     )
     user_company_record = result.scalars().first()
@@ -1371,20 +1394,10 @@ async def download_rejected_rows(
     if not user_company_record:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tiene acceso a ninguna empresa",
-        )
-
-    company_id = user_company_record.company_id
-
-    # Verify user has access to location
-    from app.models import Location
-
-    location = await session.get(Location, location_id)
-    if not location or location.company_id != company_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
             detail="No tiene acceso a esta ubicación",
         )
+
+    company_id = location.company_id
 
     # Validate file extension
     if not file.filename or not file.filename.lower().endswith(".csv"):
@@ -1520,36 +1533,7 @@ async def upload_csv(
     # Set tenant context for RLS
     await set_tenant_context(session, current_user.tenant_id)
 
-    # Get user's company_id
-    from app.models import UserCompany
-
-    result = await session.execute(
-        select(UserCompany).where(
-            UserCompany.user_id == current_user.id,
-        )
-    )
-    user_company_record = result.scalars().first()
-
-    if not user_company_record:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tiene acceso a ninguna empresa",
-        )
-
-    company_id = user_company_record.company_id
-
-    # CRITICAL: Check if this is a demo company (AC#4 - Story 4.5 constraint)
-    # Demo companies (is_demo=TRUE) MUST be blocked from CSV upload
-    from app.models import Company
-
-    company = await session.get(Company, company_id)
-    if company and company.is_demo:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Esta es una cuenta demo - no se permiten subidas de datos",
-        )
-
-    # Parse upload request
+    # Parse upload request first to get location_id
     try:
         upload_data = json.loads(upload_request)
         upload_req = UploadRequest(**upload_data)
@@ -1557,6 +1541,42 @@ async def upload_csv(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Error al parsear datos de carga: {str(e)}",
+        )
+
+    # First get the location to determine which company context to use
+    from app.models import Company, Location, UserCompany
+
+    location = await session.get(Location, upload_req.location_id)
+    if not location:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a esta ubicación",
+        )
+
+    # Verify user has access to the location's company
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+            UserCompany.company_id == location.company_id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a esta ubicación",
+        )
+
+    company_id = location.company_id
+
+    # CRITICAL: Check if this is a demo company (AC#4 - Story 4.5 constraint)
+    # Demo companies (is_demo=TRUE) MUST be blocked from CSV upload
+    company = await session.get(Company, company_id)
+    if company and company.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Esta es una cuenta demo - no se permiten subidas de datos",
         )
 
     # AC#6: Check for active uploads (company-level concurrency control)
@@ -1580,16 +1600,6 @@ async def upload_csv(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Una carga de datos ya está en proceso. Por favor espere a que termine.",
-        )
-
-    # Verify user has access to location
-    from app.models import Location
-
-    location = await session.get(Location, upload_req.location_id)
-    if not location or location.company_id != company_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tiene acceso a esta ubicación",
         )
 
     # Validate file extension

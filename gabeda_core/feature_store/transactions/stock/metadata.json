@@ -1,0 +1,10 @@
+{
+  "feature_name": "stock",
+  "model_name": "transactions",
+  "is_common": false,
+  "args": [
+    "in_stock"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

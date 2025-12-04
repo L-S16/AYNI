@@ -1,0 +1,10 @@
+{
+  "feature_name": "year",
+  "model_name": "daily",
+  "is_common": false,
+  "args": [
+    "dt_year"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

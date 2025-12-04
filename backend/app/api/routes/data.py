@@ -18,7 +18,16 @@ from pathlib import Path
 from typing import Any
 
 import redis
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep, set_tenant_context
@@ -34,8 +43,10 @@ from app.schemas.data import (
     FormatDetectionResponseWrapped,
     FormatDetectionResult,
     MappingTemplateCreate,
+    MappingTemplateListResponseWrapped,
     MappingTemplateResponse,
     MappingTemplateResponseWrapped,
+    MappingTemplateUpdate,
     ReparseRequest,
     ReparseResponse,
     ReparseResponseWrapped,
@@ -507,6 +518,391 @@ async def create_mapping_template(
         "status": "success",
         "data": response_data,
         "message": "Plantilla de mapeo guardada exitosamente",
+    }
+
+
+@router.get(
+    "/mapping-templates",
+    response_model=MappingTemplateListResponseWrapped,
+    status_code=status.HTTP_200_OK,
+)
+async def get_mapping_templates(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    location_id: int | None = None,
+) -> dict[str, Any]:
+    """
+    Get mapping templates for the user's company.
+
+    Optionally filter by location_id to get templates specific to a location.
+    Templates with is_default=True are returned first.
+
+    ## Query Parameters:
+    - location_id (optional): Filter templates by location
+
+    ## Returns:
+    - List of mapping templates ordered by is_default (desc), last_used_at (desc)
+    """
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Get user's company_id
+    from app.models import UserCompany
+
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a ninguna empresa",
+        )
+
+    company_id = user_company_record.company_id
+
+    # Build query - get templates for this company
+    query = select(MappingTemplate).where(
+        MappingTemplate.company_id == company_id,
+    )
+
+    # Filter by location_id if provided
+    if location_id is not None:
+        # Include templates that are either global (no location) or for this specific location
+        query = query.where(
+            (MappingTemplate.location_id == location_id)
+            | (MappingTemplate.location_id.is_(None))
+        )
+
+    # Order by default first, then by last used
+    query = query.order_by(
+        MappingTemplate.is_default.desc(),
+        MappingTemplate.last_used_at.desc().nullslast(),
+        MappingTemplate.created_at.desc(),
+    )
+
+    templates_result = await session.execute(query)
+    templates = templates_result.scalars().all()
+
+    # Build response
+    response_data = [
+        MappingTemplateResponse(
+            id=template.id,
+            company_id=template.company_id,
+            location_id=template.location_id,
+            name=template.name,
+            mapping_config=template.mapping_config,
+            format_config=template.format_config,
+            detected_pos_system=template.detected_pos_system,
+            is_default=template.is_default,
+            last_used_at=template.last_used_at.isoformat()
+            if template.last_used_at
+            else None,
+            created_at=template.created_at.isoformat(),
+            updated_at=template.updated_at.isoformat(),
+        )
+        for template in templates
+    ]
+
+    return {
+        "status": "success",
+        "data": response_data,
+        "message": None,
+    }
+
+
+@router.put(
+    "/mapping-templates/{template_id}",
+    response_model=MappingTemplateResponseWrapped,
+    status_code=status.HTTP_200_OK,
+)
+async def update_mapping_template(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    template_id: int,
+    template_data: MappingTemplateUpdate,
+) -> dict[str, Any]:
+    """
+    Update an existing mapping template.
+
+    Only the template owner (same company) can update the template.
+    If is_default is set to True, other templates for the same location
+    will have is_default set to False.
+
+    ## Path Parameters:
+    - template_id: ID of the template to update
+
+    ## Request Body:
+    - name (optional): New template name
+    - mapping_config (optional): New column mappings
+    - format_config (optional): New format settings
+    - detected_pos_system (optional): New POS system
+    - is_default (optional): Set as default template
+
+    ## Returns:
+    - Updated mapping template
+    """
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Get user's company_id
+    from app.models import UserCompany
+
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a ninguna empresa",
+        )
+
+    company_id = user_company_record.company_id
+
+    # Get the template
+    result = await session.execute(
+        select(MappingTemplate).where(
+            MappingTemplate.id == template_id,
+            MappingTemplate.company_id == company_id,
+        )
+    )
+    template = result.scalars().first()
+
+    if not template:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Plantilla no encontrada",
+        )
+
+    # If setting is_default=True, unset other defaults for this location
+    if template_data.is_default is True and template.location_id:
+        defaults_result = await session.execute(
+            select(MappingTemplate).where(
+                MappingTemplate.company_id == company_id,
+                MappingTemplate.location_id == template.location_id,
+                MappingTemplate.is_default == True,  # noqa: E712
+                MappingTemplate.id != template_id,
+            )
+        )
+        for other_template in defaults_result.scalars():
+            other_template.is_default = False
+            session.add(other_template)
+
+    # Update fields that were provided
+    if template_data.name is not None:
+        template.name = template_data.name
+    if template_data.mapping_config is not None:
+        template.mapping_config = template_data.mapping_config
+    if template_data.format_config is not None:
+        template.format_config = template_data.format_config
+    if template_data.detected_pos_system is not None:
+        template.detected_pos_system = template_data.detected_pos_system
+    if template_data.is_default is not None:
+        template.is_default = template_data.is_default
+
+    template.updated_at = datetime.utcnow()
+    session.add(template)
+    await session.commit()
+    await session.refresh(template)
+
+    # Build response
+    response_data = MappingTemplateResponse(
+        id=template.id,
+        company_id=template.company_id,
+        location_id=template.location_id,
+        name=template.name,
+        mapping_config=template.mapping_config,
+        format_config=template.format_config,
+        detected_pos_system=template.detected_pos_system,
+        is_default=template.is_default,
+        last_used_at=template.last_used_at.isoformat()
+        if template.last_used_at
+        else None,
+        created_at=template.created_at.isoformat(),
+        updated_at=template.updated_at.isoformat(),
+    )
+
+    return {
+        "status": "success",
+        "data": response_data,
+        "message": "Plantilla actualizada exitosamente",
+    }
+
+
+@router.get(
+    "/mapping-templates/{template_id}",
+    response_model=MappingTemplateResponseWrapped,
+    status_code=status.HTTP_200_OK,
+)
+async def get_mapping_template(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    template_id: int,
+) -> dict[str, Any]:
+    """
+    Get a specific mapping template by ID.
+
+    Story 4.9 - AC#4: Load saved templates for uploads
+
+    ## Path Parameters:
+    - template_id: ID of the template to retrieve
+
+    ## Returns:
+    - Single mapping template
+
+    ## Errors:
+    - 404: Template not found or user doesn't have access
+    """
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Get user's company_id
+    from app.models import UserCompany
+
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a ninguna empresa",
+        )
+
+    company_id = user_company_record.company_id
+
+    # Get the template
+    result = await session.execute(
+        select(MappingTemplate).where(
+            MappingTemplate.id == template_id,
+            MappingTemplate.company_id == company_id,
+        )
+    )
+    template = result.scalars().first()
+
+    if not template:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Plantilla no encontrada",
+        )
+
+    # Build response
+    response_data = MappingTemplateResponse(
+        id=template.id,
+        company_id=template.company_id,
+        location_id=template.location_id,
+        name=template.name,
+        mapping_config=template.mapping_config,
+        format_config=template.format_config,
+        detected_pos_system=template.detected_pos_system,
+        is_default=template.is_default,
+        last_used_at=template.last_used_at.isoformat()
+        if template.last_used_at
+        else None,
+        created_at=template.created_at.isoformat(),
+        updated_at=template.updated_at.isoformat(),
+    )
+
+    return {
+        "status": "success",
+        "data": response_data,
+        "message": None,
+    }
+
+
+@router.delete(
+    "/mapping-templates/{template_id}",
+    status_code=status.HTTP_200_OK,
+)
+async def delete_mapping_template(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    template_id: int,
+) -> dict[str, Any]:
+    """
+    Delete a mapping template.
+
+    Story 4.9 - AC#6: Delete templates from Settings page
+
+    Only Owner or Manager roles can delete templates.
+
+    ## Path Parameters:
+    - template_id: ID of the template to delete
+
+    ## Returns:
+    - Success message
+
+    ## Errors:
+    - 403: User doesn't have permission (viewer/analyst role)
+    - 404: Template not found or user doesn't have access
+    """
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Get user's company_id and role
+    from app.models import UserCompany
+
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a ninguna empresa",
+        )
+
+    company_id = user_company_record.company_id
+
+    # Check role - only owner/manager can delete templates
+    if user_company_record.role not in ["owner", "manager"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo propietarios y gerentes pueden eliminar plantillas",
+        )
+
+    # Get the template
+    result = await session.execute(
+        select(MappingTemplate).where(
+            MappingTemplate.id == template_id,
+            MappingTemplate.company_id == company_id,
+        )
+    )
+    template = result.scalars().first()
+
+    if not template:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Plantilla no encontrada",
+        )
+
+    template_name = template.name
+
+    # Delete the template
+    await session.delete(template)
+    await session.commit()
+
+    return {
+        "status": "success",
+        "data": None,
+        "message": f"Plantilla '{template_name}' eliminada exitosamente",
     }
 
 
@@ -1134,6 +1530,17 @@ async def upload_csv(
 
     company_id = user_company_record.company_id
 
+    # CRITICAL: Check if this is a demo company (AC#4 - Story 4.5 constraint)
+    # Demo companies (is_demo=TRUE) MUST be blocked from CSV upload
+    from app.models import Company
+
+    company = await session.get(Company, company_id)
+    if company and company.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Esta es una cuenta demo - no se permiten subidas de datos",
+        )
+
     # Parse upload request
     try:
         upload_data = json.loads(upload_request)
@@ -1201,8 +1608,8 @@ async def upload_csv(
             detail=f"El archivo es demasiado grande ({file_size_mb:.2f} MB). Máximo 10 MB.",
         )
 
-    # Save file to persistent storage: /uploads/{company_id}/{timestamp}_{filename}.csv
-    upload_dir = Path(f"/uploads/{company_id}")
+    # Save file to persistent storage: {UPLOAD_DIR}/{company_id}/{timestamp}_{filename}.csv
+    upload_dir = Path(settings.UPLOAD_DIR) / str(company_id)
     upload_dir.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
@@ -1219,6 +1626,13 @@ async def upload_csv(
         )
 
     # Create Upload record
+    # Story 4-10: Extract detected_pos_system from format_config for persistence (AC#3)
+    detected_pos_system = (
+        upload_req.format_config.get("detected_pos_system")
+        if upload_req.format_config
+        else None
+    )
+
     new_upload = Upload(
         company_id=company_id,
         location_id=upload_req.location_id,
@@ -1232,6 +1646,7 @@ async def upload_csv(
         task_id=None,  # Will be set after queuing Celery task
         mapping_config=upload_req.mapping_config,
         format_config=upload_req.format_config,
+        detected_pos_system=detected_pos_system,  # Story 4-10: Chilean POS Detection Badge
         uploaded_at=datetime.utcnow(),
         created_at=datetime.utcnow(),
         updated_at=datetime.utcnow(),
@@ -1412,10 +1827,769 @@ async def get_upload_status(
         quality_score=upload.quality_score,
         completeness_score=upload.completeness_score,
         processing_time_ms=upload.processing_time_ms,
+        # Story 4-10: Chilean POS Detection Badge (AC#6)
+        detected_pos_system=upload.detected_pos_system,
     )
 
     return ProcessingStatusResponseWrapped(
         status="success",
         data=response_data,
+        message=None,
+    ).model_dump()
+
+
+@router.get(
+    "/uploads",
+    response_model=dict[str, Any],
+    status_code=status.HTTP_200_OK,
+)
+async def list_uploads(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    page: int = Query(1, ge=1, description="Page number (1-indexed)"),
+    page_size: int = Query(20, ge=1, le=100, description="Items per page (max 100)"),
+    # Story 4.8 - AC#2: History Filtering
+    location_id: int | None = Query(None, description="Filter by location ID"),
+    status_filter: str | None = Query(
+        None,
+        alias="status",
+        description="Filter by status (PENDING/VALIDATING/PROCESSING/AGGREGATING/COMPLETED/FAILED)",
+    ),
+    date_from: datetime | None = Query(
+        None, description="Filter uploads from this date"
+    ),
+    date_to: datetime | None = Query(
+        None, description="Filter uploads until this date"
+    ),
+    user_id: str | None = Query(None, description="Filter by uploader user ID (UUID)"),
+    # Story 4-10 - AC#7: POS System Filtering
+    pos_system: str | None = Query(
+        None,
+        description="Filter by detected POS system (defontana/buk/nubox/siigo/generic_chilean)",
+    ),
+) -> dict[str, Any]:
+    """
+    List all uploads for the current user's company with optional filters.
+
+    Story 4.5 - Upload History Page
+    Story 4.8 - AC#2: History Filtering
+
+    ## Parameters:
+    - page: Page number (1-indexed, default: 1)
+    - page_size: Items per page (default: 20, max: 100)
+    - location_id: Filter by location (optional)
+    - status: Filter by status (optional)
+    - date_from: Filter uploads from this date (optional)
+    - date_to: Filter uploads until this date (optional)
+    - user_id: Filter by uploader user ID (optional)
+
+    ## Returns:
+    - UploadListResponse with paginated list of uploads
+
+    ## Errors:
+    - 403: User doesn't have access to any company
+    """
+    import uuid as uuid_module
+
+    from sqlalchemy import and_, func
+
+    from app.models import Location, User, UserCompany
+    from app.schemas.data import (
+        UploadListItem,
+        UploadListResponse,
+        UploadListResponseWrapped,
+    )
+
+    # Validate pagination (Query already does validation, but keep for safety)
+    if page < 1:
+        page = 1
+    if page_size < 1:
+        page_size = 20
+    if page_size > 100:
+        page_size = 100
+
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Get user's company_id
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User not associated with any company",
+        )
+
+    company_id = user_company_record.company_id
+
+    # Build filter conditions (Story 4.8 - AC#2)
+    conditions = [Upload.company_id == company_id]
+
+    if location_id is not None:
+        conditions.append(Upload.location_id == location_id)
+
+    if status_filter is not None:
+        # Validate status value
+        valid_statuses = [
+            "PENDING",
+            "VALIDATING",
+            "PROCESSING",
+            "AGGREGATING",
+            "COMPLETED",
+            "FAILED",
+        ]
+        if status_filter.upper() in valid_statuses:
+            conditions.append(Upload.status == status_filter.upper())
+
+    if date_from is not None:
+        conditions.append(Upload.uploaded_at >= date_from)
+
+    if date_to is not None:
+        conditions.append(Upload.uploaded_at <= date_to)
+
+    if user_id is not None:
+        try:
+            user_uuid = uuid_module.UUID(user_id)
+            conditions.append(Upload.user_id == user_uuid)
+        except ValueError:
+            pass  # Invalid UUID, ignore filter
+
+    # Story 4-10 - AC#7: POS System Filtering
+    if pos_system is not None:
+        valid_pos_systems = ["defontana", "buk", "nubox", "siigo", "generic_chilean"]
+        if pos_system.lower() in valid_pos_systems:
+            conditions.append(Upload.detected_pos_system == pos_system.lower())
+
+    filter_clause = and_(*conditions)
+
+    # Get total count with filters
+    count_result = await session.execute(
+        select(func.count(Upload.id)).where(filter_clause)
+    )
+    total = count_result.scalar() or 0
+
+    # Get paginated uploads with location names and user names (Story 4.8 - AC#1)
+    offset = (page - 1) * page_size
+    result = await session.execute(
+        select(
+            Upload,
+            Location.name.label("location_name"),
+            User.full_name.label("user_name"),
+        )
+        .outerjoin(Location, Upload.location_id == Location.id)
+        .outerjoin(User, Upload.user_id == User.id)
+        .where(filter_clause)
+        .order_by(Upload.uploaded_at.desc())  # AC#7: Newest first
+        .offset(offset)
+        .limit(page_size)
+    )
+    rows = result.all()
+
+    # Build response items
+    uploads = []
+    for row in rows:
+        upload = row[0]  # Upload model
+        location_name = row[1]  # Location name
+        user_name = row[2]  # User name (Story 4.8 - AC#1)
+
+        # Story 4.7: Compute can_download from file_path and file_deleted_at (AC#4, AC#5)
+        # File is available for download only if file_path exists and file_deleted_at is NULL
+        can_download = bool(upload.file_path and upload.file_deleted_at is None)
+
+        uploads.append(
+            UploadListItem(
+                id=upload.id,
+                filename=upload.file_name,  # Model uses file_name
+                status=upload.status,
+                mode=upload.mode,
+                rows_total=upload.rows_total,
+                rows_processed=upload.rows_processed,
+                rows_rejected=upload.rows_rejected,
+                quality_score=upload.quality_score,
+                processing_time_ms=upload.processing_time_ms,
+                created_at=upload.uploaded_at,  # Model uses uploaded_at
+                location_id=upload.location_id,
+                location_name=location_name,
+                data_date_min=upload.data_date_min,
+                data_date_max=upload.data_date_max,
+                # Story 4.7: CSV File Retention fields (AC#4, AC#5)
+                can_download=can_download,
+                file_deleted_at=upload.file_deleted_at,
+                # Story 4.8: User info (AC#1)
+                uploaded_by=user_name,
+                uploaded_by_id=str(upload.user_id) if upload.user_id else None,
+                # Story 4-10: Chilean POS Detection Badge (AC#3)
+                detected_pos_system=upload.detected_pos_system,
+            )
+        )
+
+    response_data = UploadListResponse(
+        uploads=uploads,
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+    return UploadListResponseWrapped(
+        status="success",
+        data=response_data,
+        message=None,
+    ).model_dump()
+
+
+# =============================================================================
+# Upload Detail Endpoint (Story 4.8 - AC#3, AC#4, AC#6)
+# =============================================================================
+
+
+@router.get(
+    "/uploads/{upload_id}",
+    response_model=dict[str, Any],
+    status_code=status.HTTP_200_OK,
+)
+async def get_upload_detail(
+    upload_id: int,
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> dict[str, Any]:
+    """
+    Get detailed information about a specific upload.
+
+    Story 4.8 - AC#3: Upload Details View
+    Story 4.8 - AC#4: Error Details for Failed Uploads
+    Story 4.8 - AC#6: Data Lineage Display
+
+    ## Parameters:
+    - upload_id: ID of the upload to get details for
+
+    ## Returns:
+    - UploadDetailResponse with full upload record and computed fields
+
+    ## Errors:
+    - 403: User doesn't have access to this upload
+    - 404: Upload not found
+    """
+    from sqlalchemy import func
+
+    from app.models import Location, Transaction, User, UserCompany
+    from app.schemas.data import (
+        DataLineage,
+        UploadDetailResponse,
+        UploadDetailResponseWrapped,
+        ValidationSummary,
+    )
+
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Get user's company_id
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+        )
+    )
+    user_company_record = result.scalars().first()
+
+    if not user_company_record:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User not associated with any company",
+        )
+
+    company_id = user_company_record.company_id
+
+    # Get upload with location and user info
+    result = await session.execute(
+        select(
+            Upload,
+            Location.name.label("location_name"),
+            User.full_name.label("user_name"),
+        )
+        .outerjoin(Location, Upload.location_id == Location.id)
+        .outerjoin(User, Upload.user_id == User.id)
+        .where(Upload.id == upload_id)
+        .where(Upload.company_id == company_id)
+    )
+    row = result.first()
+
+    if not row:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Carga no encontrada",
+        )
+
+    upload = row[0]
+    location_name = row[1]
+    user_name = row[2]
+
+    # Get mapping template info if used (AC#3)
+    mapping_template_name = None
+    if upload.mapping_template_id:
+        template = await session.get(MappingTemplate, upload.mapping_template_id)
+        if template:
+            mapping_template_name = template.name
+
+    # Compute can_download (Story 4.7)
+    can_download = bool(upload.file_path and upload.file_deleted_at is None)
+
+    # Get transaction count and affected periods for data lineage (AC#6)
+    tx_count_result = await session.execute(
+        select(func.count(Transaction.id)).where(Transaction.upload_id == upload_id)
+    )
+    transaction_count = tx_count_result.scalar() or 0
+
+    # Get affected periods (distinct YYYY-MM from transactions)
+    periods_result = await session.execute(
+        select(func.to_char(Transaction.transaction_dt, "YYYY-MM").label("period"))
+        .where(Transaction.upload_id == upload_id)
+        .distinct()
+        .order_by(func.to_char(Transaction.transaction_dt, "YYYY-MM"))
+    )
+    affected_periods = [p[0] for p in periods_result.all() if p[0]]
+
+    # Determine aggregation status (AC#6)
+    aggregation_status = "pending"
+    if upload.aggregated_at:
+        aggregation_status = "completed"
+    elif upload.status == "FAILED":
+        aggregation_status = "failed"
+
+    # Build validation summary (AC#3)
+    validation_summary = ValidationSummary(
+        valid_rows=upload.rows_processed or 0,
+        rejected_rows=upload.rows_rejected or 0,
+        warning_rows=0,  # Not tracked currently
+    )
+
+    # Build data lineage (AC#6)
+    data_lineage = DataLineage(
+        transactions_count=transaction_count,
+        aggregation_status=aggregation_status,
+        affected_periods=affected_periods,
+    )
+
+    # Get file size if file still exists
+    file_size_bytes = None
+    if upload.file_path and can_download:
+        try:
+            import os
+
+            if os.path.exists(upload.file_path):
+                file_size_bytes = os.path.getsize(upload.file_path)
+        except Exception:
+            pass
+
+    # Build response
+    response_data = UploadDetailResponse(
+        id=upload.id,
+        filename=upload.file_name,
+        file_size_bytes=file_size_bytes,
+        status=upload.status,
+        mode=upload.mode,
+        rows_total=upload.rows_total,
+        rows_processed=upload.rows_processed,
+        rows_rejected=upload.rows_rejected,
+        quality_score=upload.quality_score,
+        processing_time_ms=upload.processing_time_ms,
+        created_at=upload.uploaded_at,
+        completed_at=upload.completed_at,
+        location_id=upload.location_id,
+        location_name=location_name,
+        uploaded_by=user_name,
+        uploaded_by_id=str(upload.user_id) if upload.user_id else None,
+        data_date_min=upload.data_date_min,
+        data_date_max=upload.data_date_max,
+        mapping_template_id=upload.mapping_template_id,
+        mapping_template_name=mapping_template_name,
+        mapping_config=upload.mapping_config,
+        format_config=upload.format_config,
+        validation_summary=validation_summary,
+        error_type=upload.error_type if hasattr(upload, "error_type") else None,
+        error_message=upload.error_log if isinstance(upload.error_log, str) else None,
+        error_log=[upload.error_log]
+        if upload.error_log and not isinstance(upload.error_log, str)
+        else None,
+        can_download=can_download,
+        file_deleted_at=upload.file_deleted_at,
+        data_lineage=data_lineage,
+        # Story 4-10: Chilean POS Detection Badge (AC#3)
+        detected_pos_system=upload.detected_pos_system,
+    )
+
+    return UploadDetailResponseWrapped(
+        status="success",
+        data=response_data,
+        message=None,
+    ).model_dump()
+
+
+# =============================================================================
+# CSV File Download Endpoint (Story 4.7 - AC#4)
+# =============================================================================
+
+
+@router.get(
+    "/uploads/{upload_id}/download",
+    status_code=status.HTTP_200_OK,
+)
+async def download_upload_csv(
+    upload_id: int,
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+):
+    """
+    Download the original CSV file for an upload.
+
+    Story 4.7 - AC#4: Download Blocking
+
+    ## Business Logic:
+    1. Verify user has access to this upload's company
+    2. Check if file is still available (within 15-day retention)
+    3. Return file download or 404 with friendly message
+
+    ## Parameters:
+    - upload_id: ID of the upload to download
+
+    ## Returns:
+    - CSV file download (Content-Disposition: attachment)
+
+    ## Errors:
+    - 403: User doesn't have access to this upload
+    - 404: Upload not found OR file has been deleted (AC#4)
+    """
+    import os
+
+    from fastapi.responses import FileResponse
+
+    from app.models import UserCompany
+
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Get upload record
+    upload = await session.get(Upload, upload_id)
+
+    if not upload:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Carga no encontrada",
+        )
+
+    # Verify user has access to this upload's company
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+            UserCompany.company_id == upload.company_id,
+        )
+    )
+    user_company = result.scalars().first()
+
+    if not user_company:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene acceso a esta carga",
+        )
+
+    # Story 4.7 - AC#4: Check if file has been deleted
+    # Return 404 with friendly message if file_deleted_at IS NOT NULL OR file_path IS NULL
+    if upload.file_deleted_at is not None or upload.file_path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=(
+                "Archivo eliminado. Los archivos CSV se eliminan automáticamente "
+                f"después de {settings.CSV_RETENTION_DAYS} días por cumplimiento "
+                "con la Ley 19.628 de Protección de Datos."
+            ),
+        )
+
+    # Verify file exists on disk
+    if not os.path.exists(upload.file_path):
+        # File is missing but database says it should exist - log warning
+        logger.warning(
+            f"CSV file missing from disk but not marked as deleted: "
+            f"upload_id={upload_id}, file_path={upload.file_path}"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=(
+                "Archivo no disponible. El archivo CSV no se encuentra en el servidor. "
+                "Por favor contacte soporte si necesita recuperar estos datos."
+            ),
+        )
+
+    # Return file download
+    return FileResponse(
+        path=upload.file_path,
+        filename=upload.file_name,
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="{upload.file_name}"',
+        },
+    )
+
+
+# =============================================================================
+# Upload Deletion Endpoints (Revert an upload by deleting its transactions)
+# =============================================================================
+
+
+@router.get(
+    "/uploads/{upload_id}/deletion-preview",
+    response_model=dict[str, Any],
+    status_code=status.HTTP_200_OK,
+)
+async def preview_upload_deletion(
+    upload_id: int,
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> dict[str, Any]:
+    """
+    Preview the impact of deleting transactions from a specific upload.
+
+    Returns transaction count and revenue total that will be deleted.
+    User can then confirm deletion with DELETE /uploads/{upload_id}.
+
+    ## Parameters:
+    - upload_id: ID of the upload to preview deletion for
+
+    ## Returns:
+    - UploadDeletionPreviewResponse with transaction count, revenue, etc.
+
+    ## Errors:
+    - 403: User doesn't have access to this upload
+    - 404: Upload not found
+    """
+    from sqlalchemy import func
+
+    from app.models import Location, Transaction, UserCompany
+    from app.schemas.data import (
+        UploadDeletionPreviewResponse,
+        UploadDeletionPreviewResponseWrapped,
+    )
+
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Get upload and verify ownership
+    result = await session.execute(select(Upload).where(Upload.id == upload_id))
+    upload = result.scalar_one_or_none()
+
+    if not upload:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Carga no encontrada",
+        )
+
+    # Verify user has access to this upload's company
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+            UserCompany.company_id == upload.company_id,
+        )
+    )
+    user_company = result.scalar_one_or_none()
+
+    if not user_company:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes acceso a esta carga",
+        )
+
+    # Only allow deletion for owner/manager roles
+    if user_company.role not in ["owner", "manager"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo propietarios y administradores pueden eliminar cargas",
+        )
+
+    # Get location name
+    location_name = None
+    if upload.location_id:
+        result = await session.execute(
+            select(Location.name).where(Location.id == upload.location_id)
+        )
+        location_name = result.scalar_one_or_none()
+
+    # Count transactions and revenue that will be deleted
+    result = await session.execute(
+        select(
+            func.count(Transaction.id).label("count"),
+            func.coalesce(func.sum(Transaction.price_total), 0).label("revenue"),
+        ).where(Transaction.upload_id == upload_id)
+    )
+    row = result.one()
+    transaction_count = row.count or 0
+    revenue_total = float(row.revenue) if row.revenue else 0.0
+
+    # Format date range
+    data_date_range = None
+    if upload.data_date_min and upload.data_date_max:
+        min_str = upload.data_date_min.strftime("%d/%m/%Y")
+        max_str = upload.data_date_max.strftime("%d/%m/%Y")
+        if min_str == max_str:
+            data_date_range = min_str
+        else:
+            data_date_range = f"{min_str} - {max_str}"
+
+    # Warning message
+    if transaction_count > 0:
+        warning_message = (
+            f"Esta acción eliminará permanentemente {transaction_count:,} transacciones "
+            f"con un total de ${revenue_total:,.0f} CLP cargadas desde '{upload.file_name}'. "
+            "Esta operación no se puede deshacer."
+        )
+    else:
+        warning_message = (
+            f"No hay transacciones asociadas a esta carga ('{upload.file_name}'). "
+            "Solo se eliminará el registro de la carga."
+        )
+
+    response = UploadDeletionPreviewResponse(
+        upload_id=upload.id,
+        filename=upload.file_name,
+        location_name=location_name,
+        status=upload.status.value
+        if hasattr(upload.status, "value")
+        else str(upload.status),
+        transaction_count=transaction_count,
+        revenue_total=revenue_total,
+        data_date_range=data_date_range,
+        uploaded_at=upload.uploaded_at,
+        warning_message=warning_message,
+    )
+
+    return UploadDeletionPreviewResponseWrapped(
+        status="success",
+        data=response,
+        message=None,
+    ).model_dump()
+
+
+@router.delete(
+    "/uploads/{upload_id}",
+    response_model=dict[str, Any],
+    status_code=status.HTTP_200_OK,
+)
+async def delete_upload(
+    upload_id: int,
+    confirmation_text: str = Query(
+        ..., description="Must be 'ELIMINAR' to confirm deletion"
+    ),
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+) -> dict[str, Any]:
+    """
+    Delete all transactions loaded by a specific upload.
+
+    This allows users to "revert" an upload by removing all transactions
+    that were created during that upload. The upload record itself is
+    also marked as deleted.
+
+    ## Parameters:
+    - upload_id: ID of the upload to delete
+    - confirmation_text: Query param - must be 'ELIMINAR' to confirm
+
+    ## Returns:
+    - UploadDeletionResultResponse with deletion counts
+
+    ## Errors:
+    - 400: Invalid confirmation text
+    - 403: User doesn't have permission
+    - 404: Upload not found
+    """
+    from sqlalchemy import text
+
+    from app.models import UserCompany
+    from app.schemas.data import (
+        UploadDeletionResultResponse,
+        UploadDeletionResultResponseWrapped,
+    )
+
+    # Set tenant context for RLS
+    await set_tenant_context(session, current_user.tenant_id)
+
+    # Verify confirmation text
+    if confirmation_text.upper() != "ELIMINAR":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Para confirmar la eliminación, escriba 'ELIMINAR' exactamente",
+        )
+
+    # Get upload
+    result = await session.execute(select(Upload).where(Upload.id == upload_id))
+    upload = result.scalar_one_or_none()
+
+    if not upload:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Carga no encontrada",
+        )
+
+    # Verify user has access and owner/manager role
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == current_user.id,
+            UserCompany.company_id == upload.company_id,
+        )
+    )
+    user_company = result.scalar_one_or_none()
+
+    if not user_company:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes acceso a esta carga",
+        )
+
+    if user_company.role not in ["owner", "manager"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo propietarios y administradores pueden eliminar cargas",
+        )
+
+    filename = upload.file_name
+
+    # Delete all transactions with this upload_id
+    # Using raw SQL for performance on potentially large datasets
+    delete_result = await session.execute(
+        text("DELETE FROM transaction WHERE upload_id = :upload_id"),
+        {"upload_id": upload_id},
+    )
+    rows_deleted = delete_result.rowcount
+
+    # Delete the upload record itself
+    await session.execute(
+        text("DELETE FROM uploads WHERE id = :upload_id"),
+        {"upload_id": upload_id},
+    )
+
+    await session.commit()
+
+    logger.info(
+        f"Upload deletion completed: user={current_user.id}, upload_id={upload_id}, "
+        f"filename={filename}, transactions_deleted={rows_deleted}"
+    )
+
+    response = UploadDeletionResultResponse(
+        success=True,
+        upload_id=upload_id,
+        filename=filename,
+        rows_deleted=rows_deleted,
+        upload_removed=True,
+        message=f"Se eliminaron {rows_deleted:,} transacciones y el registro de carga '{filename}'",
+    )
+
+    return UploadDeletionResultResponseWrapped(
+        status="success",
+        data=response,
         message=None,
     ).model_dump()

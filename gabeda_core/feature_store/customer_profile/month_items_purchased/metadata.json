@@ -1,0 +1,10 @@
+{
+  "feature_name": "month_items_purchased",
+  "model_name": "customer_profile",
+  "is_common": false,
+  "args": [
+    "quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

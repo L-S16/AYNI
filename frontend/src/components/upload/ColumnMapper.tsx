@@ -3,24 +3,48 @@
  * Story 4.2 - Task 3.5
  * Implements AC#9-16 (column mapping interface with confidence badges)
  * Story 4.2 - Dynamic Validation: Real-time validation on mapping changes
+ * Story 4.3 - Task 9: Integration with format detection
+ *
+ * NOTE: Validation and format detection are now done client-side for instant
+ * feedback without backend API calls.
  */
 
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
+import { ChevronDown, ChevronRight, Settings } from 'lucide-react'
 import type {
   ColumnMappingSuggestion,
   SystemColumn,
   ColumnMapping,
-  ConfidenceLevel,
   ColumnValidationResult,
+  ConfidenceLevel,
 } from '../../types/column-mapping'
 import { SYSTEM_COLUMN_METADATA, REQUIRED_COLUMNS } from '../../types/column-mapping'
-import { validateColumnMapping } from '../../api/data'
+import type { FormatWarning } from '../../api/format'
+import { FormatOverride } from './FormatOverride'
+import { MixedFormatWarning } from './MixedFormatWarning'
+import {
+  validateColumnMapping as validateColumnMappingLocal,
+  detectColumnFormat,
+  type FormatDetectionResult,
+} from '../../utils/columnValidator'
 
 interface ColumnMapperProps {
   csvColumns: string[]
   suggestions: ColumnMappingSuggestion[]
   previewRows: Record<string, string>[] // Add preview rows to extract sample values
+  // Smart-sampled rows with unambiguous dates for format detection
+  sampledDateRows?: Record<string, string>[]
+  // Initial mapping from parent (for persistence when navigating back)
+  initialMapping?: ColumnMapping
   onMappingChange: (mapping: ColumnMapping) => void
+  // Story 4.3: Format state lifted to parent for persistence when navigating back
+  formatConfigs: Record<string, { numberFormat: string; dateFormat: string }>
+  formatDetections: Record<string, FormatDetectionResult | null>
+  onFormatConfigChange: (configs: Record<string, { numberFormat: string; dateFormat: string }>) => void
+  onFormatDetectionChange: (detections: Record<string, FormatDetectionResult | null>) => void
+  // Validation results lifted to parent for persistence
+  validationResults: Record<string, ColumnValidationResult | null>
+  onValidationResultsChange: (results: Record<string, ColumnValidationResult | null>) => void
 }
 
 // Confidence badge colors
@@ -40,32 +64,155 @@ export function ColumnMapper({
   csvColumns,
   suggestions,
   previewRows,
+  sampledDateRows,
+  initialMapping,
   onMappingChange,
+  formatConfigs,
+  formatDetections,
+  onFormatConfigChange,
+  onFormatDetectionChange,
+  validationResults,
+  onValidationResultsChange,
 }: ColumnMapperProps) {
-  // Initialize mapping from suggestions (AC#11: auto-detected mappings pre-filled)
+  // Initialize mapping from parent's initialMapping if provided (for persistence when navigating back)
+  // Otherwise, initialize from suggestions (AC#11: auto-detected mappings pre-filled)
+  // Sort by confidence (high > medium > low) so higher confidence gets priority
+  // Enforce uniqueness: each system column can only be mapped once (first match wins)
   const [mapping, setMapping] = useState<ColumnMapping>(() => {
-    const initialMapping: ColumnMapping = {}
-    for (const suggestion of suggestions) {
-      initialMapping[suggestion.csv_column] = suggestion.system_column
+    // If parent has a saved mapping with entries, use it
+    if (initialMapping && Object.keys(initialMapping).length > 0) {
+      return initialMapping
     }
-    return initialMapping
+
+    // Otherwise initialize from suggestions
+    const newMapping: ColumnMapping = {}
+    const usedSystemColumns = new Set<SystemColumn>()
+
+    // Sort suggestions by confidence level (highest first)
+    const confidenceOrder: Record<ConfidenceLevel, number> = { high: 0, medium: 1, low: 2 }
+    const sortedSuggestions = [...suggestions].sort(
+      (a, b) => confidenceOrder[a.confidence] - confidenceOrder[b.confidence]
+    )
+
+    for (const suggestion of sortedSuggestions) {
+      // Only assign if this system column hasn't been used yet
+      if (!usedSystemColumns.has(suggestion.system_column)) {
+        newMapping[suggestion.csv_column] = suggestion.system_column
+        usedSystemColumns.add(suggestion.system_column)
+      }
+    }
+    return newMapping
   })
 
   // Track which columns have been manually changed
   const [manuallyChanged, setManuallyChanged] = useState<Set<string>>(new Set())
 
-  // Track validation results for each CSV column (Story 4.2 - Dynamic Validation)
-  const [validationResults, setValidationResults] = useState<
-    Record<string, ColumnValidationResult | null>
-  >({})
+  // validationResults is now passed as prop from parent for persistence
+  // Track columns that are currently being validated (local UI state only)
+  // Note: setValidating will be used when async validation is implemented
+  const [validating] = useState<Set<string>>(new Set())
 
-  // Track columns that are currently being validated
-  const [validating, setValidating] = useState<Set<string>>(new Set())
+  // Story 4.3 - Task 9: Format detection state (now lifted to parent for persistence)
+  // formatConfigs and formatDetections are passed as props from Upload.tsx
+  // Note: detectingFormats is no longer needed since client-side detection is instant
+  const [activeWarning, setActiveWarning] = useState<FormatWarning | null>(null)
+  // Track which format panels are expanded (collapsed by default after detection)
+  const [expandedFormatPanels, setExpandedFormatPanels] = useState<Set<string>>(new Set())
+
+  // Toggle format panel visibility
+  const toggleFormatPanel = (csvColumn: string) => {
+    setExpandedFormatPanels((prev) => {
+      const next = new Set(prev)
+      if (next.has(csvColumn)) {
+        next.delete(csvColumn)
+      } else {
+        next.add(csvColumn)
+      }
+      return next
+    })
+  }
+
+  // Ref to track if initial format detection has already run
+  const hasRunInitialFormatDetection = useRef(false)
 
   // Notify parent of mapping changes
   useEffect(() => {
     onMappingChange(mapping)
   }, [mapping, onMappingChange])
+
+  // Run initial format detection for auto-mapped date columns on mount
+  // This ensures ambiguous date warnings show immediately
+  // NOTE: We use a ref to prevent running detection multiple times, and we
+  // include formatConfigs in dependencies to handle the race condition where
+  // the parent's setFormatConfigs hasn't propagated yet on first render.
+  useEffect(() => {
+    // Skip if formatDetections already has entries (detection already done)
+    if (Object.keys(formatDetections).length > 0) {
+      hasRunInitialFormatDetection.current = true
+      return
+    }
+
+    // Skip if formatConfigs has entries (template already applied format config)
+    // This check handles the case where template settings were loaded from parent
+    if (Object.keys(formatConfigs).length > 0) {
+      hasRunInitialFormatDetection.current = true  // Mark as done so we don't run later
+      return
+    }
+
+    // Skip if we've already run format detection (after checking for template config)
+    // This ensures we wait for formatConfigs to propagate before deciding to run detection
+    if (hasRunInitialFormatDetection.current) {
+      return
+    }
+
+    // Mark as run to prevent duplicate detection
+    hasRunInitialFormatDetection.current = true
+
+    // Find all CSV columns mapped to date columns
+    for (const [csvColumn, systemColumn] of Object.entries(mapping)) {
+      if (systemColumn === 'in_dt') {
+        // Extract sample values using sampledDateRows for date columns
+        const rowsToUse = (sampledDateRows && sampledDateRows.length > 0)
+          ? sampledDateRows
+          : previewRows
+
+        const sampleValues: string[] = []
+        for (const row of rowsToUse.slice(0, 100)) {
+          if (csvColumn in row && row[csvColumn]) {
+            sampleValues.push(row[csvColumn])
+          }
+        }
+
+        if (sampleValues.length > 0) {
+          // Run client-side format detection
+          const result = detectColumnFormat(sampleValues, csvColumn)
+
+          // Update parent state
+          onFormatDetectionChange({
+            ...formatDetections,
+            [csvColumn]: result,
+          })
+
+          // Initialize format config with detected values
+          onFormatConfigChange({
+            ...formatConfigs,
+            [csvColumn]: {
+              numberFormat: result.number_format,
+              dateFormat: result.date_format,
+            },
+          })
+
+          // Show warning if there are format issues (e.g., ambiguous dates)
+          if (result.warnings.length > 0) {
+            // Use setTimeout to avoid synchronous setState in effect
+            setTimeout(() => setActiveWarning(result.warnings[0]), 0)
+          }
+        }
+        break // Only process first date column
+      }
+    }
+  // Include formatConfigs to handle async state propagation from parent
+  }, [formatConfigs, formatDetections, mapping, onFormatConfigChange, onFormatDetectionChange, previewRows, sampledDateRows])
 
   // Get suggestion for a CSV column
   const getSuggestion = (csvColumn: string): ColumnMappingSuggestion | undefined => {
@@ -73,18 +220,221 @@ export function ColumnMapper({
   }
 
   // Extract sample values from preview rows for any column
-  const getSampleValues = (csvColumn: string): string[] => {
-    const samples: string[] = []
-    for (const row of previewRows) {
+  // For numeric columns: show min, max, and a middle value to better demonstrate format
+  // For date columns: use sampledDateRows (from backend) which contain unambiguous dates
+  const getSampleValues = (csvColumn: string, systemColumn?: SystemColumn | null): string[] => {
+    // Check if this is a date column that should use sampledDateRows
+    const isDateColumn = systemColumn === 'in_dt'
+
+    // Use sampledDateRows for date columns if available (contains unambiguous dates from backend)
+    const rowsToUse = (isDateColumn && sampledDateRows && sampledDateRows.length > 0)
+      ? sampledDateRows
+      : previewRows
+
+    // Collect all non-empty values
+    const allValues: string[] = []
+    for (const row of rowsToUse) {
       if (csvColumn in row && row[csvColumn]) {
         const value = row[csvColumn].trim()
         if (value) {
-          samples.push(value)
-          if (samples.length >= 3) break
+          allValues.push(value)
         }
       }
     }
-    return samples
+
+    if (allValues.length === 0) return []
+
+    if (isDateColumn && allValues.length >= 1) {
+      // For date columns, find unambiguous dates where day > 12
+      // This helps detect DD/MM/YYYY vs MM/DD/YYYY format issues early
+      const unambiguousDates: string[] = []
+      const ambiguousDates: string[] = []
+
+      for (const val of allValues) {
+        // Strip time component if present
+        const datePart = val.split(' ')[0]
+        // Check for slash-separated dates (DD/MM/YYYY or MM/DD/YYYY)
+        const slashMatch = datePart.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
+        if (slashMatch) {
+          const first = parseInt(slashMatch[1], 10)
+          const second = parseInt(slashMatch[2], 10)
+
+          // If first number > 12, it MUST be DD/MM/YYYY (unambiguous day)
+          // If second number > 12, it MUST be MM/DD/YYYY (unambiguous day in second position)
+          if (first > 12 || second > 12) {
+            if (unambiguousDates.length < 3) {
+              // Add label to show which part is unambiguous
+              if (first > 12) {
+                unambiguousDates.push(`${val} (día=${first})`)
+              } else {
+                unambiguousDates.push(`${val} (día=${second})`)
+              }
+            }
+          } else {
+            ambiguousDates.push(val)
+          }
+        } else {
+          // ISO format or other - just collect
+          ambiguousDates.push(val)
+        }
+
+        // Stop if we have enough samples
+        if (unambiguousDates.length >= 3) break
+      }
+
+      // Prioritize unambiguous dates, fill with ambiguous if needed
+      const samples = [...unambiguousDates]
+      for (const val of ambiguousDates) {
+        if (samples.length >= 3) break
+        samples.push(val)
+      }
+
+      return samples.slice(0, 3)
+    }
+
+    // Check if this is a numeric column that would benefit from min/max display
+    const numericColumns: SystemColumn[] = [
+      'in_quantity',
+      'in_price_total',
+      'in_cost_unit',
+      'in_cost_total',
+      'in_price_unit',
+      'in_discount_total',
+      'in_commission_total',
+      'in_margin',
+      'in_stock',
+    ]
+
+    const isNumericColumn = systemColumn && numericColumns.includes(systemColumn)
+
+    if (isNumericColumn && allValues.length >= 3) {
+      // Parse values to find min/max (handle both Chilean and US formats)
+      const parseNumericValue = (val: string): number | null => {
+        // Try Chilean format first (1.234,56 -> 1234.56)
+        const chileanParsed = val.replace(/\./g, '').replace(',', '.')
+        const chileanNum = parseFloat(chileanParsed)
+        if (!isNaN(chileanNum)) return chileanNum
+
+        // Try US format (1,234.56 -> 1234.56)
+        const usParsed = val.replace(/,/g, '')
+        const usNum = parseFloat(usParsed)
+        if (!isNaN(usNum)) return usNum
+
+        return null
+      }
+
+      // Find min, max, and a middle value
+      let minVal = { str: allValues[0], num: parseNumericValue(allValues[0]) ?? Infinity }
+      let maxVal = { str: allValues[0], num: parseNumericValue(allValues[0]) ?? -Infinity }
+
+      for (const val of allValues) {
+        const num = parseNumericValue(val)
+        if (num !== null) {
+          if (num < minVal.num) {
+            minVal = { str: val, num }
+          }
+          if (num > maxVal.num) {
+            maxVal = { str: val, num }
+          }
+        }
+      }
+
+      // If we found valid min/max and they're different, show them with a middle sample
+      if (minVal.num !== Infinity && maxVal.num !== -Infinity && minVal.str !== maxVal.str) {
+        // Find a value roughly in the middle (not min or max)
+        const middleTarget = (minVal.num + maxVal.num) / 2
+        let middleVal = { str: allValues[0], num: parseNumericValue(allValues[0]) ?? 0, diff: Infinity }
+
+        for (const val of allValues) {
+          const num = parseNumericValue(val)
+          if (num !== null && val !== minVal.str && val !== maxVal.str) {
+            const diff = Math.abs(num - middleTarget)
+            if (diff < middleVal.diff) {
+              middleVal = { str: val, num, diff }
+            }
+          }
+        }
+
+        // Return min, middle (if different), max - with labels
+        const samples: string[] = []
+        samples.push(`${minVal.str} (mín)`)
+        if (middleVal.str !== minVal.str && middleVal.str !== maxVal.str && middleVal.diff !== Infinity) {
+          samples.push(middleVal.str)
+        }
+        samples.push(`${maxVal.str} (máx)`)
+
+        return samples.slice(0, 3)
+      }
+    }
+
+    // Default behavior: return first 3 non-empty values
+    return allValues.slice(0, 3)
+  }
+
+  // Story 4.3 - Task 9: Check if column needs format detection (numeric or date columns)
+  const needsFormatDetection = (systemColumn: SystemColumn | null): boolean => {
+    if (!systemColumn) return false
+    const numericColumns: SystemColumn[] = [
+      'in_quantity',
+      'in_price_total',
+      'in_cost_unit',
+      'in_cost_total',
+      'in_price_unit',
+      'in_discount_total',
+      'in_commission_total',
+      'in_margin',
+      'in_stock',
+    ]
+    const dateColumns: SystemColumn[] = ['in_dt']
+    return numericColumns.includes(systemColumn) || dateColumns.includes(systemColumn)
+  }
+
+  // Story 4.3 - Task 9: Detect format for a column (CLIENT-SIDE - no backend call)
+  const runFormatDetection = (csvColumn: string) => {
+    // Check if this column is mapped to a date system column
+    const systemColumn = mapping[csvColumn]
+    const isDateColumn = systemColumn === 'in_dt'
+
+    // Use sampledDateRows for date columns (contains unambiguous dates from backend)
+    const rowsToUse = (isDateColumn && sampledDateRows && sampledDateRows.length > 0)
+      ? sampledDateRows
+      : previewRows
+
+    // Extract sample values from appropriate rows
+    const sampleValues: string[] = []
+    for (const row of rowsToUse.slice(0, 100)) {
+      if (csvColumn in row && row[csvColumn]) {
+        sampleValues.push(row[csvColumn])
+      }
+    }
+
+    if (sampleValues.length === 0) return
+
+    // Run client-side format detection (instant, no async needed)
+    const result = detectColumnFormat(sampleValues, csvColumn)
+
+    // Update parent state (lifted for persistence)
+    onFormatDetectionChange({
+      ...formatDetections,
+      [csvColumn]: result,
+    })
+
+    // Only initialize format config if NOT already set (e.g., from template)
+    // This preserves template settings while still allowing detection for new columns
+    if (!formatConfigs[csvColumn]) {
+      onFormatConfigChange({
+        ...formatConfigs,
+        [csvColumn]: {
+          numberFormat: result.number_format,
+          dateFormat: result.date_format,
+        },
+      })
+    }
+
+    // Show warning if mixed formats detected
+    if (result.warnings.length > 0) {
+      setActiveWarning(result.warnings[0])
+    }
   }
 
   // Check if all required columns are mapped (AC#15)
@@ -106,13 +456,15 @@ export function ColumnMapper({
     )
   }
 
-  // Validate a column mapping (Story 4.2 - Dynamic Validation)
-  const validateMapping = async (csvColumn: string, systemColumn: SystemColumn) => {
-    // Get sample values from CSV
-    const sampleValues = getSampleValues(csvColumn)
+  // Validate a column mapping (Story 4.2 - Dynamic Validation) - CLIENT-SIDE
+  // Note: Currently unused - will be integrated with column selection
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _validateMapping = (csvColumn: string, systemColumn: SystemColumn) => {
+    // Get sample values from CSV (pass null to get raw values without min/max labels)
+    const sampleValues = getSampleValues(csvColumn, null)
     if (sampleValues.length === 0) {
-      setValidationResults((prev) => ({
-        ...prev,
+      onValidationResultsChange({
+        ...validationResults,
         [csvColumn]: {
           confidence: null,
           reason: 'Sin datos para validar',
@@ -120,46 +472,32 @@ export function ColumnMapper({
           expected_example: 'N/A',
           is_valid: false,
         },
-      }))
+      })
       return
     }
 
-    // Mark as validating
-    setValidating((prev) => new Set(prev).add(csvColumn))
-
-    try {
-      const result = await validateColumnMapping({
-        system_column: systemColumn,
-        sample_values: sampleValues.slice(0, 5), // Send up to 5 samples
-      })
-
-      setValidationResults((prev) => ({
-        ...prev,
-        [csvColumn]: result,
-      }))
-    } catch (error) {
-      console.error('Validation error:', error)
-      setValidationResults((prev) => ({
-        ...prev,
-        [csvColumn]: {
-          confidence: null,
-          reason: 'Error al validar',
-          expected_format: 'N/A',
-          expected_example: 'N/A',
-          is_valid: false,
-        },
-      }))
-    } finally {
-      setValidating((prev) => {
-        const next = new Set(prev)
-        next.delete(csvColumn)
-        return next
-      })
+    // Get current format config (or defaults)
+    const formatConfig = formatConfigs[csvColumn] || {
+      numberFormat: 'chilean',
+      dateFormat: 'DD/MM/YYYY',
     }
+
+    // Run client-side validation (instant, no async needed)
+    const result = validateColumnMappingLocal(
+      systemColumn,
+      sampleValues.slice(0, 10), // Use up to 10 samples
+      formatConfig.numberFormat as 'chilean' | 'us',
+      formatConfig.dateFormat as 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY'
+    )
+
+    onValidationResultsChange({
+      ...validationResults,
+      [csvColumn]: result,
+    })
   }
 
-  // Handle dropdown change
-  const handleMappingChange = async (csvColumn: string, systemColumn: SystemColumn | null) => {
+  // Handle dropdown change (now synchronous - client-side validation is instant)
+  const handleMappingChange = (csvColumn: string, systemColumn: SystemColumn | null) => {
     // Check if this system column is already mapped to another CSV column
     if (systemColumn) {
       const alreadyMappedTo = Object.entries(mapping).find(
@@ -175,12 +513,17 @@ export function ColumnMapper({
           [csvColumn]: systemColumn,   // Set the new mapping
         }))
 
-        // Clear validation for the previously mapped column
-        setValidationResults((prev) => ({
-          ...prev,
+        // Clear validation and format detection for the previously mapped column
+        onValidationResultsChange({
+          ...validationResults,
           [alreadyMappedTo[0]]: null,
           [csvColumn]: null,
-        }))
+        })
+        // Update parent state for format detections
+        onFormatDetectionChange({
+          ...formatDetections,
+          [alreadyMappedTo[0]]: null,
+        })
       } else {
         // Normal update
         setMapping((prev) => ({
@@ -189,10 +532,10 @@ export function ColumnMapper({
         }))
 
         // Clear validation result before starting new validation
-        setValidationResults((prev) => ({
-          ...prev,
+        onValidationResultsChange({
+          ...validationResults,
           [csvColumn]: null,
-        }))
+        })
       }
     } else {
       // Unmapping
@@ -201,18 +544,99 @@ export function ColumnMapper({
         [csvColumn]: systemColumn,
       }))
 
-      // Clear validation if unmapped
-      setValidationResults((prev) => ({
-        ...prev,
+      // Clear validation and format detection if unmapped
+      onValidationResultsChange({
+        ...validationResults,
         [csvColumn]: null,
-      }))
+      })
+      // Update parent state for format detections
+      onFormatDetectionChange({
+        ...formatDetections,
+        [csvColumn]: null,
+      })
     }
 
     setManuallyChanged((prev) => new Set(prev).add(csvColumn))
 
-    // Trigger validation for the new mapping (Story 4.2 - Dynamic Validation)
+    // Trigger format detection and validation for the new mapping (CLIENT-SIDE - instant)
     if (systemColumn) {
-      await validateMapping(csvColumn, systemColumn)
+      // Story 4.3 - Task 9: Run format detection FIRST for numeric/date columns
+      // This ensures formatConfigs is populated before validation runs
+      if (needsFormatDetection(systemColumn)) {
+        runFormatDetection(csvColumn)
+      }
+
+      // Run validation AFTER format detection (use detected format if available)
+      // We need to get the format that was just detected
+      // Use sampledDateRows for date columns (contains unambiguous dates)
+      const isDateColumn = systemColumn === 'in_dt'
+      const rowsToUse = (isDateColumn && sampledDateRows && sampledDateRows.length > 0)
+        ? sampledDateRows
+        : previewRows
+
+      const sampleValues: string[] = []
+      for (const row of rowsToUse.slice(0, 100)) {
+        if (csvColumn in row && row[csvColumn]) {
+          sampleValues.push(row[csvColumn])
+        }
+      }
+
+      if (sampleValues.length > 0) {
+        // Detect format to get the right config for validation
+        const formatResult = detectColumnFormat(sampleValues, csvColumn)
+        const formatConfig = {
+          numberFormat: formatResult.number_format,
+          dateFormat: formatResult.date_format,
+        }
+
+        // Get sample values for validation (may have labels for display)
+        const validationSamples = getSampleValues(csvColumn, null)
+        if (validationSamples.length > 0) {
+          const result = validateColumnMappingLocal(
+            systemColumn,
+            validationSamples.slice(0, 10),
+            formatConfig.numberFormat as 'chilean' | 'us',
+            formatConfig.dateFormat as 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY'
+          )
+          onValidationResultsChange({
+            ...validationResults,
+            [csvColumn]: result,
+          })
+        }
+      }
+    }
+  }
+
+  // Story 4.3 - Task 9: Handle format override change
+  const handleFormatChange = (
+    csvColumn: string,
+    numberFormat: string,
+    dateFormat: string
+  ) => {
+    // Update parent state (lifted for persistence)
+    onFormatConfigChange({
+      ...formatConfigs,
+      [csvColumn]: { numberFormat, dateFormat },
+    })
+
+    // Re-run validation with the new format config
+    const systemColumn = mapping[csvColumn]
+    if (systemColumn) {
+      // Get sample values
+      const sampleValues = getSampleValues(csvColumn, null)
+      if (sampleValues.length > 0) {
+        // Run validation with the NEW format (not from state which hasn't updated yet)
+        const result = validateColumnMappingLocal(
+          systemColumn,
+          sampleValues.slice(0, 10),
+          numberFormat as 'chilean' | 'us',
+          dateFormat as 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY'
+        )
+        onValidationResultsChange({
+          ...validationResults,
+          [csvColumn]: result,
+        })
+      }
     }
   }
 
@@ -252,23 +676,18 @@ export function ColumnMapper({
   )
 
   return (
-    <div className="space-y-6">
-      {/* AC#9: Column mapping interface header */}
-      <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-          Mapeo de Columnas (AC#9, AC#10)
-        </h3>
-        <p className="text-sm text-gray-600">
-          Asocia las columnas de tu archivo CSV con las columnas del sistema. Las sugerencias con
-          alta confianza están resaltadas en verde.
-        </p>
-      </div>
+    <div className="space-y-3">
+      {/* AC#9: Column mapping interface - compact description */}
+      <p className="text-sm text-gray-600">
+        Asocia las columnas de tu archivo CSV con las columnas del sistema. Las sugerencias con
+        alta confianza están resaltadas en verde.
+      </p>
 
       {/* AC#14: Required columns validation */}
       {requiredColumnsInfo}
 
-      {/* AC#9-13: Column mapping table */}
-      <div className="border border-gray-200 rounded-lg overflow-hidden max-h-[600px] overflow-y-auto">
+      {/* AC#9-13: Column mapping table - increase max height for better focus */}
+      <div className="border border-gray-200 rounded-lg overflow-hidden max-h-[calc(100vh-280px)] overflow-y-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50 sticky top-0 z-10 shadow-sm">
             <tr>
@@ -291,9 +710,13 @@ export function ColumnMapper({
               const suggestion = getSuggestion(csvColumn)
               const status = getColumnStatus(csvColumn)
               const wasManuallyChanged = manuallyChanged.has(csvColumn)
+              const currentMapping = mapping[csvColumn]
+              const needsFormat = currentMapping && needsFormatDetection(currentMapping)
+              const formatDetection = formatDetections[csvColumn]
 
               return (
-                <tr key={csvColumn} className={`hover:bg-gray-50 border-l-4 ${statusColors[status]}`}>
+                <React.Fragment key={csvColumn}>
+                <tr className={`hover:bg-gray-50 border-l-4 ${statusColors[status]}`}>
                   {/* CSV Column Name */}
                   <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                     {csvColumn}
@@ -348,6 +771,7 @@ export function ColumnMapper({
                       const validationResult = validationResults[csvColumn]
                       const isValidating = validating.has(csvColumn)
                       const currentMapping = mapping[csvColumn]
+                      const formatDetection = formatDetections[csvColumn]
 
                       // Show loading state while validating
                       if (isValidating) {
@@ -398,7 +822,23 @@ export function ColumnMapper({
                         }
                       }
 
-                      // Show original suggestion if not manually changed
+                      // For date/numeric columns with format detection, show format confidence
+                      // This ensures consistency between the confidence column and format panel
+                      if (currentMapping && formatDetection) {
+                        const isDateColumn = currentMapping === 'in_dt'
+                        const confidence = isDateColumn
+                          ? formatDetection.date_confidence
+                          : formatDetection.number_confidence
+                        return (
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${confidenceBadgeStyles[confidence]}`}
+                          >
+                            {confidenceLabels[confidence]}
+                          </span>
+                        )
+                      }
+
+                      // Show original suggestion if not manually changed and no format detection
                       if (suggestion && !wasManuallyChanged) {
                         return (
                           <span
@@ -416,9 +856,9 @@ export function ColumnMapper({
                   {/* AC#13: Sample Values - Story 4.2 Dynamic Validation: Show expected vs actual */}
                   <td className="px-4 py-3 text-sm text-gray-600">
                     {(() => {
-                      const sampleValues = getSampleValues(csvColumn)
-                      const validationResult = validationResults[csvColumn]
                       const currentMapping = mapping[csvColumn]
+                      const sampleValues = getSampleValues(csvColumn, currentMapping)
+                      const validationResult = validationResults[csvColumn]
                       const isValidating = validating.has(csvColumn)
 
                       // Show validation result details if available (manually changed and has current mapping)
@@ -497,23 +937,92 @@ export function ColumnMapper({
                     })()}
                   </td>
                 </tr>
+
+                {/* Story 4.3 - Task 9: Format detection row with toggle (CLIENT-SIDE - instant) */}
+                {needsFormat && (
+                  <tr className="bg-gray-50 border-t border-gray-100">
+                    <td colSpan={4} className="px-4 py-2">
+                      {formatDetection ? (
+                        <div>
+                          {/* Toggle button header */}
+                          <button
+                            onClick={() => toggleFormatPanel(csvColumn)}
+                            className="flex items-center gap-2 text-sm text-gray-700 hover:text-gray-900 w-full py-1"
+                          >
+                            {expandedFormatPanels.has(csvColumn) ? (
+                              <ChevronDown className="h-4 w-4" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4" />
+                            )}
+                            <Settings className="h-4 w-4 text-gray-500" />
+                            <span className="font-medium">Configuración de formato</span>
+                            <span className="text-xs text-gray-500 ml-2">
+                              ({SYSTEM_COLUMN_METADATA[currentMapping!].dataType === 'date' ? 'Fecha' : 'Número'}:{' '}
+                              {SYSTEM_COLUMN_METADATA[currentMapping!].dataType === 'date'
+                                ? (formatConfigs[csvColumn]?.dateFormat || formatDetection.date_format)
+                                : (formatConfigs[csvColumn]?.numberFormat || formatDetection.number_format) === 'chilean'
+                                ? 'Chileno'
+                                : 'US'}
+                              )
+                            </span>
+                          </button>
+
+                          {/* Collapsible format override panel */}
+                          {expandedFormatPanels.has(csvColumn) && (
+                            <div className="mt-2">
+                              <FormatOverride
+                                columnName={csvColumn}
+                                detectedNumberFormat={formatConfigs[csvColumn]?.numberFormat || formatDetection.number_format}
+                                detectedDateFormat={formatConfigs[csvColumn]?.dateFormat || formatDetection.date_format}
+                                numberConfidence={formatDetection.number_confidence}
+                                dateConfidence={formatDetection.date_confidence}
+                                sampleParses={formatDetection.sample_parses}
+                                onFormatChange={(numberFormat, dateFormat) =>
+                                  handleFormatChange(csvColumn, numberFormat, dateFormat)
+                                }
+                                dataType={currentMapping ? SYSTEM_COLUMN_METADATA[currentMapping].dataType : undefined}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        // Show toggle even when format detection hasn't run yet
+                        <button
+                          onClick={() => {
+                            runFormatDetection(csvColumn)
+                            toggleFormatPanel(csvColumn)
+                          }}
+                          className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 w-full py-1"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                          <Settings className="h-4 w-4" />
+                          <span>Configuración de formato</span>
+                          <span className="text-xs text-gray-400 ml-2">
+                            (Click para detectar formato)
+                          </span>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                )}
+                </React.Fragment>
               )
             })}
           </tbody>
         </table>
       </div>
 
-      {/* AC#16: Save mapping as template (placeholder for now - Task 5) */}
-      <div className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          id="save-template"
-          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+      {/* Story 4.3 - Task 9: Mixed format warning dialog */}
+      {activeWarning && (
+        <MixedFormatWarning
+          warning={activeWarning}
+          onAcknowledge={() => setActiveWarning(null)}
+          onCancel={() => {
+            setActiveWarning(null)
+            // Optionally: Clear the mapping for the problematic column
+          }}
         />
-        <label htmlFor="save-template" className="text-gray-700">
-          Guardar como plantilla para futuros archivos
-        </label>
-      </div>
+      )}
     </div>
   )
 }

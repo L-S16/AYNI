@@ -1,0 +1,11 @@
+{
+  "feature_name": "inventory_turnover_rate",
+  "model_name": "product_month",
+  "is_common": false,
+  "args": [
+    "quantity",
+    "stock"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

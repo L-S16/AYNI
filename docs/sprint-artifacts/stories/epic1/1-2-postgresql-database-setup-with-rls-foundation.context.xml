@@ -1,0 +1,280 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>2</storyId>
+    <title>PostgreSQL Database Setup with RLS Foundation</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-12</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/1-2-postgresql-database-setup-with-rls-foundation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>PostgreSQL database with Row-Level Security (RLS) configured for multi-tenancy</iWant>
+    <soThat>all tenant data is automatically isolated at the database level</soThat>
+    <tasks>
+      - Database schema design and RLS policy planning (AC: All)
+        - Design core tables schema with RLS considerations
+        - Plan RLS policy structure for multi-tenant isolation
+        - Document migration strategy and rollback procedures
+
+      - PostgreSQL instance setup and configuration (AC: All)
+        - Set up PostgreSQL 15+ on Railway (or local for development)
+        - Configure database connection string in environment variables
+        - Test database connectivity from backend application
+        - Configure connection pooling (min: 5, max: 20 connections)
+
+      - Create Alembic migration for core schema (AC: 1, 3)
+        - Initialize Alembic if not already done (from cookiecutter template)
+        - Create migration for tenants table
+        - Create migration for users table with tenant_id foreign key
+        - Create migration for companies table with tenant_id foreign key
+        - Create migration for locations table with company_id foreign key
+        - Add proper indexes on tenant_id, company_id for query performance
+
+      - Implement Row-Level Security policies (AC: 2)
+        - Enable RLS on tenants table
+        - Enable RLS on users table with tenant_id filter policy
+        - Enable RLS on companies table with tenant_id filter policy
+        - Enable RLS on locations table with tenant-scoped access via company_id
+        - Create SQL file: backend/app/db/rls_policies.sql
+        - Integrate RLS policy application into migration
+
+      - Configure tenant context in database sessions (AC: 2)
+        - Create set_tenant_context() utility function
+        - Add middleware to set tenant context from JWT on every request
+        - Test tenant context isolation with multiple tenants
+
+      - Testing and validation (AC: 1, 2, 3, 4)
+        - Write pytest for schema validation (tables exist, columns correct)
+        - Write pytest for RLS policy enforcement (cross-tenant access blocked)
+        - Write pytest for tenant context switching
+        - Test Alembic migrations: upgrade and downgrade
+        - Test connection pooling under load
+        - Verify all RLS policies prevent data leaks
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC1: Given a PostgreSQL 15+ instance, When the database schema is initialized, Then the following core tables exist:
+      - tenants (id, created_at, updated_at)
+      - users (id, tenant_id, email, hashed_password, role, created_at)
+      - companies (id, tenant_id, name, identifier, country, industry, created_at)
+      - locations (id, company_id, name, address, website, is_primary, created_at)
+
+    AC2: RLS policies are enabled on all tables filtering by tenant_id
+
+    AC3: Database migrations are managed via Alembic
+
+    AC4: Connection pooling is configured for production scalability
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 1: Foundation &amp; Project Infrastructure</title>
+        <section>Story 1.2: PostgreSQL Database Setup with RLS Foundation</section>
+        <snippet>Establishes PostgreSQL database with Row-Level Security configured for multi-tenancy. Core tables: tenants, users, companies, locations. RLS policies filter by tenant_id. References NFR2.11-2.14 for tenant isolation requirements.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Ayni - Architecture Document</title>
+        <section>Database Schema - Core Tables</section>
+        <snippet>PostgreSQL 17.5 with SQLAlchemy 2.0.44 and asyncpg driver. Connection pooling: Min 5, Max 20 connections. RLS context setup via set_config('app.current_tenant'). Alembic for database migrations.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Ayni - Architecture Document</title>
+        <section>Backend Database Integration</section>
+        <snippet>RLS policies enabled on all multi-tenant tables. Tenant context must be set from JWT token on every request before queries execute. Migration strategy uses Alembic with autogenerate and rollback support.</snippet>
+      </doc>
+      <doc>
+        <path>.bmad-ephemeral/stories/1-1-project-initialization-monorepo-setup.md</path>
+        <title>Story 1.1: Project Initialization (completed)</title>
+        <section>Learnings from Previous Story</section>
+        <snippet>Backend uses uv package manager. FastAPI template from official full-stack template. SQLAlchemy 2.0.44, asyncpg, alembic already installed. Alembic infrastructure exists at backend/alembic/. Use 'uv run' for all Python commands.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>User, Item (SQLModel)</symbol>
+        <lines>1-100</lines>
+        <reason>Existing User and Item models using SQLModel. Need to extend with tenant_id for multi-tenancy. Shows current UUID-based ID pattern and relationship structure.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/db.py</path>
+        <kind>database</kind>
+        <symbol>engine, init_db</symbol>
+        <lines>1-34</lines>
+        <reason>Database engine configuration and initialization. Shows SQLAlchemy engine setup using settings.SQLALCHEMY_DATABASE_URI. Need to extend for connection pooling configuration.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/config.py</path>
+        <kind>config</kind>
+        <symbol>Settings.SQLALCHEMY_DATABASE_URI</symbol>
+        <lines>59-69</lines>
+        <reason>Database URI configuration using PostgresDsn with postgresql+psycopg driver. Currently uses psycopg, needs to be changed to asyncpg for async support.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/alembic/env.py</path>
+        <kind>migration</kind>
+        <symbol>target_metadata, get_url</symbol>
+        <lines>1-50</lines>
+        <reason>Alembic environment configuration already set up. Uses SQLModel.metadata and settings.SQLALCHEMY_DATABASE_URI. Migration infrastructure ready to use.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>get_db, SessionDep, get_current_user</symbol>
+        <lines>1-58</lines>
+        <reason>Database session dependency and user authentication. Need to extend get_db to set tenant context after getting current user. Shows JWT token payload extraction pattern.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>test</kind>
+        <symbol>db fixture, client fixture</symbol>
+        <lines>1-43</lines>
+        <reason>Pytest fixtures for database testing. Shows session-scoped db fixture and test client setup. Template for adding RLS-specific test fixtures.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/alembic/versions/</path>
+        <kind>migration</kind>
+        <symbol>existing migrations</symbol>
+        <lines>N/A</lines>
+        <reason>4 existing migration files show Alembic is working. Pattern: use 'uv run alembic revision --autogenerate -m "message"' for new migrations.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python-installed>
+        <package name="fastapi[standard]" version="&gt;=0.114.2,&lt;1.0.0" status="installed" />
+        <package name="sqlmodel" version="&gt;=0.0.21,&lt;1.0.0" status="installed" />
+        <package name="psycopg[binary]" version="&gt;=3.1.13,&lt;4.0.0" status="installed" note="Sync driver - will coexist with asyncpg" />
+        <package name="alembic" version="&gt;=1.12.1,&lt;2.0.0" status="installed" />
+        <package name="pydantic" version="&gt;2.0" status="installed" />
+        <package name="pydantic-settings" version="&gt;=2.2.1,&lt;3.0.0" status="installed" />
+        <package name="passlib[bcrypt]" version="&gt;=1.7.4,&lt;2.0.0" status="installed" />
+        <package name="bcrypt" version="4.3.0" status="installed" />
+        <package name="pyjwt" version="&gt;=2.8.0,&lt;3.0.0" status="installed" />
+        <package name="celery[redis]" version="5.5.3" status="installed" />
+        <package name="redis" version="&gt;=5.0.0" status="installed" />
+        <package name="fastapi-users[sqlalchemy]" version="15.0.1" status="installed" />
+        <package name="pytest" version="&gt;=7.4.3,&lt;8.0.0" status="installed" />
+      </python-installed>
+      <python-to-install>
+        <package name="asyncpg" reason="Async PostgreSQL driver required for async SQLAlchemy operations. Install with: cd backend &amp;&amp; uv pip install asyncpg" />
+      </python-to-install>
+      <database>
+        <requirement name="PostgreSQL" version="15+" deployment="Railway or local Docker" />
+        <requirement name="Connection String" format="postgresql+asyncpg://user:pass@host:port/db" storage="DATABASE_URL in .env file" />
+      </database>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - Database driver: Must use asyncpg (not psycopg) for async database operations
+    - Connection pooling: Min 5 connections, Max 20 connections, timeout 30s, recycle 3600s
+    - RLS enforcement: Every table with tenant_id MUST have RLS enabled with policies
+    - Tenant context: MUST be set via set_config('app.current_tenant') before any queries
+    - Migration pattern: Use 'uv run alembic' for all Alembic commands (not plain 'alembic')
+    - Testing: Every migration must be tested for both upgrade and downgrade
+    - ID strategy: Use SERIAL for tenant-scoped tables (tenants, companies, locations), UUID for users (fastapi-users convention)
+    - Tenant isolation: Data leaks are catastrophic - RLS policies are non-negotiable (NFR2.11-2.14)
+    - All database commands: Prefix with 'uv run' (e.g., 'uv run alembic upgrade head')
+    - Schema location: Create backend/app/db/ directory for RLS SQL policies
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>set_tenant_context</name>
+      <kind>function</kind>
+      <signature>async def set_tenant_context(session: AsyncSession, tenant_id: int) -&gt; None</signature>
+      <path>backend/app/api/deps.py (to be created)</path>
+      <description>Sets PostgreSQL session variable 'app.current_tenant' for RLS policy filtering. Must be called before any tenant-scoped queries.</description>
+    </interface>
+    <interface>
+      <name>get_db (extended)</name>
+      <kind>dependency</kind>
+      <signature>async def get_db() -&gt; AsyncGenerator[AsyncSession, None]</signature>
+      <path>backend/app/api/deps.py (to be modified)</path>
+      <description>Database session dependency. Needs conversion from sync Session to async AsyncSession to support asyncpg and tenant context setup.</description>
+    </interface>
+    <interface>
+      <name>Alembic migrations</name>
+      <kind>CLI</kind>
+      <signature>uv run alembic revision --autogenerate -m "Add RLS tables"</signature>
+      <path>backend/app/alembic/</path>
+      <description>Create new migrations with autogenerate. Apply with 'uv run alembic upgrade head'. Rollback with 'uv run alembic downgrade -1'.</description>
+    </interface>
+    <interface>
+      <name>SQLModel table definition</name>
+      <kind>model pattern</kind>
+      <signature>class TableName(SQLModel, table=True): ...</signature>
+      <path>backend/app/models.py</path>
+      <description>SQLModel pattern for defining database tables. Need to create Tenant, Company, Location models following existing User/Item pattern.</description>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>
+      Testing framework: pytest with pytest-asyncio for async database tests.
+      Test database: Use separate test database or in-memory SQLite for unit tests, PostgreSQL for integration tests.
+      Existing pattern: Tests in backend/tests/ with conftest.py providing session-scoped db fixture.
+      Coverage goal: 70% coverage minimum (from architecture document).
+      RLS testing: Critical requirement - must verify tenant isolation with multi-tenant test scenarios.
+      Migration testing: Both upgrade and downgrade paths must be tested.
+      Test execution: Use 'uv run pytest' for running tests.
+    </standards>
+    <locations>
+      - backend/tests/unit/ - Unit tests with mocked dependencies
+      - backend/tests/integration/ - Integration tests with real database
+      - backend/tests/conftest.py - Pytest fixtures and test configuration
+      - backend/tests/crud/ - Existing CRUD tests pattern to follow
+      - backend/tests/api/routes/ - Existing API route tests pattern to follow
+    </locations>
+    <ideas>
+      <test ac="AC1" title="Schema validation test">
+        Test that all core tables (tenants, users, companies, locations) exist after migration.
+        Verify column names, types, and constraints match specification.
+        Check that foreign key relationships are properly configured.
+      </test>
+      <test ac="AC2" title="RLS policy enforcement test">
+        Create two tenants with separate data.
+        Set tenant context to tenant 1, verify only tenant 1 data is accessible.
+        Set tenant context to tenant 2, verify only tenant 2 data is accessible.
+        Verify cross-tenant access is blocked (tenant 1 cannot access tenant 2 data).
+      </test>
+      <test ac="AC2" title="Tenant context switching test">
+        Test set_tenant_context() function correctly sets PostgreSQL session variable.
+        Verify queries are filtered by tenant_id after context is set.
+        Test switching between multiple tenants in same session.
+      </test>
+      <test ac="AC3" title="Migration upgrade test">
+        Run 'uv run alembic upgrade head' and verify success.
+        Check that all tables are created with correct schema.
+        Verify indexes are created on tenant_id and company_id columns.
+      </test>
+      <test ac="AC3" title="Migration downgrade test">
+        Run 'uv run alembic downgrade -1' and verify rollback works.
+        Ensure database returns to previous state cleanly.
+        Test idempotency - multiple upgrade/downgrade cycles.
+      </test>
+      <test ac="AC4" title="Connection pooling configuration test">
+        Verify engine is configured with min_size=5, max_size=20.
+        Test pool recycle timeout is set to 3600 seconds.
+        Verify connection timeout is configured to 30 seconds.
+      </test>
+      <test ac="AC2" title="RLS policy on locations table test">
+        Test locations are filtered by company's tenant_id (indirect tenant filtering).
+        Verify tenant 1 cannot access tenant 2's locations even with valid company_id.
+        Test that RLS policy handles the JOIN through companies table correctly.
+      </test>
+      <test ac="AC1,AC2" title="User model with tenant_id test">
+        Verify User model has tenant_id foreign key to tenants table.
+        Test RLS policy on users table filters by tenant_id.
+        Verify cascade delete works (deleting tenant deletes associated users).
+      </test>
+    </ideas>
+  </tests>
+</story-context>

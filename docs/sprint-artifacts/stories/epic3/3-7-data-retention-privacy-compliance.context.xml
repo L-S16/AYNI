@@ -1,0 +1,354 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>7</storyId>
+    <title>Data Retention & Privacy Compliance Display</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-22</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/3-7-data-retention-privacy-compliance.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>company owner</asA>
+    <iWant>to understand how my data is stored and retained</iWant>
+    <soThat>I'm confident the platform complies with Chilean data protection laws</soThat>
+    <tasks>
+### Task 1: Backend - Company Data Export Endpoint (AC: #3)
+- Create `backend/app/api/v1/endpoints/companies.py` export endpoint
+- Add `GET /api/v1/companies/{company_id}/export` route with Owner-only authorization
+- Query all company data: metadata, locations, transactions, aggregates
+- Generate JSON files and create ZIP archive using Python `zipfile` module
+- Return `FileResponse` with content-disposition header and 30-second timeout
+
+### Task 2: Backend - Company Deletion Endpoint (AC: #4)
+- Add `DELETE /api/v1/companies/{company_id}` route with Owner-only authorization
+- Require confirmation_name in request body matching company name
+- Implement soft delete: set `company.deleted_at = NOW()` with cascade
+- Add Alembic migration for `deleted_at` column to companies table
+
+### Task 3: Backend - CSV Deletion Scheduled Task (AC: #1)
+- Create Celery task `delete_old_csv_files()` in `backend/app/workers/tasks.py`
+- Find and delete CSV files older than 15 days
+- Schedule with Celery Beat daily at 2 AM
+
+### Task 4: Frontend - Data & Privacy Page Component (AC: #1, #2, #5)
+- Create/update `frontend/src/pages/Settings.tsx` with Data & Privacy tab
+- Create `frontend/src/components/settings/DataPrivacy.tsx` component
+- Add data retention policy section, data processing timeline visualization
+- Include privacy policy links for Chilean Data Protection Law 19.628
+
+### Task 5: Frontend - Company Data Export Button (AC: #3)
+- Add "Export My Company Data" button in DataPrivacy component
+- Call `GET /api/v1/companies/{company_id}/export` with loading state
+- Trigger browser download of ZIP file on success
+- Create API client function in `frontend/src/api/companies.ts`
+
+### Task 6: Frontend - Company Deletion Modal (AC: #4)
+- Create `frontend/src/components/settings/DeleteCompanyModal.tsx`
+- Implement 3-step confirmation flow: Warning → Name input → Delete
+- Call `DELETE /api/v1/companies/{company_id}` with confirmation name
+- Clear Zustand store, React Query cache, and redirect on success
+
+### Task 7: Testing - Backend Endpoint Tests (AC: #3, #4)
+- Create `backend/tests/api/test_company_export.py` and `test_company_deletion.py`
+- Test export success, ZIP contents, authorization (Owner only), cross-tenant protection
+- Test deletion with correct/incorrect confirmation, soft delete cascade
+
+### Task 8: Testing - Celery Task Tests (AC: #1)
+- Create `backend/tests/workers/test_csv_deletion.py`
+- Test CSV deletion logic for files older than 15 days
+
+### Task 9: Testing - Frontend Component Tests (AC: #1-5)
+- Create component tests for DataPrivacy and DeleteCompanyModal
+- Test rendering, API calls, loading states, validation
+
+### Task 10: E2E Testing - Data Privacy Flow (AC: #1-5)
+- Create `frontend/e2e/data-privacy.spec.ts`
+- Test complete flow: Settings → Data & Privacy → Export → Delete
+- Verify ZIP download, company deletion, and RBAC restrictions
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+AC#1: Data & Privacy Section in Settings
+- User (Owner role) navigates to Settings → Data & Privacy tab
+- Clear explanation of data handling displayed:
+  - CSV files deleted after 15 days
+  - Processed transaction data retained indefinitely (anonymized)
+  - PII removed during processing
+  - Data localization: Chile
+
+AC#2: Data Processing Timeline Visualization
+- Timeline shows: Upload → Process (15 days) → Delete CSV → Retain aggregated data
+- Visually clear with icons, arrows, or step-by-step diagram
+
+AC#3: Company Data Export (GDPR-like Export)
+- Button "Export My Company Data" available in Data & Privacy section
+- Backend generates ZIP file containing: company.json, locations.json, transactions.json (anonymized), aggregates.json
+- ZIP downloadable via browser within 30 seconds for <50k transactions
+
+AC#4: Full Company Deletion with Confirmation
+- Button "Delete Company Permanently" with multi-step confirmation
+- User must type company name to confirm
+- Soft delete: `company.deleted_at = NOW()` with cascade to locations, transactions, aggregates
+- User logged out, redirected, company removed from switcher
+
+AC#5: Privacy Policy Links
+- Links to Chilean Data Protection Law 19.628 compliance statement
+- Data processor classification explanation
+- Privacy policy (if separate document exists)
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <!-- Technical Specification -->
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-3.md</path>
+        <title>Epic 3 Technical Specification</title>
+        <section>Data Retention & Privacy Compliance (Story 3.7)</section>
+        <snippet>Epic 3 delivers multi-tenant company & location management. Story 3.7 implements data retention policy display (CSV deletion after 15 days), company data export (GDPR-like JSON export), and company deletion with cascade (soft delete). Aligns with Chilean Data Protection Law 19.628 compliance requirements.</snippet>
+      </doc>
+
+      <!-- Architecture Reference -->
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture Document</title>
+        <section>API Contracts - Company Endpoints & Security Architecture</section>
+        <snippet>Company endpoints include export and deletion. Background processing via Celery for CSV deletion tasks. Security: JWT tokens, bcrypt password hashing, PostgreSQL RLS for multi-tenant isolation, audit logging for deletion events.</snippet>
+      </doc>
+
+      <!-- UX Design Specification -->
+      <doc>
+        <path>docs/ux-design-specification.md</path>
+        <title>UX Design Specification</title>
+        <section>Settings Page & Data Privacy</section>
+        <snippet>Settings page uses tab navigation (Company, Locations, Data & Privacy). Mobile-first design with 48x48px touch targets, Chilean number formatting, Spanish-first labels. Progressive disclosure pattern for settings.</snippet>
+      </doc>
+    </docs>
+
+    <code>
+      <!-- Backend Existing Code -->
+      <artifact kind="service" path="backend/app/services/company.py" symbol="CompanyService" lines="1-100" reason="Service layer for company operations - will extend with export and delete methods for this story"/>
+
+      <artifact kind="api-route" path="backend/app/api/routes/companies.py" symbol="router" lines="1-100" reason="Company API endpoints - will add export and delete endpoints here"/>
+
+      <artifact kind="schema" path="backend/app/schemas/company.py" symbol="CompanyCreate" lines="14-80" reason="Existing company schemas - will add CompanyExportResponse and deletion confirmation schemas"/>
+
+      <artifact kind="worker-task" path="backend/app/workers/tasks.py" symbol="sample_task" lines="20-50" reason="Celery task pattern reference - will create delete_old_csv_files task following same pattern with retry logic"/>
+
+      <!-- Frontend Existing Code -->
+      <artifact kind="component" path="frontend/src/pages/Settings.tsx" symbol="Settings" lines="1-100" reason="Settings page component with tab navigation - will add Data & Privacy tab here"/>
+
+      <artifact kind="api-client" path="frontend/src/api/companies.ts" symbol="createCompany" lines="1-87" reason="Company API client functions - will add exportCompanyData and deleteCompany functions"/>
+
+      <!-- Key Files Referenced in Tasks -->
+      <artifact kind="model" path="backend/app/models.py" symbol="Company" reason="Company model - needs deleted_at column added via migration"/>
+
+      <artifact kind="test-pattern" path="backend/tests/api/test_company_settings.py" reason="Recent company endpoint tests - follow same authorization and RLS testing patterns"/>
+    </code>
+
+    <dependencies>
+      <backend>
+        <dep name="fastapi" version="latest" usage="REST API framework for export/delete endpoints"/>
+        <dep name="celery" version="5.5.3" usage="Background task queue for CSV deletion scheduled task"/>
+        <dep name="alembic" version="1.17.1" usage="Database migrations for deleted_at column"/>
+        <dep name="asyncpg" version="0.30.0" usage="Async PostgreSQL driver"/>
+        <dep name="python-zipfile" version="built-in" usage="ZIP archive generation for data export"/>
+      </backend>
+
+      <frontend>
+        <dep name="react" version="19.2.0" usage="UI framework"/>
+        <dep name="@tanstack/react-query" version="5.90.7" usage="Server state management for API calls"/>
+        <dep name="axios" version="1.13.2" usage="HTTP client for export/delete API calls"/>
+        <dep name="zustand" version="5.0.8" usage="Client state management - clear on company deletion"/>
+        <dep name="react-hook-form" version="7.66.1" usage="Form validation for deletion confirmation"/>
+        <dep name="react-hot-toast" version="2.6.0" usage="Toast notifications for success/error messages"/>
+      </frontend>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <!-- Authorization Constraints -->
+    <constraint type="authorization">Owner role ONLY for export and deletion endpoints - verify via CompanyService.verify_user_is_owner()</constraint>
+    <constraint type="authorization">RBAC checks enforced at API endpoint level before any data operations</constraint>
+
+    <!-- Data Privacy Constraints -->
+    <constraint type="privacy">Transaction exports must be anonymized - remove customer PII (customer_id field)</constraint>
+    <constraint type="privacy">CSV files must be deleted after exactly 15 days (not configurable)</constraint>
+    <constraint type="privacy">Soft delete pattern required - set deleted_at timestamp, never hard delete for audit trail</constraint>
+
+    <!-- Multi-Tenant Constraints -->
+    <constraint type="security">RLS context must be set before querying company data for export</constraint>
+    <constraint type="security">Cross-tenant access blocked via RLS policies - user can only export/delete their own companies</constraint>
+
+    <!-- Performance Constraints -->
+    <constraint type="performance">Export must complete within 30 seconds for companies with &lt;50k transactions</constraint>
+    <constraint type="performance">Use streaming JSON serialization for large datasets to avoid memory issues</constraint>
+
+    <!-- Compliance Constraints -->
+    <constraint type="compliance">Chilean Data Protection Law 19.628 compliance - "Right to Data Portability" and "Right to Erasure"</constraint>
+    <constraint type="compliance">Audit logging required for all deletion events (company_id, user_id, timestamp)</constraint>
+
+    <!-- Frontend Constraints -->
+    <constraint type="ux">All text in Spanish (Chilean Spanish) - no automated translations</constraint>
+    <constraint type="ux">48x48px minimum touch targets for mobile (Chilean accessibility standard)</constraint>
+    <constraint type="ux">Chilean number formatting: $1.234.567,89 CLP</constraint>
+  </constraints>
+
+  <interfaces>
+    <!-- Backend API Interfaces -->
+    <interface name="GET /api/v1/companies/{company_id}/export" kind="REST endpoint">
+      <signature>
+        GET /api/v1/companies/{company_id}/export
+        Authorization: Bearer {jwt_token}
+        Response: application/zip
+        Content-Disposition: attachment; filename="company-{id}-export-{timestamp}.zip"
+
+        ZIP Contents:
+        - company.json (Company metadata)
+        - locations.json (All locations)
+        - transactions.json (All transactions, anonymized)
+        - aggregates.json (All calculated aggregates)
+      </signature>
+      <path>backend/app/api/routes/companies.py</path>
+      <notes>Owner-only. Returns ZIP file with all company data. Must complete within 30 seconds for &lt;50k transactions.</notes>
+    </interface>
+
+    <interface name="DELETE /api/v1/companies/{company_id}" kind="REST endpoint">
+      <signature>
+        DELETE /api/v1/companies/{company_id}
+        Authorization: Bearer {jwt_token}
+        Content-Type: application/json
+        Request Body: {"confirmation_name": "exact company name"}
+        Response: 204 No Content (success) or 400 Bad Request (name mismatch)
+      </signature>
+      <path>backend/app/api/routes/companies.py</path>
+      <notes>Owner-only. Soft delete: sets company.deleted_at = NOW(). Cascade via RLS to locations, transactions, aggregates. Removes user_companies entries.</notes>
+    </interface>
+
+    <interface name="CompanyService.export_company_data" kind="service-method">
+      <signature>
+        async def export_company_data(session, company_id: int) -> bytes:
+            """Generate ZIP file with all company data (JSON exports)"""
+      </signature>
+      <path>backend/app/services/company.py</path>
+      <notes>Service layer method for data export. Returns ZIP file bytes. Anonymizes transactions (removes customer_id).</notes>
+    </interface>
+
+    <interface name="CompanyService.delete_company" kind="service-method">
+      <signature>
+        async def delete_company(session, company_id: int, user_id: str) -> None:
+            """Soft delete company with cascade"""
+      </signature>
+      <path>backend/app/services/company.py</path>
+      <notes>Service layer method for soft deletion. Sets deleted_at timestamp. Logs deletion event.</notes>
+    </interface>
+
+    <interface name="delete_old_csv_files" kind="celery-task">
+      <signature>
+        @celery_app.task(bind=True, max_retries=3)
+        def delete_old_csv_files(self) -> dict:
+            """Delete CSV files older than 15 days"""
+      </signature>
+      <path>backend/app/workers/tasks.py</path>
+      <notes>Scheduled Celery task (daily at 2 AM). Deletes files from filesystem or object storage. Logs deletion count.</notes>
+    </interface>
+
+    <!-- Frontend API Client Interfaces -->
+    <interface name="exportCompanyData" kind="api-client-function">
+      <signature>
+        export async function exportCompanyData(companyId: number): Promise&lt;Blob&gt;
+      </signature>
+      <path>frontend/src/api/companies.ts</path>
+      <notes>Frontend API client for company export. Returns Blob for download. Handles loading state and errors.</notes>
+    </interface>
+
+    <interface name="deleteCompany" kind="api-client-function">
+      <signature>
+        export async function deleteCompany(companyId: number, confirmationName: string): Promise&lt;void&gt;
+      </signature>
+      <path>frontend/src/api/companies.ts</path>
+      <notes>Frontend API client for company deletion. Requires confirmation name. Throws on error for toast notification.</notes>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Backend testing uses pytest with pytest-asyncio for async test support. Tests follow patterns:
+      1. Integration tests with real async database (test_db fixture)
+      2. Authorization tests verify Owner-only access (403 for non-owners)
+      3. RLS isolation tests ensure cross-tenant access blocked
+      4. Data validation tests check required fields and formats
+
+      Frontend testing uses Vitest for component tests and Playwright for E2E tests. Patterns:
+      1. Component tests verify rendering, user interactions, API call mocking
+      2. E2E tests verify complete user flows with real backend
+      3. React Query integration tested with QueryClientProvider wrapper
+      4. Form validation tested with react-hook-form and zod schemas
+
+      Target coverage: Backend 80% for export/delete endpoints, Frontend 70% for Data Privacy components
+    </standards>
+
+    <locations>
+      <!-- Backend Tests -->
+      backend/tests/api/test_company_export.py (new file - export endpoint tests)
+      backend/tests/api/test_company_deletion.py (new file - deletion endpoint tests)
+      backend/tests/workers/test_csv_deletion.py (new file - Celery task tests)
+      backend/tests/services/test_company_service.py (extend with export/delete service tests)
+
+      <!-- Frontend Tests -->
+      frontend/src/components/settings/__tests__/DataPrivacy.test.tsx (new file - component tests)
+      frontend/src/components/settings/__tests__/DeleteCompanyModal.test.tsx (new file - modal tests)
+      frontend/e2e/data-privacy.spec.ts (new file - E2E flow tests)
+
+      <!-- Existing test patterns to reference -->
+      backend/tests/api/test_company_settings.py (authorization and RBAC patterns)
+      frontend/e2e/company-settings.spec.ts (E2E settings page patterns)
+    </locations>
+
+    <ideas>
+      <!-- Backend Export Tests (AC#3) -->
+      <test ac="3" type="integration">Test GET /api/v1/companies/{id}/export returns ZIP with expected files (company.json, locations.json, transactions.json, aggregates.json)</test>
+      <test ac="3" type="integration">Test export endpoint requires Owner role (403 for Manager/Analyst/Viewer)</test>
+      <test ac="3" type="integration">Test export anonymizes transactions (customer_id field removed)</test>
+      <test ac="3" type="security">Test cross-tenant export blocked (User A cannot export User B's company)</test>
+      <test ac="3" type="performance">Test export completes within 30 seconds for 50k transactions</test>
+
+      <!-- Backend Deletion Tests (AC#4) -->
+      <test ac="4" type="integration">Test DELETE /api/v1/companies/{id} with correct confirmation name succeeds (204)</test>
+      <test ac="4" type="integration">Test deletion with incorrect confirmation name fails (400 "Company name mismatch")</test>
+      <test ac="4" type="integration">Test deletion requires Owner role (403 for non-owners)</test>
+      <test ac="4" type="integration">Test soft delete sets company.deleted_at timestamp correctly</test>
+      <test ac="4" type="integration">Test cascade deletion removes user_companies entries</test>
+      <test ac="4" type="security">Test cross-tenant deletion blocked (User A cannot delete User B's company)</test>
+
+      <!-- Backend CSV Deletion Task Tests (AC#1) -->
+      <test ac="1" type="unit">Test delete_old_csv_files() finds files older than 15 days</test>
+      <test ac="1" type="unit">Test CSV deletion task does not delete files newer than 15 days</test>
+      <test ac="1" type="unit">Test deletion count logged correctly</test>
+      <test ac="1" type="unit">Test task handles missing files gracefully (no error)</test>
+
+      <!-- Frontend DataPrivacy Component Tests (AC#1, AC#2, AC#5) -->
+      <test ac="1" type="component">Test DataPrivacy component renders data retention policy text</test>
+      <test ac="2" type="component">Test data processing timeline renders with 4 steps (Upload → Process → Delete → Retain)</test>
+      <test ac="5" type="component">Test privacy policy links are present and clickable</test>
+      <test ac="3" type="component">Test "Export My Company Data" button calls API and shows loading state</test>
+      <test ac="3" type="component">Test export button triggers file download on success</test>
+
+      <!-- Frontend DeleteCompanyModal Tests (AC#4) -->
+      <test ac="4" type="component">Test DeleteCompanyModal opens on button click</test>
+      <test ac="4" type="component">Test confirmation input validation (button disabled until name matches)</test>
+      <test ac="4" type="component">Test delete button calls API with confirmation name</test>
+      <test ac="4" type="component">Test modal clears Zustand store and redirects on success</test>
+      <test ac="4" type="component">Test error toast displayed on API failure</test>
+
+      <!-- E2E Data Privacy Flow Tests (AC#1-5) -->
+      <test ac="1,2,5" type="e2e">Test navigation to Settings → Data & Privacy tab shows all required elements</test>
+      <test ac="3" type="e2e">Test click "Export My Company Data" → Download ZIP → Verify ZIP contains expected files</test>
+      <test ac="4" type="e2e">Test complete deletion flow: Warning → Type name → Confirm → Redirect → Company removed from switcher</test>
+      <test ac="4" type="e2e">Test non-owner user cannot access Data & Privacy section (403 or hidden)</test>
+      <test ac="3,4" type="e2e">Test RBAC enforcement: Manager role blocked from export/delete operations</test>
+    </ideas>
+  </tests>
+</story-context>

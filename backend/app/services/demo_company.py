@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import set_tenant_context
 from app.core.config import settings
 from app.core.security import create_access_token, create_refresh_token
-from app.models import Company, Location, Tenant, User
+from app.models import Company, Location, Tenant, User, UserCompany
 from app.services.synthetic_data import generate_synthetic_transactions
 
 
@@ -94,6 +94,16 @@ async def create_demo_company(
         user.demo_created = True
         session.add(user)
         await session.flush()  # Write user changes but don't commit yet
+
+        # Create UserCompany record for multi-company support (Story 3.4)
+        # This allows the /api/v1/companies/me endpoint to find the company
+        user_company = UserCompany(
+            user_id=user.id,
+            company_id=company.id,
+            role="owner",  # Demo creator is the owner
+        )
+        session.add(user_company)
+        await session.flush()
 
         # AC#4: Generate synthetic transactions (10,000 transactions, 12 months)
         # NOTE: synthetic_data service uses flush() only, no commit

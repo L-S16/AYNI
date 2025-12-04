@@ -13,7 +13,8 @@ repos:
         exclude: |
             (?x)^(
                 frontend/src/client/.*|
-                backend/app/email-templates/build/.*
+                backend/app/email-templates/build/.*|
+                gabeda_core/.*
             )$
       - id: trailing-whitespace
         exclude: ^frontend/src/client/.*
@@ -23,7 +24,9 @@ repos:
       - id: ruff
         args:
           - --fix
+        exclude: ^gabeda_core/
       - id: ruff-format
+        exclude: ^gabeda_core/
   - repo: local
     hooks:
       - id: local-biome-check

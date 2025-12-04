@@ -7,18 +7,19 @@ Detects Chilean POS systems (Defontana, Buk, Nubox, Siigo) from CSV patterns (AC
 
 from app.schemas.data import ConfidenceLevel
 
-# Chilean POS system keyword patterns
+# Chilean POS system keyword patterns (retail sales focused)
 CHILEAN_POS_PATTERNS = {
     "defontana": {
         "keywords": ["fecha venta", "total neto", "rut cliente", "folio", "sucursal"],
         "confidence_threshold": 3,  # Need 3+ matches for HIGH confidence
     },
-    "buk": {
-        "keywords": ["fecha_transaccion", "monto_total", "rut_trabajador"],
+    "softland": {
+        # Softland retail POS (replaced Buk which is HR-focused)
+        "keywords": ["fecha_venta", "total_venta", "cod_cliente", "boleta", "local"],
         "confidence_threshold": 2,
     },
     "nubox": {
-        "keywords": ["FECHA", "MONTO", "DOCUMENTO", "RUT"],
+        "keywords": ["fecha", "monto", "documento", "rut"],
         "confidence_threshold": 2,
     },
     "siigo": {

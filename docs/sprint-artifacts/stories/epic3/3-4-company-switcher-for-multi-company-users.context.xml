@@ -1,0 +1,245 @@
+<story-context id="3-4-company-switcher-for-multi-company-users" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>4</storyId>
+    <title>Company Switcher for Multi-Company Users</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-21</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/3-4-company-switcher-for-multi-company-users.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user with multiple companies</asA>
+    <iWant>easily switch between my companies</iWant>
+    <soThat>I can manage different businesses from one account</soThat>
+    <tasks>
+      <task id="1">Backend - User Companies Endpoint (GET /api/v1/users/me/companies)</task>
+      <task id="2">Backend - Company Switch Endpoint (POST /api/v1/companies/switch)</task>
+      <task id="3">Backend - User-Company Junction Table Verification</task>
+      <task id="4">Backend - RLS Context Middleware Enhancement</task>
+      <task id="5">Frontend - Company Store (Zustand)</task>
+      <task id="6">Frontend - Company Switcher Component</task>
+      <task id="7">Frontend - Company Switch Logic</task>
+      <task id="8">Frontend - Navigation Integration</task>
+      <task id="9">Frontend - URL State Management</task>
+      <task id="10">Testing - Backend Company Switch Tests</task>
+      <task id="11">Testing - Frontend Company Switcher Tests</task>
+      <task id="12">Testing - Company Switch Integration Tests</task>
+      <task id="13">E2E Testing - Complete Company Switch Flow</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1">Company Switcher Dropdown Display - visible in navigation with current company name + chevron</ac>
+    <ac id="2">Company List in Switcher - shows all companies with role badge, location count, check for current</ac>
+    <ac id="3">Switch Company Action - updates RLS context, refreshes JWT with new tenant_id, invalidates caches, updates URL</ac>
+    <ac id="4">Company Selection Persistence - persists via Zustand + localStorage across page refreshes</ac>
+    <ac id="5">Multiple Companies Per User - unlimited companies, all appear in switcher</ac>
+    <ac id="6">RLS Context Isolation - data isolation enforced, cross-company access returns 403 or empty</ac>
+    <ac id="7">Company Switcher with Single Company - shows switcher with single company + optional Create button</ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-3.md</path>
+        <title>Epic 3 Technical Specification</title>
+        <section>Workflow 2: Company Switcher</section>
+        <snippet>Company switch flow: user clicks switcher → GET /users/me/companies → display dropdown → POST /companies/switch → JWT refresh → RLS context update → cache invalidation</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-3.md</path>
+        <title>Epic 3 Technical Specification</title>
+        <section>APIs (POST /companies/switch)</section>
+        <snippet>Switch active company context: verify user access, generate new JWT with updated tenant_id, set PostgreSQL RLS context, return new access_token</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-3.md</path>
+        <title>Epic 3 Technical Specification</title>
+        <section>Data Models - user_companies</section>
+        <snippet>Junction table: user_id UUID, company_id INTEGER, role VARCHAR(20), UNIQUE(user_id, company_id). Supports Owner, Manager, Analyst, Viewer roles.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture</title>
+        <section>Multi-Tenant Isolation</section>
+        <snippet>RLS context via app.current_tenant from JWT tenant_id. NEVER accept tenant_id from client requests. Middleware sets context before any DB query.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture</title>
+        <section>JWT Token Structure</section>
+        <snippet>JWT includes sub (user_uuid), tenant_id, role, permissions. Access token: 24h expiration. Refresh token: 30 days, rotated on use.</snippet>
+      </doc>
+    </docs>
+
+    <code>
+      <file>
+        <path>backend/app/core/security.py</path>
+        <kind>security</kind>
+        <symbol>create_access_token</symbol>
+        <lines>18-55</lines>
+        <reason>JWT token creation with tenant_id, role, email claims - needed for company switch JWT refresh</reason>
+      </file>
+      <file>
+        <path>backend/app/core/security.py</path>
+        <kind>security</kind>
+        <symbol>create_refresh_token</symbol>
+        <lines>58-84</lines>
+        <reason>Refresh token creation - rotated on company switch per Story 2.3 pattern</reason>
+      </file>
+      <file>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>set_tenant_context</symbol>
+        <lines>69-82</lines>
+        <reason>RLS context setting function - MUST be called after company switch to update PostgreSQL session variable</reason>
+      </file>
+      <file>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>get_current_user</symbol>
+        <lines>116-163</lines>
+        <reason>User authentication with tenant context - sets RLS context from user.tenant_id after JWT validation</reason>
+      </file>
+      <file>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>User</symbol>
+        <lines>161-201</lines>
+        <reason>User model with tenant_id, role - needed to understand current user-tenant relationship</reason>
+      </file>
+      <file>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>Company</symbol>
+        <lines>30-53</lines>
+        <reason>Company model - query target for user companies list, has tenant_id FK</reason>
+      </file>
+      <file>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>UserRole</symbol>
+        <lines>111-117</lines>
+        <reason>Role enum (OWNER, MANAGER, ANALYST, VIEWER) for role badge display</reason>
+      </file>
+      <file>
+        <path>frontend/src/api/client.ts</path>
+        <kind>api-client</kind>
+        <symbol>apiClient</symbol>
+        <lines>1-159</lines>
+        <reason>Axios client with token refresh interceptor - needs to handle JWT update on company switch</reason>
+      </file>
+      <file>
+        <path>frontend/src/api/companies.ts</path>
+        <kind>api-client</kind>
+        <symbol>Company, CompanyCreateResponse</symbol>
+        <lines>1-83</lines>
+        <reason>Company types and API functions - extend for getMyCompanies() and switchCompany()</reason>
+      </file>
+      <file>
+        <path>frontend/src/components/locations/LocationsList.tsx</path>
+        <kind>component</kind>
+        <symbol>LocationsList</symbol>
+        <reason>Dropdown UI pattern reference - similar dropdown styling for company switcher</reason>
+      </file>
+    </code>
+
+    <dependencies>
+      <node>
+        <package>axios</package>
+        <version>^1.13.2</version>
+      </node>
+      <node>
+        <package>@tanstack/react-query</package>
+        <version>^5.90.7</version>
+      </node>
+      <node>
+        <package>zustand</package>
+        <version>^5.0.8</version>
+      </node>
+      <node>
+        <package>react-router-dom</package>
+        <version>^7.9.5</version>
+      </node>
+      <python>
+        <package>pyjwt</package>
+        <version>^2.8.0</version>
+      </python>
+      <python>
+        <package>sqlmodel</package>
+        <version>^0.0.21</version>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="security">CRITICAL: tenant_id MUST be derived from JWT only, NEVER from client request params</constraint>
+    <constraint type="security">RLS context MUST be set before ANY database query after company switch</constraint>
+    <constraint type="security">Verify user has access to company via user-tenant relationship before allowing switch</constraint>
+    <constraint type="architecture">Use Zustand + localStorage for selectedCompanyId persistence</constraint>
+    <constraint type="architecture">Invalidate ALL React Query caches on company switch to prevent stale cross-tenant data</constraint>
+    <constraint type="pattern">Follow wrapped API response format: {status, data, message}</constraint>
+    <constraint type="ux">Company switcher must be visible on ALL pages in main navigation</constraint>
+    <constraint type="ux">Company switch must complete in less than 1 second</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>GET /api/v1/users/me/companies</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/users/me/companies → {status, data: [{id, name, role, location_count, is_demo}]}</signature>
+      <path>backend/app/api/v1/endpoints/users.py (create or extend)</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/companies/switch</name>
+      <kind>REST endpoint</kind>
+      <signature>POST /api/v1/companies/switch {company_id: int} → {status, data: {access_token, token_type, expires_in}, message}</signature>
+      <path>backend/app/api/v1/endpoints/companies.py (create new)</path>
+    </interface>
+    <interface>
+      <name>CompanyStore</name>
+      <kind>Zustand store</kind>
+      <signature>{ selectedCompanyId, companies, setSelectedCompany, loadCompanies }</signature>
+      <path>frontend/src/store/companyStore.ts (create new)</path>
+    </interface>
+    <interface>
+      <name>CompanySwitcher</name>
+      <kind>React component</kind>
+      <signature>Dropdown showing companies with role badges</signature>
+      <path>frontend/src/components/navigation/CompanySwitcher.tsx (create new)</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Backend: pytest + pytest-asyncio. At most 1 mock + at least 1 integration test per function.
+      Frontend: Vitest + React Testing Library. Playwright for E2E.
+      Coverage: 80% for company switch endpoints. E2E must verify switch → refetch → persistence → isolation.
+    </standards>
+    <locations>
+      <location>backend/tests/api/test_company_switch.py</location>
+      <location>frontend/src/components/navigation/__tests__/CompanySwitcher.test.tsx</location>
+      <location>frontend/tests/e2e/company-switcher.spec.ts</location>
+    </locations>
+    <ideas>
+      <idea ac="1,2">Test CompanySwitcher renders dropdown with company list, role badges, location counts</idea>
+      <idea ac="3">Test POST /companies/switch returns new JWT with updated tenant_id</idea>
+      <idea ac="3">Test React Query cache invalidation on company switch</idea>
+      <idea ac="4">Test selectedCompanyId persists in localStorage across page refresh</idea>
+      <idea ac="5">Test GET /users/me/companies returns all companies where user has role</idea>
+      <idea ac="6">Test RLS isolation: after switch, only switched company data returned</idea>
+      <idea ac="6">Test 403 when switching to company user has no access to</idea>
+      <idea ac="7">Test single-company case displays correctly</idea>
+      <idea>E2E: Login → switch → verify data changes → refresh → verify persistence</idea>
+    </ideas>
+  </tests>
+
+  <notes>
+    <note type="architecture">Current model uses single tenant_id on User. For multi-company support, may need user_companies junction table per tech-spec, OR leverage existing tenant relationship with switching logic.</note>
+    <note type="implementation">Company switch requires manual JWT refresh (not 401-triggered). Follow token refresh pattern in client.ts but trigger on switch action.</note>
+    <note type="ui">Role badge colors: Owner=blue, Manager=green, Analyst=yellow, Viewer=gray per tech-spec.</note>
+    <note type="edge-case">Handle: 0 companies (redirect to create), access revoked mid-session (force re-auth), network failure (retry once, keep current).</note>
+  </notes>
+</story-context>

@@ -1,0 +1,330 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4.5</epicId>
+    <storyId>4</storyId>
+    <title>Create Backend Integration Layer</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-03</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4.5/4.5-4-create-backend-integration-layer.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>backend developer integrating gabeda_core into MasMeCrece</asA>
+    <iWant>create a GabedaService wrapper that installs gabeda_core as a local dependency and provides a clean API for transaction enrichment</iWant>
+    <soThat>the backend can process raw transactions through the gabeda_core engine in Stories 4.5-5 and 4.5-6, enabling the full data enrichment and aggregation pipeline</soThat>
+    <tasks>
+      <task id="1" ac="1">Configure gabeda_core as local dependency
+        <subtask>1.1: Add path dependency to backend/pyproject.toml: gabeda-core = { path = "../gabeda_core" }</subtask>
+        <subtask>1.2: Run uv sync and verify installation succeeds</subtask>
+        <subtask>1.3: Test import: cd backend and uv run python -c "from gabeda import GabedaContext; print('OK')"</subtask>
+        <subtask>1.4: If import fails (matplotlib/openpyxl), verify Story 4.5-3 is complete first</subtask>
+        <subtask>1.5: Document any additional dependency requirements in pyproject.toml</subtask>
+      </task>
+      <task id="2" ac="2">Create GabedaService class structure
+        <subtask>2.1: Create backend/app/services/gabeda_service.py file</subtask>
+        <subtask>2.2: Import required gabeda_core classes (GabedaContext, ModelExecutor, GroupByProcessor, etc.)</subtask>
+        <subtask>2.3: Implement __init__() initializing all required components</subtask>
+        <subtask>2.4: Add enrich_transactions(df: pd.DataFrame, company_id: str, mapping_config: dict) -> pd.DataFrame method signature</subtask>
+        <subtask>2.5: Add get_aggregates(context: GabedaContext, model_name: str) -> pd.DataFrame method signature</subtask>
+      </task>
+      <task id="3" ac="3">Implement hardcoded feature definitions
+        <subtask>3.1: Create get_monthly_aggregation_features() method returning feature dict</subtask>
+        <subtask>3.2: Implement total_sales(price_total) - returns np.sum(price_total)</subtask>
+        <subtask>3.3: Implement total_transactions(trans_id) - returns len(np.unique(trans_id))</subtask>
+        <subtask>3.4: Implement avg_ticket(total_sales, total_transactions) - handles div/zero</subtask>
+        <subtask>3.5: Add docstrings explaining feature calculation logic and dependencies</subtask>
+      </task>
+      <task id="4" ac="4">Implement column mapping logic
+        <subtask>4.1: Create _map_columns(df: pd.DataFrame, mapping_config: dict) -> pd.DataFrame private method</subtask>
+        <subtask>4.2: Define default column mappings for backend to gabeda_core columns</subtask>
+        <subtask>4.3: Handle optional columns with sensible defaults (NaN or DEFAULT values from constants)</subtask>
+        <subtask>4.4: Validate required columns exist before processing, raise ValueError if missing</subtask>
+        <subtask>4.5: Return DataFrame with standardized column names</subtask>
+      </task>
+      <task id="5" ac="5">Implement error handling and logging
+        <subtask>5.1: Create custom exception classes: GabedaProcessingError, GabedaValidationError</subtask>
+        <subtask>5.2: Wrap all gabeda_core calls in try/except blocks</subtask>
+        <subtask>5.3: Add structured logging with logger.info(), logger.error() including tenant context</subtask>
+        <subtask>5.4: Return structured error responses with user-friendly messages</subtask>
+        <subtask>5.5: Add @contextmanager for processing context if beneficial</subtask>
+      </task>
+      <task id="6" ac="6">Write unit tests for GabedaService
+        <subtask>6.1: Create backend/tests/services/test_gabeda_service.py</subtask>
+        <subtask>6.2: Create pytest fixtures: sample DataFrame with transaction data</subtask>
+        <subtask>6.3: Test test_gabeda_service_initialization() - service creates without errors</subtask>
+        <subtask>6.4: Test test_enrich_transactions_success() - valid data returns enriched DataFrame</subtask>
+        <subtask>6.5: Test test_enrich_transactions_empty_df() - empty input returns empty output gracefully</subtask>
+        <subtask>6.6: Test test_enrich_transactions_missing_columns() - raises GabedaValidationError</subtask>
+        <subtask>6.7: Test test_column_mapping_backend_to_gabeda() - columns renamed correctly</subtask>
+        <subtask>6.8: Test test_feature_calculations_accuracy() - features compute correct values</subtask>
+      </task>
+      <task id="7" ac="7">Write FastAPI integration tests
+        <subtask>7.1: Create backend/tests/services/test_gabeda_integration.py</subtask>
+        <subtask>7.2: Test service works with FastAPI dependency injection pattern</subtask>
+        <subtask>7.3: Test no import conflicts with SQLAlchemy/FastAPI</subtask>
+        <subtask>7.4: Test enrichment output compatible with database insert</subtask>
+        <subtask>7.5: Run all tests and verify pass rate</subtask>
+      </task>
+      <task id="8" ac="1-7">Documentation and completion
+        <subtask>8.1: Add docstrings to all public methods</subtask>
+        <subtask>8.2: Update completion notes with implementation details</subtask>
+        <subtask>8.3: Document any deviations from tech-spec pattern</subtask>
+        <subtask>8.4: Run full test suite and record results</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1" title="Local Package Dependency Configuration">
+      Given gabeda_core exists at /gabeda_core/src, When I configure the backend, Then:
+      - backend/pyproject.toml includes gabeda_core as a local path dependency
+      - uv sync successfully installs gabeda_core without errors
+      - No matplotlib or openpyxl errors during import (fixed in Story 4.5-3)
+      - python -c "from gabeda import GabedaContext" works in backend environment
+    </ac>
+    <ac id="2" title="GabedaService Wrapper Class">
+      Given the hardcoded features approach (from tech-spec), When I create GabedaService, Then:
+      - backend/app/services/gabeda_service.py contains GabedaService class
+      - Constructor initializes required gabeda_core components (FeatureStore, FeatureTypeDetector, FeatureAnalyzer, FeatureCalculator, GroupByProcessor, ModelExecutor)
+      - Class provides enrich_transactions() method signature for raw to enriched data transformation
+      - Class provides get_aggregates() method signature for retrieving calculated results
+    </ac>
+    <ac id="3" title="Hardcoded Feature Definitions">
+      Given the decision to use hardcoded features (not Feature Store files), When GabedaService defines features, Then:
+      - Monthly aggregation features defined: total_sales, total_transactions, avg_ticket
+      - Feature functions use numpy operations for efficiency
+      - Features handle edge cases (division by zero, empty arrays)
+      - Feature signatures match gabeda_core's expected format (inspect parameters)
+    </ac>
+    <ac id="4" title="Column Mapping Integration">
+      Given transactions table has specific columns, When GabedaService processes data, Then:
+      - Maps backend columns to gabeda_core expected columns (in_dt, in_trans_id, in_product_id, in_quantity, in_price_total)
+      - Handles optional columns gracefully (in_cost_total, in_customer_id, in_category)
+      - Returns DataFrame with enriched columns matching aggregation requirements
+    </ac>
+    <ac id="5" title="Error Handling and Logging">
+      Given gabeda_core can fail on invalid data, When errors occur, Then:
+      - Catches and wraps gabeda_core exceptions with meaningful backend error messages
+      - Logs processing details with tenant_id context (structured logging)
+      - Returns structured error response on validation failures
+      - Does not expose internal gabeda_core stack traces to API consumers
+    </ac>
+    <ac id="6" title="Unit Tests for GabedaService">
+      Given the service wrapper needs validation, When I write tests, Then:
+      - At least 6 unit tests in backend/tests/services/test_gabeda_service.py
+      - Tests cover: initialization, successful enrichment, empty DataFrame handling, invalid data errors, column mapping, feature calculation accuracy
+      - Tests use fixtures from Story 4.5-2 or equivalent backend fixtures
+      - All tests pass with uv run pytest backend/tests/services/test_gabeda_service.py -v
+    </ac>
+    <ac id="7" title="Integration Test with FastAPI">
+      Given GabedaService will be used in API endpoints, When I create integration tests, Then:
+      - Test service can be instantiated within FastAPI dependency injection
+      - Test service works with async database session pattern
+      - Test enrichment returns valid DataFrame ready for database insert
+      - No import conflicts between gabeda_core and FastAPI/SQLAlchemy
+    </ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4.5/tech-spec-epic-4.5.md</path>
+        <title>Epic 4.5 Technical Specification</title>
+        <section>Integration Pattern, Stories, 4-Case Logic</section>
+        <snippet>Defines GabedaService wrapper pattern with hardcoded features. Shows Python code for monthly aggregation features (total_sales, total_transactions, avg_ticket). References Phase 4: Backend Integration deliverables.</snippet>
+      </doc>
+      <doc>
+        <path>docs/gabeda-core/architecture.md</path>
+        <title>gabeda_core Architecture</title>
+        <section>Package Structure, 4-Case Logic, Backend Integration</section>
+        <snippet>Full architecture with 4-case logic deep dive. Section 9.2 shows GabedaService wrapper pattern with initialization of FeatureStore, FeatureTypeDetector, FeatureAnalyzer, FeatureCalculator, GroupByProcessor, ModelExecutor components.</snippet>
+      </doc>
+      <doc>
+        <path>docs/gabeda-core/execution-approaches.md</path>
+        <title>Execution Approaches Decision Record</title>
+        <section>Hardcoded Features vs Feature Store</section>
+        <snippet>Decision: Use Hardcoded Features (Approach 1). Rationale: Active development phase, same aggregations for all companies, simplicity. Pattern shows get_monthly_aggregation_features() method with numpy-based feature functions.</snippet>
+      </doc>
+      <doc>
+        <path>docs/gabeda-core/module-map.md</path>
+        <title>gabeda_core Module Map</title>
+        <section>Module Dependencies, Import Hierarchy</section>
+        <snippet>Module dependency graph showing core -> execution -> features -> preprocessing -> export layers. Import order for avoiding circular dependencies.</snippet>
+      </doc>
+      <doc>
+        <path>docs/gabeda-core/README.md</path>
+        <title>gabeda_core Documentation Index</title>
+        <section>Quick Reference</section>
+        <snippet>Documentation index for gabeda_core. Current approach is Hardcoded Features defined in GabedaService. Story 4.5-4 will implement this approach.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <file>
+        <path>gabeda_core/src/gabeda/__init__.py</path>
+        <kind>module</kind>
+        <symbol>gabeda (package)</symbol>
+        <lines>1-89</lines>
+        <reason>Main entry point for gabeda_core imports. Exports: GabedaContext, ConfigManager, constants, ModelExecutor, FeatureCalculator, GroupByProcessor, FeatureStore, FeatureAnalyzer, FeatureTypeDetector, DependencyResolver. All classes needed for GabedaService initialization.</reason>
+      </file>
+      <file>
+        <path>backend/app/services/aggregation_service.py</path>
+        <kind>service</kind>
+        <symbol>AggregationService, trigger_aggregation</symbol>
+        <lines>1-623</lines>
+        <reason>Existing service pattern for aggregations. GabedaService should follow same patterns: __init__ with session, set_rls_context(), structured logging, Redis caching. Shows how to handle company_id/location_id context.</reason>
+      </file>
+      <file>
+        <path>backend/app/services/column_mapper.py</path>
+        <kind>service</kind>
+        <symbol>ColumnMapper</symbol>
+        <reason>Existing column mapping service. May be useful for understanding backend column conventions or reusing mapping logic.</reason>
+      </file>
+      <file>
+        <path>backend/tests/services/conftest.py</path>
+        <kind>test-config</kind>
+        <symbol>pytest fixtures</symbol>
+        <lines>1-21</lines>
+        <reason>Service tests conftest pattern. Overrides async_db_session_init fixture for pure Python tests without database. GabedaService tests should follow this pattern.</reason>
+      </file>
+      <file>
+        <path>gabeda_core/tests/fixtures/valid_transactions.csv</path>
+        <kind>test-fixture</kind>
+        <symbol>Sample transaction data</symbol>
+        <reason>Valid transaction fixture from Story 4.5-2. Contains columns: in_dt, in_trans_id, in_product_id, in_quantity, in_price_total, in_customer_id, in_category, in_cost_unit. Reuse this pattern for backend test fixtures.</reason>
+      </file>
+      <file>
+        <path>gabeda_core/tests/fixtures/partial_transactions.csv</path>
+        <kind>test-fixture</kind>
+        <symbol>Partial transaction data</symbol>
+        <reason>Partial fixture with only required columns. Tests inference of optional columns.</reason>
+      </file>
+      <file>
+        <path>gabeda_core/tests/fixtures/invalid_transactions.csv</path>
+        <kind>test-fixture</kind>
+        <symbol>Invalid transaction data</symbol>
+        <reason>Invalid fixture with nulls, duplicates, invalid dates. Tests validation error handling.</reason>
+      </file>
+    </code>
+    <dependencies>
+      <python>
+        <package>fastapi</package>
+        <version>&gt;=0.114.2,&lt;1.0.0</version>
+      </python>
+      <python>
+        <package>sqlmodel</package>
+        <version>&lt;1.0.0,&gt;=0.0.21</version>
+      </python>
+      <python>
+        <package>celery[redis]</package>
+        <version>5.5.3</version>
+      </python>
+      <python>
+        <package>redis</package>
+        <version>&gt;=5.0.0</version>
+      </python>
+      <python>
+        <package>pytest</package>
+        <version>&gt;=7.4.3,&lt;8.0.0</version>
+      </python>
+      <python>
+        <package>pytest-asyncio</package>
+        <version>&gt;=0.21.0</version>
+      </python>
+      <local-path>
+        <package>gabeda-core</package>
+        <path>../gabeda_core</path>
+        <note>Add to backend/pyproject.toml: gabeda-core = { path = "../gabeda_core" }</note>
+      </local-path>
+      <gabeda-core-deps>
+        <package>pandas</package>
+        <version>&gt;=2.1.0</version>
+        <note>Already in backend environment (2.3.3)</note>
+      </gabeda-core-deps>
+      <gabeda-core-deps>
+        <package>numpy</package>
+        <version>&gt;=1.24.0</version>
+        <note>Already in backend environment (2.3.5)</note>
+      </gabeda-core-deps>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="prerequisite">Story 4.5-3 (Code Quality and Optimization) MUST be completed before this story. It fixes the matplotlib import issue in groupby.py:10 that would block gabeda_core imports.</constraint>
+    <constraint type="pattern">GabedaService must follow backend service patterns from aggregation_service.py: structured logging, RLS context handling, error wrapping.</constraint>
+    <constraint type="feature-approach">Use hardcoded features (not Feature Store files) as decided in Epic 4.5 tech-spec. Features defined directly in Python methods.</constraint>
+    <constraint type="column-mapping">Map backend columns to gabeda_core expected columns: in_dt, in_trans_id, in_product_id, in_quantity, in_price_total (required); in_cost_total, in_customer_id, in_category (optional).</constraint>
+    <constraint type="error-handling">Wrap gabeda_core exceptions with backend-friendly messages. Do not expose internal stack traces to API consumers.</constraint>
+    <constraint type="testing">Service tests should override async_db_session_init fixture (see conftest.py pattern). Pure Python tests without database dependency.</constraint>
+    <constraint type="linting">Code must pass ruff with rules: E, W, F, I, B, C4, UP, ARG001, T201 (no print statements)</constraint>
+    <constraint type="typing">Add type hints to all public methods. mypy strict mode enabled.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>gabeda imports</name>
+      <kind>Python module imports</kind>
+      <signature>from gabeda import GabedaContext, ConfigManager, constants, ModelExecutor, FeatureCalculator, GroupByProcessor, FeatureStore, FeatureAnalyzer, FeatureTypeDetector, DependencyResolver</signature>
+      <path>gabeda_core/src/gabeda/__init__.py</path>
+    </interface>
+    <interface>
+      <name>GabedaService.__init__</name>
+      <kind>class constructor</kind>
+      <signature>def __init__(self) -> None</signature>
+      <path>backend/app/services/gabeda_service.py (to create)</path>
+      <note>Initialize: feature_store, detector, analyzer, calculator, groupby_processor, executor</note>
+    </interface>
+    <interface>
+      <name>GabedaService.enrich_transactions</name>
+      <kind>method</kind>
+      <signature>def enrich_transactions(self, df: pd.DataFrame, company_id: str, mapping_config: dict) -> pd.DataFrame</signature>
+      <path>backend/app/services/gabeda_service.py (to create)</path>
+    </interface>
+    <interface>
+      <name>GabedaService.get_aggregates</name>
+      <kind>method</kind>
+      <signature>def get_aggregates(self, context: GabedaContext, model_name: str) -> pd.DataFrame</signature>
+      <path>backend/app/services/gabeda_service.py (to create)</path>
+    </interface>
+    <interface>
+      <name>GabedaService.get_monthly_aggregation_features</name>
+      <kind>method</kind>
+      <signature>def get_monthly_aggregation_features(self) -> dict[str, Callable]</signature>
+      <path>backend/app/services/gabeda_service.py (to create)</path>
+      <note>Returns dict with feature functions: total_sales, total_transactions, avg_ticket</note>
+    </interface>
+    <interface>
+      <name>DEFAULT_COLUMN_MAPPING</name>
+      <kind>constant dict</kind>
+      <signature>DEFAULT_COLUMN_MAPPING = {"transaction_datetime": "in_dt", "transaction_id": "in_trans_id", ...}</signature>
+      <path>backend/app/services/gabeda_service.py (to create)</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Backend service tests use pytest with pytest-asyncio. Service unit tests are pure Python without database access. Test files in backend/tests/services/ should override the async_db_session_init fixture to prevent database connection attempts. Use fixtures to create sample DataFrames matching gabeda_core column format. Follow naming convention: test_&lt;function&gt;_&lt;scenario&gt;(). ruff linting allows T201 and ARG001 in test files.
+    </standards>
+    <locations>
+      <location>backend/tests/services/test_gabeda_service.py (to create)</location>
+      <location>backend/tests/services/test_gabeda_integration.py (to create)</location>
+      <location>gabeda_core/tests/fixtures/*.csv (reuse patterns)</location>
+    </locations>
+    <ideas>
+      <idea ac="1">test_gabeda_import_succeeds - verify "from gabeda import GabedaContext" works without errors</idea>
+      <idea ac="2">test_gabeda_service_initialization - service creates and initializes all components without errors</idea>
+      <idea ac="3">test_feature_total_sales - np.sum of price_total returns correct value</idea>
+      <idea ac="3">test_feature_total_transactions - len(np.unique(trans_id)) returns correct count</idea>
+      <idea ac="3">test_feature_avg_ticket - handles division by zero, returns 0.0</idea>
+      <idea ac="4">test_column_mapping_backend_to_gabeda - columns renamed correctly from backend format to gabeda format</idea>
+      <idea ac="4">test_column_mapping_optional_columns - optional columns handled with defaults</idea>
+      <idea ac="4">test_column_mapping_missing_required - raises GabedaValidationError when required columns missing</idea>
+      <idea ac="5">test_error_handling_invalid_data - gabeda_core errors wrapped with user-friendly message</idea>
+      <idea ac="5">test_logging_includes_tenant_context - structured logging includes company_id</idea>
+      <idea ac="6">test_enrich_transactions_success - valid DataFrame returns enriched DataFrame</idea>
+      <idea ac="6">test_enrich_transactions_empty_df - empty input returns empty output gracefully</idea>
+      <idea ac="7">test_fastapi_dependency_injection - service instantiates within FastAPI deps</idea>
+      <idea ac="7">test_no_import_conflicts - no conflicts between gabeda_core and FastAPI/SQLAlchemy</idea>
+    </ideas>
+  </tests>
+</story-context>

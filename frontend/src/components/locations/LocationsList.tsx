@@ -1,6 +1,7 @@
 /**
  * Location List Component - Displays list of company locations (AC#1)
  * Story 3.3 - Tasks 6, 9
+ * Story 4.5.1 - Data Deletion by Time Period
  */
 
 import { useState, useEffect, useCallback } from 'react'
@@ -9,6 +10,7 @@ import { showSuccess, showError } from '../../utils/toast'
 import { Button } from '../common/Button'
 import { LocationFormModal } from './LocationFormModal'
 import { DeleteLocationModal } from './DeleteLocationModal'
+import { DeleteDataModal } from '../data/DeleteDataModal'
 
 interface LocationsListProps {
   companyId: number
@@ -23,6 +25,7 @@ export function LocationsList({ companyId }: LocationsListProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [editingLocation, setEditingLocation] = useState<locationApi.Location | null>(null)
   const [deletingLocation, setDeletingLocation] = useState<locationApi.Location | null>(null)
+  const [deletingDataLocation, setDeletingDataLocation] = useState<locationApi.Location | null>(null)
   const [settingPrimaryId, setSettingPrimaryId] = useState<number | null>(null)
 
   const fetchLocations = useCallback(async () => {
@@ -70,6 +73,12 @@ export function LocationsList({ companyId }: LocationsListProps) {
   const handleDeleteSuccess = () => {
     setDeletingLocation(null)
     fetchLocations()
+  }
+
+  const handleDataDeleteSuccess = () => {
+    setDeletingDataLocation(null)
+    showSuccess('Datos eliminados exitosamente')
+    // Note: No need to fetch locations since we're just deleting transaction data
   }
 
   // Loading state
@@ -179,6 +188,16 @@ export function LocationsList({ companyId }: LocationsListProps) {
                   </button>
                 )}
                 <button
+                  onClick={() => setDeletingDataLocation(location)}
+                  className="p-2 text-gray-400 hover:text-orange-600 transition-colors"
+                  title="Eliminar datos de transacciones"
+                  aria-label="Eliminar datos de transacciones"
+                >
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </button>
+                <button
                   onClick={() => setEditingLocation(location)}
                   className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
                   title="Editar ubicación"
@@ -227,6 +246,16 @@ export function LocationsList({ companyId }: LocationsListProps) {
           location={deletingLocation}
           onSuccess={handleDeleteSuccess}
           onClose={() => setDeletingLocation(null)}
+        />
+      )}
+
+      {deletingDataLocation && (
+        <DeleteDataModal
+          isOpen={true}
+          locationId={deletingDataLocation.id}
+          locationName={deletingDataLocation.name}
+          onDeleteSuccess={handleDataDeleteSuccess}
+          onClose={() => setDeletingDataLocation(null)}
         />
       )}
     </div>

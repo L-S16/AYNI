@@ -1,0 +1,11 @@
+{
+  "feature_name": "in_cost_unit",
+  "model_name": "synthetic",
+  "is_common": false,
+  "args": [
+    "in_cost_total",
+    "in_quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

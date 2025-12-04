@@ -155,7 +155,7 @@ def generate_transaction_data(
 
     return {
         "location_id": location_id,
-        "transaction_datetime": transaction_datetime,
+        "transaction_dt": transaction_datetime,  # Match Transaction model field name
         "transaction_id": transaction_id,
         "product_id": product_id,
         "quantity": quantity,

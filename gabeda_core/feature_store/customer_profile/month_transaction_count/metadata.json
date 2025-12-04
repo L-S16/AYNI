@@ -1,0 +1,10 @@
+{
+  "feature_name": "month_transaction_count",
+  "model_name": "customer_profile",
+  "is_common": false,
+  "args": [
+    "trans_id"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

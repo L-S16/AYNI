@@ -1,0 +1,12 @@
+{
+  "feature_name": "dt_date",
+  "model_name": "transactions",
+  "is_common": false,
+  "args": [
+    "dt_year",
+    "dt_month",
+    "dt_day"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

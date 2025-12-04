@@ -1,0 +1,10 @@
+{
+  "feature_name": "cost_unit",
+  "model_name": "transactions",
+  "is_common": false,
+  "args": [
+    "in_cost_unit"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

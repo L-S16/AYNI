@@ -1,0 +1,21 @@
+{
+  "model_name": "customer_profile",
+  "model_seq": [
+    "month_total_spent",
+    "month_transaction_count",
+    "month_items_purchased",
+    "average_order_value",
+    "favorite_products",
+    "preferred_shopping_day",
+    "preferred_shopping_time"
+  ],
+  "group_by": [
+    "customer_id"
+  ],
+  "row_id": "in_trans_id",
+  "input_dataset_name": "transactions_filters",
+  "ext_cols": {
+    "dict": {},
+    "list": []
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "feature_name": "unit_type",
+  "model_name": "transactions",
+  "is_common": false,
+  "args": [
+    "in_unit_type"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

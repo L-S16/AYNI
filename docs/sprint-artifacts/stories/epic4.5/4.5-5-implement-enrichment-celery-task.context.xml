@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 4.5-5-implement-enrichment-celery-task
+  Generated: 2025-12-03
+  Epic: 4.5 - gabeda_core Integration
+  Purpose: Provide full technical context for dev agent to implement the enrichment Celery task
+-->
+<story-context version="1.0" story-id="4.5.5" story-key="4.5-5-implement-enrichment-celery-task">
+
+  <!-- ====================================================================== -->
+  <!-- STORY METADATA -->
+  <!-- ====================================================================== -->
+  <metadata>
+    <title>Implement Enrichment Celery Task</title>
+    <epic-id>4.5</epic-id>
+    <epic-name>gabeda_core Integration</epic-name>
+    <status>ready-for-dev</status>
+    <as-a>backend developer completing the gabeda_core integration pipeline</as-a>
+    <i-want>create a Celery task that processes raw transactions through the gabeda_core engine and stores enriched results</i-want>
+    <so-that>uploaded CSV data is automatically enriched with calculated features (filters and aggregates) that power the dashboard analytics in Stories 4.6 and Epic 5</so-that>
+    <story-file>docs/sprint-artifacts/stories/epic4.5/4.5-5-implement-enrichment-celery-task.md</story-file>
+  </metadata>
+
+  <!-- ====================================================================== -->
+  <!-- ACCEPTANCE CRITERIA SUMMARY -->
+  <!-- ====================================================================== -->
+  <acceptance-criteria>
+    <ac id="1" title="Celery Task Definition">
+      Create enrich_data_task(upload_id: int) in backend/app/workers/tasks/enrichment.py with bind=True, max_retries=3, retry_backoff, 15-min timeout
+    </ac>
+    <ac id="2" title="Task Execution Flow">
+      Load upload record, set RLS context, update status to enriching, load transactions to DataFrame, call GabedaService.enrich_transactions(), store results, update status to enriched
+    </ac>
+    <ac id="3" title="Redis Progress Tracking">
+      Store progress in Redis key enrichment:{upload_id}:progress with status, rows_processed, rows_total, percent_complete. Update after each batch. TTL 1 hour.
+    </ac>
+    <ac id="4" title="GabedaService Integration">
+      Use GabedaService from Story 4.5-4, map transaction columns to gabeda_core format, execute enrich_transactions(), extract filter and attribute results
+    </ac>
+    <ac id="5" title="Error Handling and Recovery">
+      Catch GabedaProcessingError, log structured errors, update upload status to enrichment_failed, retry up to 3 times with exponential backoff
+    </ac>
+    <ac id="6" title="Unit Tests">
+      At least 8 unit tests covering: success path, empty DataFrame, GabedaService errors, retry logic, progress updates, RLS context, column mapping, concurrent isolation
+    </ac>
+    <ac id="7" title="Upload Pipeline Integration">
+      Either auto-trigger from process_csv_task OR manual endpoint /api/v1/data/{upload_id}/enrich. Update UploadStatus enum with enriching, enriched, enrichment_failed
+    </ac>
+    <ac id="8" title="Performance Requirements">
+      10K rows in &lt;30s, 100K in &lt;3min, 1M in &lt;15min. Process in batches to avoid OOM. RLS isolation in concurrent execution.
+    </ac>
+  </acceptance-criteria>
+
+  <!-- ====================================================================== -->
+  <!-- DEPENDENCY CHAIN -->
+  <!-- ====================================================================== -->
+  <dependencies>
+    <dependency type="blocking" story="4.5-4" status="ready-for-dev">
+      <description>GabedaService wrapper class must exist and be tested before this story can start</description>
+      <provides>GabedaService, GabedaProcessingError, GabedaValidationError, DEFAULT_COLUMN_MAPPING</provides>
+      <file>backend/app/services/gabeda_service.py</file>
+    </dependency>
+    <dependency type="completed" story="4.5-3" status="done">
+      <description>gabeda_core code quality - all errors fixed, 160 tests passing</description>
+      <provides>Clean gabeda_core package ready for import</provides>
+    </dependency>
+    <dependency type="completed" story="4-5" status="done">
+      <description>CSV processing task pattern - provides template for enrichment task</description>
+      <provides>process_csv_task pattern, Redis progress tracking, RLS context setting, batch processing</provides>
+      <file>backend/app/workers/tasks.py</file>
+    </dependency>
+    <dependency type="external" name="Redis">
+      <description>Used for progress tracking</description>
+      <config>settings.REDIS_URL</config>
+    </dependency>
+    <dependency type="external" name="Celery">
+      <description>Task execution framework</description>
+      <config>backend/app/workers/celery_app.py</config>
+    </dependency>
+    <dependency type="external" name="gabeda_core">
+      <description>Analytics calculation engine</description>
+      <import>from gabeda import GabedaContext, GroupByProcessor, FeatureCalculator, ...</import>
+    </dependency>
+  </dependencies>
+
+  <!-- ====================================================================== -->
+  <!-- EXISTING CODE REFERENCE -->
+  <!-- ====================================================================== -->
+  <existing-code>
+
+    <!-- GabedaService (from Story 4.5-4) -->
+    <file path="backend/app/services/gabeda_service.py" purpose="Integration layer for gabeda_core">
+      <class name="GabedaService">
+        <method name="__init__">Initializes gabeda_core components: FeatureStore, FeatureTypeDetector, FeatureAnalyzer, FeatureCalculator, GroupByProcessor, ModelExecutor, DependencyResolver</method>
+        <method name="enrich_transactions(df, company_id, mapping_config)">Maps columns, validates data, creates GabedaContext, returns enriched DataFrame</method>
+        <method name="get_aggregates(context, model_name)">Retrieves aggregated results from context</method>
+        <method name="get_monthly_aggregation_features()">Returns hardcoded feature functions: total_sales, total_transactions, avg_ticket, total_quantity, unique_products, unique_customers</method>
+        <method name="_map_columns(df, mapping_config)">Maps backend columns to gabeda_core format using DEFAULT_COLUMN_MAPPING</method>
+        <method name="_validate_data(df)">Validates required columns exist and logs null value warnings</method>
+      </class>
+      <class name="GabedaProcessingError">Custom exception for processing failures with original_error attribute</class>
+      <class name="GabedaValidationError">Custom exception for validation failures with missing_columns attribute</class>
+      <constant name="DEFAULT_COLUMN_MAPPING">Dict mapping transaction_dt->in_dt, transaction_id->in_trans_id, product_id->in_product_id, quantity->in_quantity, price_total->in_price_total, etc.</constant>
+      <constant name="REQUIRED_COLUMNS">From gabeda.constants - ['in_dt', 'in_trans_id', 'in_product_id', 'in_quantity', 'in_price_total']</constant>
+      <constant name="INFERABLE_COLUMNS">['in_cost_unit', 'in_cost_total', 'in_price_unit', 'in_discount_total', 'in_commission_total', 'in_margin']</constant>
+    </file>
+
+    <!-- Celery Task Pattern (from Story 4-5) -->
+    <file path="backend/app/workers/tasks.py" purpose="Existing Celery tasks - use as pattern">
+      <task name="process_csv_task" lines="281-975">
+        <pattern>
+          <decorator>@celery_app.task(bind=True, max_retries=3, name="app.workers.tasks.process_csv_task")</decorator>
+          <rls-context>session.execute(text(f"SELECT set_config('app.current_tenant', '{upload.company_id}', false)"))</rls-context>
+          <redis-progress>redis_client.set(f"upload:{upload_id}:progress", json.dumps({...}), ex=3600)</redis-progress>
+          <batch-processing>Process in batches of 1,000 rows</batch-processing>
+          <error-handling>countdown = 60 * (2**self.request.retries); raise self.retry(exc=exc, countdown=countdown)</error-handling>
+          <status-flow>PENDING -> VALIDATING -> PROCESSING -> COMPLETED/FAILED</status-flow>
+        </pattern>
+      </task>
+      <task name="aggregate_company_task" lines="977-1059">
+        <pattern>Similar structure for aggregation task - can use as additional reference</pattern>
+      </task>
+      <redis-client>redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)</redis-client>
+    </file>
+
+    <!-- Celery App Configuration -->
+    <file path="backend/app/workers/celery_app.py" purpose="Celery configuration">
+      <config>
+        <broker>settings.CELERY_BROKER_URL</broker>
+        <backend>settings.CELERY_RESULT_BACKEND</backend>
+        <serializer>json</serializer>
+        <timezone>UTC</timezone>
+        <result-expires>3600</result-expires>
+        <autodiscover>celery_app.autodiscover_tasks(["app.workers"])</autodiscover>
+      </config>
+      <note>Task must be registered via autodiscover or explicit import in tasks module</note>
+    </file>
+
+    <!-- Models -->
+    <file path="backend/app/models.py" purpose="Database models">
+      <enum name="UploadStatus" values="PENDING, VALIDATING, PROCESSING, AGGREGATING, COMPLETED, FAILED">
+        <note>Need to ADD: ENRICHING, ENRICHED, ENRICHMENT_FAILED for this story</note>
+      </enum>
+      <model name="Upload">
+        <fields>id, company_id, location_id, user_id, file_path, status, mapping_config, format_config, rows_total, rows_processed, processing_time_ms, error_log, etc.</fields>
+        <note>May need to add: enrichment_started_at, enrichment_completed_at fields</note>
+      </model>
+      <model name="Transaction">
+        <fields>id, company_id, location_id, upload_id, transaction_dt, transaction_id, product_id, quantity, price_total, cost_total, margin, etc.</fields>
+        <unique-constraint>company_id, transaction_id, transaction_dt</unique-constraint>
+      </model>
+    </file>
+
+    <!-- Existing Tests Pattern -->
+    <file path="backend/tests/workers/test_csv_processing.py" purpose="Test pattern for Celery tasks">
+      <pattern>
+        <fixtures>create_test_csv_file(), create_upload_record()</fixtures>
+        <test-structure>sync_db: Session, test_company, test_user fixtures</test-structure>
+        <assertions>result["status"], upload.status, session.exec(select(...))</assertions>
+        <coverage>11 tests covering AC#1-#10 for process_csv_task</coverage>
+      </pattern>
+    </file>
+
+    <!-- Testing conftest -->
+    <file path="backend/tests/workers/conftest.py" purpose="Test fixtures for workers">
+      <note>Check for existing fixtures: sync_db, test_company, test_user, test_location</note>
+    </file>
+
+  </existing-code>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN MAPPING REFERENCE -->
+  <!-- ====================================================================== -->
+  <column-mapping>
+    <description>Map transaction table columns to gabeda_core expected format</description>
+    <mapping from="Transaction.transaction_dt" to="in_dt" required="true"/>
+    <mapping from="Transaction.transaction_id" to="in_trans_id" required="true"/>
+    <mapping from="Transaction.product_id" to="in_product_id" required="true"/>
+    <mapping from="Transaction.quantity" to="in_quantity" required="true"/>
+    <mapping from="Transaction.price_total" to="in_price_total" required="true"/>
+    <mapping from="Transaction.cost_total" to="in_cost_total" required="false"/>
+    <mapping from="Transaction.customer_id" to="in_customer_id" required="false"/>
+    <mapping from="Transaction.category" to="in_category" required="false"/>
+  </column-mapping>
+
+  <!-- ====================================================================== -->
+  <!-- gabeda_core 4-CASE LOGIC REFERENCE -->
+  <!-- ====================================================================== -->
+  <gabeda-core-reference>
+    <four-case-logic source="docs/gabeda-core/architecture.md">
+      <case id="1" name="Standard Filter" flags="in_flg=True, out_flg=False, groupby_flg=False">
+        Reads from data_in ONLY, stored in data_in (row-level column)
+        Example: margin_pct = (in_price_total - in_cost_total) / in_price_total * 100
+      </case>
+      <case id="2" name="Filter Using Attributes" flags="in_flg=True, out_flg=True, groupby_flg=False">
+        Reads from BOTH data_in AND agg_results, stored in data_in
+        Example: is_above_avg = in_price_total > avg_price (avg_price from agg_results)
+        KEY INNOVATION: Enables row-level calculations that use group aggregates
+      </case>
+      <case id="3" name="Attribute with Aggregation" flags="groupby_flg=True">
+        Uses aggregation keywords (sum, avg, count, min, max), stored in agg_results
+        Example: total_sales = sum(in_price_total) per group
+      </case>
+      <case id="4" name="Attribute Composition" flags="in_flg=False, groupby_flg=False">
+        Reads from agg_results ONLY, stored in agg_results
+        Example: profit_margin = (total_sales - total_costs) / total_sales * 100
+      </case>
+    </four-case-logic>
+    <execution-order>
+      1. Cases 1 and 3 can run in any order (no dependencies)
+      2. Case 4 runs after Case 3 (needs agg_results)
+      3. Case 2 runs LAST (needs both data_in AND agg_results)
+    </execution-order>
+    <output-structures>
+      <filters-df>DataFrame with group_by + row_id + filter columns (row-level results)</filters-df>
+      <attrs-df>DataFrame with group_by + attribute columns (aggregated results, one row per group)</attrs-df>
+    </output-structures>
+  </gabeda-core-reference>
+
+  <!-- ====================================================================== -->
+  <!-- REDIS PROGRESS SCHEMA -->
+  <!-- ====================================================================== -->
+  <redis-schema>
+    <key-pattern>enrichment:{upload_id}:progress</key-pattern>
+    <ttl>3600 (1 hour)</ttl>
+    <schema>
+      <field name="status" type="string">Current status: loading_data, enriching, storing_results, completed, failed</field>
+      <field name="rows_processed" type="int">Number of rows processed so far</field>
+      <field name="rows_total" type="int">Total rows to process</field>
+      <field name="current_step" type="string">Current processing step description</field>
+      <field name="percent_complete" type="float">0.0 to 100.0</field>
+      <field name="started_at" type="string">ISO timestamp when task started</field>
+      <field name="last_updated" type="string">ISO timestamp of last progress update</field>
+    </schema>
+    <example>
+      {
+        "status": "enriching",
+        "rows_processed": 5000,
+        "rows_total": 10000,
+        "current_step": "calculating_features",
+        "percent_complete": 50.0,
+        "started_at": "2025-12-03T10:00:00Z",
+        "last_updated": "2025-12-03T10:00:30Z"
+      }
+    </example>
+  </redis-schema>
+
+  <!-- ====================================================================== -->
+  <!-- UPLOAD STATUS FLOW -->
+  <!-- ====================================================================== -->
+  <status-flow>
+    <current-flow>pending -> validating -> processing -> completed/failed</current-flow>
+    <new-flow>pending -> validating -> processing -> completed -> enriching -> enriched/enrichment_failed</new-flow>
+    <new-statuses>
+      <status name="ENRICHING" description="Enrichment task is running"/>
+      <status name="ENRICHED" description="Enrichment completed successfully"/>
+      <status name="ENRICHMENT_FAILED" description="Enrichment failed after retries"/>
+    </new-statuses>
+    <trigger-options>
+      <option-a name="Auto-trigger">process_csv_task calls enrich_data_task.delay(upload_id) after status=completed</option-a>
+      <option-b name="Manual-trigger">New endpoint POST /api/v1/data/{upload_id}/enrich triggers enrichment</option-b>
+    </trigger-options>
+  </status-flow>
+
+  <!-- ====================================================================== -->
+  <!-- FILES TO CREATE -->
+  <!-- ====================================================================== -->
+  <files-to-create>
+    <file path="backend/app/workers/tasks/enrichment.py" priority="1">
+      <purpose>Main enrichment Celery task</purpose>
+      <contents>
+        - enrich_data_task(self, upload_id: int) function
+        - @celery_app.task decorator with retry settings
+        - RLS context setting
+        - GabedaService integration
+        - Redis progress tracking
+        - Error handling with structured logging
+      </contents>
+    </file>
+    <file path="backend/tests/workers/test_enrichment.py" priority="2">
+      <purpose>Unit tests for enrichment task</purpose>
+      <tests>
+        - test_enrich_data_task_success
+        - test_enrich_data_task_empty_transactions
+        - test_enrich_data_task_gabeda_error
+        - test_enrich_data_task_retry_on_failure
+        - test_enrich_data_task_progress_updates
+        - test_enrich_data_task_rls_context
+        - test_enrich_data_task_column_mapping
+        - test_enrich_data_task_concurrent_isolation
+      </tests>
+    </file>
+  </files-to-create>
+
+  <!-- ====================================================================== -->
+  <!-- FILES TO MODIFY -->
+  <!-- ====================================================================== -->
+  <files-to-modify>
+    <file path="backend/app/workers/tasks/__init__.py">
+      <action>Register enrichment task (if using tasks/ submodule pattern)</action>
+      <note>Or register in main tasks.py if keeping flat structure</note>
+    </file>
+    <file path="backend/app/models.py">
+      <action>Add new UploadStatus values: ENRICHING, ENRICHED, ENRICHMENT_FAILED</action>
+      <action>Optionally add enrichment_started_at, enrichment_completed_at to Upload model</action>
+    </file>
+    <file path="backend/app/workers/tasks.py" if="Option A chosen">
+      <action>Add enrich_data_task.delay(upload_id) call after process_csv_task completes</action>
+      <location>After line 898 where status is set to COMPLETED</location>
+    </file>
+    <file path="backend/app/api/routes/data.py" if="Option B chosen">
+      <action>Add POST /data/{upload_id}/enrich endpoint</action>
+    </file>
+    <file path="backend/app/schemas/data.py">
+      <action>Add enrichment status response schemas if needed</action>
+    </file>
+  </files-to-modify>
+
+  <!-- ====================================================================== -->
+  <!-- TESTING STANDARDS -->
+  <!-- ====================================================================== -->
+  <testing-standards source="docs/architecture/testing-strategy.md">
+    <principle>At most 1 mocking test per function/component</principle>
+    <principle>At least 1 integration test using real components/data</principle>
+    <principle>Prioritize real-world testing over mocked tests</principle>
+    <pattern>
+      <fixtures>sync_db: Session, test_company, test_user from conftest.py</fixtures>
+      <assertions>Use result["status"], session.exec(select(...)), assert upload.status</assertions>
+      <coverage-target>70% overall, 90% for critical paths</coverage-target>
+    </pattern>
+    <test-ideas>
+      <test name="test_enrich_data_task_success">Happy path with valid upload and transactions</test>
+      <test name="test_enrich_data_task_empty_transactions">Handle upload with no transactions gracefully</test>
+      <test name="test_enrich_data_task_gabeda_error">Mock GabedaService to raise GabedaProcessingError</test>
+      <test name="test_enrich_data_task_retry_on_failure">Verify retry mechanism with exponential backoff</test>
+      <test name="test_enrich_data_task_progress_updates">Mock Redis and verify progress updates</test>
+      <test name="test_enrich_data_task_rls_context">Verify RLS context is set before DB operations</test>
+      <test name="test_enrich_data_task_column_mapping">Verify Transaction columns map to gabeda_core format</test>
+      <test name="test_enrich_data_task_concurrent_isolation">Two uploads from different companies don't leak data</test>
+    </test-ideas>
+  </testing-standards>
+
+  <!-- ====================================================================== -->
+  <!-- PERFORMANCE REQUIREMENTS -->
+  <!-- ====================================================================== -->
+  <performance>
+    <requirement rows="10000" max-time="30s"/>
+    <requirement rows="100000" max-time="180s"/>
+    <requirement rows="1000000" max-time="900s" note="Within task timeout"/>
+    <batch-processing>
+      <batch-size>10000</batch-size>
+      <progress-update-interval>After each batch</progress-update-interval>
+    </batch-processing>
+    <memory-efficiency>
+      <pattern>Use DataFrame.itertuples() or vectorized operations</pattern>
+      <pattern>Process in chunks to avoid OOM</pattern>
+      <pattern>Release memory after each batch with gc.collect() if needed</pattern>
+    </memory-efficiency>
+  </performance>
+
+  <!-- ====================================================================== -->
+  <!-- SECURITY CHECKLIST -->
+  <!-- ====================================================================== -->
+  <security-checklist>
+    <item>RLS context set before all database operations</item>
+    <item>No cross-tenant data access in concurrent execution</item>
+    <item>No credentials or tokens in error logs</item>
+    <item>Input validation before processing</item>
+    <item>Rate limiting on manual trigger endpoint (if Option B)</item>
+    <item>Validate upload.company_id matches authenticated user's company</item>
+  </security-checklist>
+
+  <!-- ====================================================================== -->
+  <!-- IMPLEMENTATION NOTES -->
+  <!-- ====================================================================== -->
+  <implementation-notes>
+    <note priority="HIGH">Story 4.5-4 (GabedaService) MUST be completed before starting this story</note>
+    <note priority="HIGH">Verify gabeda-core is installed in backend via pyproject.toml line 36-40</note>
+    <note priority="MEDIUM">Consider creating tasks/ subdirectory if tasks.py is getting too large</note>
+    <note priority="MEDIUM">Aggregation is disabled in current codebase - enrichment is prerequisite for re-enabling</note>
+    <note priority="LOW">Frontend ProcessingStatus component may need updates to show enrichment status</note>
+  </implementation-notes>
+
+  <!-- ====================================================================== -->
+  <!-- QUICK REFERENCE -->
+  <!-- ====================================================================== -->
+  <quick-reference>
+    <import-gabeda>from gabeda import GabedaContext, GroupByProcessor, FeatureCalculator, ...</import-gabeda>
+    <import-service>from app.services.gabeda_service import GabedaService, GabedaProcessingError, GabedaValidationError</import-service>
+    <import-celery>from app.workers.celery_app import celery_app</import-celery>
+    <import-redis>import redis; redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)</import-redis>
+    <import-models>from app.models import Upload, Transaction, UploadStatus</import-models>
+    <rls-pattern>session.execute(text(f"SELECT set_config('app.current_tenant', '{company_id}', false)"))</rls-pattern>
+    <retry-pattern>countdown = 60 * (2**self.request.retries); raise self.retry(exc=exc, countdown=countdown)</retry-pattern>
+    <run-tests>uv run pytest backend/tests/workers/test_enrichment.py -v</run-tests>
+  </quick-reference>
+
+</story-context>

@@ -1,0 +1,230 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>6</storyId>
+    <title>Multi-Temporal Aggregation Pipeline (The Moat)</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-6-multi-temporal-aggregation-pipeline-the-moat.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>my transaction data automatically aggregated into time dimensions</iWant>
+    <soThat>dashboards load instantly without recalculating every time</soThat>
+    <tasks>
+- Task 1: Create aggregate table migrations (AC: #4)
+  - 1.1: Create Alembic migration for 6 aggregate tables
+  - 1.2: Define schema with company_id, location_id, timestamp, metrics (revenue, count, avg, growth_pct, margin)
+  - 1.3: Add indexes: (company_id, location_id, timestamp DESC) on each table
+  - 1.4: Add RLS policies to all 6 aggregate tables
+  - 1.5: Add foreign key constraints to companies and locations tables
+  - 1.6: Apply migration and verify tables created
+
+- Task 2: Create AggregationService backend service (AC: #2, #3, #5)
+  - 2.1-2.7: Implement calculation methods for all 6 dimensions (hourly, daily, weekly, monthly, quarterly, yearly)
+  - 2.8: Use SQL window functions for growth % calculations
+  - 2.9: Use CTEs for efficient multi-level aggregations
+  - 2.10: Batch processing logic (process 10K transactions at a time)
+
+- Task 3: Implement incremental aggregation logic (AC: #10)
+  - 3.1: Create identify_affected_date_ranges method
+  - 3.2: Implement UPSERT pattern using SQLAlchemy
+  - 3.3: Add last_aggregated_at timestamp tracking to uploads table
+  - 3.4: Implement delta calculation logic
+  - 3.5: Test incremental updates maintain consistency
+
+- Task 4: Create Celery aggregation tasks (AC: #1, #7, #9)
+  - 4.1: Create trigger_aggregation Celery task
+  - 4.2: Add task signature with retry configuration
+  - 4.3: Set RLS context
+  - 4.4: Call AggregationService methods for all 6 dimensions
+  - 4.5: Track progress in Redis
+  - 4.6: Add error handling with retry logic
+  - 4.7: Log aggregation completion with metrics
+
+- Task 5: Schedule nightly aggregation job (AC: #7)
+  - 5.1-5.5: Configure Celery periodic task for 2 AM UTC
+
+- Task 6: Integrate aggregation with CSV processing (AC: #1)
+  - 6.1-6.5: Modify process_csv_task to trigger aggregation
+
+- Task 7: Implement Redis caching for aggregate queries (AC: #8)
+  - 7.1-7.5: Cache-aside pattern with 1-hour TTL
+
+- Task 8: Performance optimization (AC: #5)
+  - 8.1-8.6: Indexes, query plan analysis, 1M transaction test
+
+- Task 9: Write comprehensive tests (AC: all)
+  - 9.1-9.8: Unit, integration, RLS isolation, performance, Celery retry tests
+
+- Task 10: Create monitoring and observability (AC: #9)
+  - 10.1-10.5: Structured logging, metrics, Railway dashboard</tasks>
+  </story>
+
+  <acceptanceCriteria>
+AC1: Aggregation pipeline triggers automatically via Celery task after CSV processing completes
+AC2: System computes 6 time dimensions (hourly/daily/weekly/monthly/quarterly/yearly)
+AC3: For each dimension, calculate: revenue, transaction_count, avg_transaction_value, growth_pct, margin
+AC4: Data stored in 6 separate aggregate tables with indexes and partitioning
+AC5: Pipeline completes 1M transactions within 5 minutes using batch processing
+AC6: All aggregation queries and results enforce RLS
+AC7: Pipeline runs on-demand (after uploads) and nightly scheduled (2 AM)
+AC8: Dashboards query pre-calculated aggregates with Redis cache (<500ms response)
+AC9: Task retries 3 times with exponential backoff on failure, with full logging
+AC10: Incremental updates using UPSERT pattern for affected date ranges only</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification - CSV Upload &amp; Transaction Processing Pipeline</title>
+        <section>Multi-Temporal Aggregation Pipeline (AC7, Lines 1738-1877)</section>
+        <snippet>Defines 6 time dimensions (hourly/daily/weekly/monthly/quarterly/yearly), aggregation metrics (revenue_sum, transaction_count, growth_pct), UPSERT incremental update strategy, Celery task configuration, performance targets (1M transactions in &lt;5 minutes), and RLS enforcement across all aggregate tables.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification</title>
+        <section>Database Schema - Aggregation Tables (Lines 243-306)</section>
+        <snippet>Schema for 6 aggregate tables (aggregates_hourly, aggregates_daily, aggregates_weekly, aggregates_monthly, aggregates_quarterly, aggregates_yearly) with metrics (revenue_sum, transaction_count, quantity_sum, cost_sum, margin_avg, revenue_growth_pct, transaction_growth_pct), RLS policies, and indexes for dashboard queries.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Data Flow - Aggregation Pipeline Flow (Lines 920-929)</section>
+        <snippet>Triggered by Celery task (scheduled nightly + on-demand after upload). For each company/location: calculate hourly aggregates from transactions, roll up to daily, then weekly/monthly/quarterly/yearly. Store in respective aggregates_* tables, invalidate Redis cache, log completion.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Database Schema - Aggregates Tables (Lines 738-768)</section>
+        <snippet>Multi-temporal aggregation tables with UNIQUE constraints on (company_id, location_id, date), indexes for fast queries on company_id and date DESC, RLS policies for tenant isolation. Similar structure across all 6 time dimensions.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Epic 4: Data Upload &amp; Processing Pipeline (Story 4.7)</section>
+        <snippet>Multi-temporal aggregation pipeline - the "moat" feature. Calculate revenue metrics across 6 time dimensions, trigger from CSV processing completion, nightly scheduled recalculation, Redis caching with 1-hour TTL, growth % calculations using SQL window functions.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/workers/tasks.py</path>
+        <kind>celery_tasks</kind>
+        <symbol>mark_expired_invitations, send_invitation_email_task, delete_old_csv_files</symbol>
+        <lines>1-265</lines>
+        <reason>Existing Celery task patterns with retry logic, exponential backoff (60s, 120s, 240s), structured logging, and error handling. Use as reference for trigger_aggregation task structure.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/workers/celery_app.py</path>
+        <kind>celery_config</kind>
+        <symbol>celery_app</symbol>
+        <lines>N/A</lines>
+        <reason>Celery application configuration with Redis broker, task routing, and beat schedule. Must add new aggregation task and nightly scheduled job here.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/db.py</path>
+        <kind>database</kind>
+        <symbol>async_engine, async_session_maker, get_async_session, _apply_rls_policies_sync</symbol>
+        <lines>1-330</lines>
+        <reason>Database session management with RLS policy enforcement. AggregationService must use async session and set RLS context before queries. Connection pool: min 5, max 20 connections.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>models</kind>
+        <symbol>Transaction (line 174)</symbol>
+        <lines>174+</lines>
+        <reason>Transaction model defines source data structure for aggregation. Must create 6 new aggregate models (aggregates_hourly, aggregates_daily, etc.) following similar pattern with RLS policies.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/services/column_mapper.py</path>
+        <kind>service</kind>
+        <symbol>ColumnMappingService</symbol>
+        <lines>N/A</lines>
+        <reason>Existing service pattern for business logic separation. AggregationService should follow similar structure with methods for each time dimension calculation.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="celery" version="5.5.3" purpose="Background task processing for aggregation pipeline" />
+        <package name="redis" version="5.2.1" purpose="Celery broker and result backend, cache for aggregation results (1h TTL)" />
+        <package name="sqlalchemy" version="2.0.44" purpose="ORM for aggregate table operations, window functions for growth % calculations" />
+        <package name="asyncpg" version="0.30.0" purpose="Async PostgreSQL driver for high-performance aggregation queries" />
+        <package name="pydantic" version="2.12.4" purpose="Data validation for aggregation schemas and API responses" />
+        <package name="sqlmodel" version="0.0.27" purpose="SQLModel for aggregate table models with type hints" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>RLS Context MUST be set before any aggregation query: `await session.execute(text("SELECT set_config('app.current_tenant', :company_id, false)"), {"company_id": company_id})`</constraint>
+    <constraint>Performance requirement: 1M transactions must aggregate in &lt;5 minutes (NFR1.6) - use batch processing (10K chunks) and SQL window functions</constraint>
+    <constraint>Dashboard query response time: &lt;500ms (NFR1.8) - aggregates must be pre-calculated, Redis cached with 1h TTL</constraint>
+    <constraint>Celery task retry policy: max_retries=3, exponential backoff (60s, 120s, 240s) - follow existing pattern in tasks.py</constraint>
+    <constraint>Incremental aggregation: use UPSERT pattern (INSERT ... ON CONFLICT DO UPDATE) to only recalculate affected date ranges, not full history</constraint>
+    <constraint>Scheduled job: nightly at 2 AM UTC via Celery Beat (recalculate last 30 days for data corrections)</constraint>
+    <constraint>All 6 aggregate tables must have: RLS policies, indexes on (company_id, location_id, period_start DESC), UNIQUE constraint on (company_id, location_id, period_start)</constraint>
+    <constraint>Growth % calculation: use SQL LAG() window function partitioned by company_id, location_id, ordered by date</constraint>
+    <constraint>Structured logging: include company_id, location_id, rows_processed, duration, dimension in all log statements</constraint>
+    <constraint>Redis cache invalidation: clear aggregate cache keys on aggregation completion</constraint>
+    <constraint>Database connection pool: async_engine with min 5, max 20 connections (already configured in db.py)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>trigger_aggregation Celery Task</name>
+      <kind>celery_task</kind>
+      <signature>@celery_app.task(bind=True, max_retries=3, name="app.workers.tasks.trigger_aggregation") def trigger_aggregation(self, company_id: int, location_id: int, date_range: tuple[str, str]) -&gt; dict[str, Any]</signature>
+      <path>backend/app/workers/tasks.py</path>
+    </interface>
+    <interface>
+      <name>trigger_nightly_aggregation Celery Beat Task</name>
+      <kind>celery_scheduled_task</kind>
+      <signature>@celery_app.task(bind=True, max_retries=3, name="app.workers.tasks.trigger_nightly_aggregation") def trigger_nightly_aggregation(self) -&gt; dict[str, Any]</signature>
+      <path>backend/app/workers/tasks.py</path>
+    </interface>
+    <interface>
+      <name>AggregationService.calculate_hourly_aggregates</name>
+      <kind>service_method</kind>
+      <signature>async def calculate_hourly_aggregates(session: AsyncSession, company_id: int, location_id: int, start_date: datetime, end_date: datetime) -&gt; int</signature>
+      <path>backend/app/services/aggregation.py</path>
+    </interface>
+    <interface>
+      <name>AggregationService.calculate_daily_aggregates</name>
+      <kind>service_method</kind>
+      <signature>async def calculate_daily_aggregates(session: AsyncSession, company_id: int, location_id: int, start_date: datetime, end_date: datetime) -&gt; int</signature>
+      <path>backend/app/services/aggregation.py</path>
+    </interface>
+    <interface>
+      <name>process_csv_task integration point</name>
+      <kind>celery_task_integration</kind>
+      <signature>After successful CSV processing, call: trigger_aggregation.delay(company_id, location_id, (min_date, max_date))</signature>
+      <path>backend/app/workers/tasks.py (modify existing process_csv_task)</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Follow TESTING_PRIORITY_MATRIX.md for test categorization. Backend testing: pytest + pytest-asyncio with 70% coverage target. Tests must use async fixtures and real database (not mocked). Celery tasks tested with pytest-celery. RLS isolation tests CRITICAL priority.
+    </standards>
+    <locations>
+      <location>backend/tests/services/test_aggregation.py - Unit tests for AggregationService methods</location>
+      <location>backend/tests/integration/test_aggregation_pipeline.py - Integration tests for end-to-end aggregation flow</location>
+      <location>backend/tests/performance/test_aggregation_performance.py - Performance tests with 1M transactions (&lt;5 min requirement)</location>
+      <location>backend/tests/security/test_rls_aggregates.py - RLS isolation tests for aggregate tables (CRITICAL)</location>
+    </locations>
+    <ideas>
+      <idea ac="AC1">Integration test: CSV upload → process_csv_task completes → trigger_aggregation.delay called with correct parameters</idea>
+      <idea ac="AC2">Unit tests: Verify each calculate_*_aggregates method produces correct time dimension grouping (hourly: 168 hours, daily: 90 days, weekly: 52 weeks, etc.)</idea>
+      <idea ac="AC3">Unit tests: Verify growth % calculation accuracy using LAG() window function - test with known input/output pairs</idea>
+      <idea ac="AC4">CRITICAL: RLS isolation test - User A cannot query User B's aggregates, verify all 6 tables enforce RLS</idea>
+      <idea ac="AC5">Performance test: 1M transactions → aggregation completes in &lt;5 minutes (batch processing 10K chunks)</idea>
+      <idea ac="AC6">CRITICAL: RLS context test - Verify set_config called before every aggregation query</idea>
+      <idea ac="AC7">Integration test: Nightly scheduled job runs at 2 AM, recalculates last 30 days for all companies</idea>
+      <idea ac="AC8">Integration test: Dashboard query hits Redis cache (no DB query), cache miss triggers DB query and cache population</idea>
+      <idea ac="AC9">Unit test: Celery task retry logic - simulate failure, verify 3 retries with exponential backoff (60s, 120s, 240s)</idea>
+      <idea ac="AC10">Unit test: Incremental aggregation - add new transactions for existing date range, verify UPSERT only updates affected dates (not full history)</idea>
+    </ideas>
+  </tests>
+</story-context>

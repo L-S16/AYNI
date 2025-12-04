@@ -4,7 +4,7 @@ from datetime import datetime
 
 import sqlalchemy.dialects.postgresql
 from pydantic import EmailStr
-from sqlalchemy import JSON
+from sqlalchemy import JSON, UniqueConstraint
 from sqlmodel import Column, Enum, Field, Relationship, SQLModel
 
 # ============================================================================
@@ -223,30 +223,51 @@ class CompanyRateLimit(SQLModel, table=True):
 
 
 class UploadMode(str, enum.Enum):
-    """Upload mode enumeration for CSV processing"""
+    """Upload mode enumeration for CSV processing.
 
-    REPLACE = "replace"
-    APPEND = "append"
+    NOTE: Values must be UPPERCASE to match PostgreSQL native enum values.
+    SQLAlchemy uses enum names (uppercase) when creating native enums.
+    """
+
+    REPLACE = "REPLACE"
+    APPEND = "APPEND"
 
 
 class UploadStatus(str, enum.Enum):
-    """Upload processing status enumeration"""
+    """Upload processing status enumeration.
 
-    PENDING = "pending"
-    VALIDATING = "validating"
-    PROCESSING = "processing"
-    AGGREGATING = "aggregating"
-    COMPLETED = "completed"
-    FAILED = "failed"
+    NOTE: Values must be UPPERCASE to match PostgreSQL native enum values.
+
+    Status Flow:
+        PENDING → VALIDATING → PROCESSING → COMPLETED
+        → ENRICHING → ENRICHED (Story 4.5-5: gabeda_core enrichment)
+        → AGGREGATING (Story 4.6: Multi-temporal aggregation)
+        Any stage can transition to FAILED or ENRICHMENT_FAILED
+    """
+
+    PENDING = "PENDING"
+    VALIDATING = "VALIDATING"
+    PROCESSING = "PROCESSING"
+    COMPLETED = "COMPLETED"
+    # Story 4.5-5: Enrichment pipeline statuses
+    ENRICHING = "ENRICHING"
+    ENRICHED = "ENRICHED"
+    ENRICHMENT_FAILED = "ENRICHMENT_FAILED"
+    # Story 4.6: Aggregation statuses
+    AGGREGATING = "AGGREGATING"
+    FAILED = "FAILED"
 
 
 class QualityScore(str, enum.Enum):
-    """Data quality score enumeration"""
+    """Data quality score enumeration.
 
-    EXCELLENT = "excellent"  # >95%
-    GOOD = "good"  # 85-95%
-    FAIR = "fair"  # 70-85%
-    POOR = "poor"  # <70%
+    NOTE: Values must be UPPERCASE to match PostgreSQL native enum values.
+    """
+
+    EXCELLENT = "EXCELLENT"  # >95%
+    GOOD = "GOOD"  # 85-95%
+    FAIR = "FAIR"  # 70-85%
+    POOR = "POOR"  # <70%
 
 
 class Upload(SQLModel, table=True):
@@ -293,6 +314,13 @@ class Upload(SQLModel, table=True):
         default=None, sa_column=Column(JSON)
     )  # JSON format settings
 
+    # Story 4-10: Chilean POS Detection Badge - detected POS system persistence
+    detected_pos_system: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Detected POS system: defontana, buk, nubox, siigo, generic_chilean, or null",
+    )
+
     # Results
     rows_total: int | None = Field(default=None)
     rows_processed: int | None = Field(default=None)
@@ -305,6 +333,11 @@ class Upload(SQLModel, table=True):
     completeness_score: float | None = Field(default=None)  # Will be Numeric in DB
     anomaly_count: int = Field(default=0, nullable=False)
     quality_score: QualityScore | None = Field(default=None)
+
+    # Data date range (populated after processing)
+    # Shows the min/max transaction dates in the uploaded data
+    data_date_min: datetime | None = Field(default=None)
+    data_date_max: datetime | None = Field(default=None)
 
     # Timestamps
     uploaded_at: datetime = Field(default_factory=datetime.utcnow, index=True)
@@ -325,6 +358,16 @@ class Transaction(SQLModel, table=True):
     """
 
     __tablename__ = "transaction"
+    __table_args__ = (
+        # UNIQUE constraint for duplicate prevention (AC#7, AC#8)
+        # Prevents duplicate transactions at database level
+        UniqueConstraint(
+            "company_id",
+            "transaction_id",
+            "transaction_dt",
+            name="uq_transaction_company_tx_dt",
+        ),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     company_id: int = Field(foreign_key="companies.id", index=True, nullable=False)
@@ -355,6 +398,37 @@ class Transaction(SQLModel, table=True):
     margin: float | None = Field(default=None)  # Will be Numeric in DB
     discount_total: float = Field(default=0, nullable=False)  # Will be Numeric in DB
     commission_total: float = Field(default=0, nullable=False)  # Will be Numeric in DB
+
+    # =========================================================================
+    # Enriched fields (gabeda_core) - Story 4.5 Integration
+    # Calculated during enrichment pipeline, stored for fast filtering/queries
+    # =========================================================================
+
+    # Time features (extracted from transaction_dt)
+    hour: int | None = Field(default=None)  # 0-23
+    dt_weekday: int | None = Field(default=None)  # 0=Monday, 6=Sunday
+    dt_weekday_name: str | None = Field(default=None, max_length=10)  # Monday-Sunday
+    dt_quarter: int | None = Field(default=None)  # 1-4
+    dt_weekofyear: int | None = Field(default=None)  # 1-52
+
+    # Time period flags (boolean features for filtering)
+    is_morning: bool | None = Field(default=None)  # 5:00-10:59
+    is_afternoon: bool | None = Field(default=None)  # 12:00-16:59
+    is_evening: bool | None = Field(default=None)  # 17:00-21:59
+    is_night: bool | None = Field(default=None)  # 22:00-4:59
+    is_weekend: bool | None = Field(default=None)  # Saturday/Sunday
+    is_month_start: bool | None = Field(default=None)  # day <= 3
+    is_month_end: bool | None = Field(default=None)  # day >= 28
+
+    # Margin features (profitability calculations)
+    margin_unit: float | None = Field(default=None)  # price_unit - cost_unit
+    margin_unit_pct: float | None = Field(
+        default=None
+    )  # margin_unit / price_unit * 100
+    margin_total_pct: float | None = Field(default=None)  # margin / price_total * 100
+
+    # Enrichment metadata
+    enriched_at: datetime | None = Field(default=None)  # When enrichment was run
 
     # Metadata
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -690,3 +764,183 @@ class PasswordResetConfirm(SQLModel):
     new_password: str = Field(
         min_length=8, description="New password (minimum 8 characters)"
     )
+
+
+# ============================================================================
+# Audit Logging Models (Story 4.5.1 - Data Deletion)
+# ============================================================================
+
+
+class AuditLog(SQLModel, table=True):
+    """
+    Audit log model for compliance tracking.
+
+    Story 4.5.1: Data Deletion by Time Period
+    Stores audit trail for data deletion and other sensitive operations (AC#7)
+
+    Fields:
+    - action: Type of action (e.g., 'data_deletion', 'data_export')
+    - user_id: User who performed action (SET NULL on user delete for compliance)
+    - company_id: Company scope (CASCADE on company delete)
+    - location_id: Location scope if applicable (SET NULL on location delete)
+    - details: JSONB with action-specific metadata
+    - created_at: Timestamp of action
+    """
+
+    __tablename__ = "audit_logs"
+
+    id: int | None = Field(default=None, primary_key=True)
+    action: str = Field(max_length=50, nullable=False, index=True)
+    user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL", index=True
+    )
+    company_id: int = Field(
+        foreign_key="companies.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    location_id: int | None = Field(
+        default=None, foreign_key="locations.id", ondelete="SET NULL"
+    )
+    details: dict = Field(
+        sa_column=Column(
+            "details", sqlalchemy.dialects.postgresql.JSONB, nullable=False
+        ),
+        description="Action-specific details (deletion period, count, etc.)",
+    )
+    created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
+
+
+# ============================================================================
+# Aggregate Tables (Story 4.6 - Multi-Temporal Aggregation Pipeline)
+# ============================================================================
+
+
+class AggregateBase(SQLModel):
+    """
+    Base class for aggregate tables.
+
+    Story 4.6: Multi-Temporal Aggregation Pipeline (The Moat)
+    Each aggregate table stores pre-calculated metrics for a specific time granularity.
+    """
+
+    # Foreign keys
+    company_id: int = Field(
+        foreign_key="companies.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    location_id: int = Field(
+        foreign_key="locations.id", nullable=False, ondelete="CASCADE", index=True
+    )
+
+    # Period timestamp
+    period_start: datetime = Field(nullable=False)
+
+    # Metrics (AC#3)
+    revenue_sum: float = Field(default=0.0, nullable=False)
+    transaction_count: int = Field(default=0, nullable=False)
+    avg_transaction_value: float | None = Field(default=None)
+    quantity_sum: float | None = Field(default=None)
+    cost_sum: float | None = Field(default=None)
+    margin_sum: float | None = Field(default=None)
+
+    # Growth metrics (vs previous period)
+    revenue_growth_pct: float | None = Field(default=None)
+    transaction_growth_pct: float | None = Field(default=None)
+
+    # Timestamps
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class AggregateHourly(AggregateBase, table=True):
+    """Hourly aggregates - last 7 days (168 hours)"""
+
+    __tablename__ = "aggregates_hourly"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id",
+            "location_id",
+            "period_start",
+            name="uq_aggregates_hourly_company_location_period",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+
+
+class AggregateDaily(AggregateBase, table=True):
+    """Daily aggregates - last 90 days"""
+
+    __tablename__ = "aggregates_daily"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id",
+            "location_id",
+            "period_start",
+            name="uq_aggregates_daily_company_location_period",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+
+
+class AggregateWeekly(AggregateBase, table=True):
+    """Weekly aggregates - last 52 weeks"""
+
+    __tablename__ = "aggregates_weekly"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id",
+            "location_id",
+            "period_start",
+            name="uq_aggregates_weekly_company_location_period",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+
+
+class AggregateMonthly(AggregateBase, table=True):
+    """Monthly aggregates - all time"""
+
+    __tablename__ = "aggregates_monthly"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id",
+            "location_id",
+            "period_start",
+            name="uq_aggregates_monthly_company_location_period",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+
+
+class AggregateQuarterly(AggregateBase, table=True):
+    """Quarterly aggregates - all time"""
+
+    __tablename__ = "aggregates_quarterly"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id",
+            "location_id",
+            "period_start",
+            name="uq_aggregates_quarterly_company_location_period",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+
+
+class AggregateYearly(AggregateBase, table=True):
+    """Yearly aggregates - all time"""
+
+    __tablename__ = "aggregates_yearly"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id",
+            "location_id",
+            "period_start",
+            name="uq_aggregates_yearly_company_location_period",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)

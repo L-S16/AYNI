@@ -3,6 +3,7 @@
  * Story 3.3: Location management
  * Story 3.5: Company settings management
  * Story 3.7: Data retention & privacy compliance display
+ * Story 4.9: Mapping templates management
  */
 
 import { useState } from 'react'
@@ -14,10 +15,11 @@ import { Spinner } from '../components/common/Spinner'
 import { LocationsList } from '../components/locations/LocationsList'
 import { CompanySettingsForm } from '../components/company/CompanySettingsForm'
 import { DataPrivacy } from '../components/company/DataPrivacy'
+import { MappingTemplatesManager } from '../components/upload/MappingTemplatesManager'
 import { useAuth } from '../hooks/useAuth'
 import { useCompanyStore } from '../store/companyStore'
 
-type TabType = 'company' | 'locations' | 'data-privacy'
+type TabType = 'company' | 'locations' | 'templates' | 'data-privacy'
 
 export default function Settings() {
   const { logout } = useAuth()
@@ -127,6 +129,16 @@ export default function Settings() {
               Ubicaciones
             </button>
             <button
+              onClick={() => setActiveTab('templates')}
+              className={`px-4 py-2 text-sm font-medium ${
+                activeTab === 'templates'
+                  ? 'text-sky-600 border-b-2 border-sky-600'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Plantillas de Mapeo
+            </button>
+            <button
               onClick={() => setActiveTab('data-privacy')}
               className={`px-4 py-2 text-sm font-medium ${
                 activeTab === 'data-privacy'
@@ -172,6 +184,23 @@ export default function Settings() {
               </p>
 
               <LocationsList companyId={company.id} />
+            </div>
+          </div>
+        )}
+
+        {/* Templates Tab (Story 4.9) */}
+        {activeTab === 'templates' && (
+          <div className="bg-white rounded-lg shadow">
+            <div className="p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                Plantillas de Mapeo de Columnas
+              </h2>
+              <p className="text-sm text-gray-600 mb-6">
+                Administra las plantillas guardadas para mapear columnas de archivos CSV.
+                Las plantillas te permiten reutilizar configuraciones de mapeo para archivos similares.
+              </p>
+
+              <MappingTemplatesManager companyId={company.id} />
             </div>
           </div>
         )}

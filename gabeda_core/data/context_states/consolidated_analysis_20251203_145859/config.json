@@ -1,0 +1,91 @@
+{
+  "input_file": "data/tests/transactions/test_transactions_30days.csv",
+  "client": "consolidated_analysis",
+  "analysis_dt": "2025-11-11",
+  "log_level": "INFO",
+  "fidx_config": {
+    "type": "local",
+    "path": "feature_store"
+  },
+  "default_formats": {
+    "date": "%m/%d/%Y %H:%M",
+    "float": {
+      "thousands": ".",
+      "decimal": ","
+    },
+    "int": {
+      "thousands": ".",
+      "decimal": ","
+    }
+  },
+  "data_schema": {
+    "in_dt": {
+      "source_column": "in_dt",
+      "dtype": "date"
+    },
+    "in_trans_id": {
+      "source_column": "in_trans_id",
+      "dtype": "str"
+    },
+    "in_trans_type": {
+      "source_column": "in_trans_type",
+      "dtype": "str"
+    },
+    "in_customer_id": {
+      "source_column": "in_customer_id",
+      "dtype": "str"
+    },
+    "in_product_id": {
+      "source_column": "in_product_id",
+      "dtype": "str"
+    },
+    "in_description": {
+      "source_column": "in_description",
+      "dtype": "str"
+    },
+    "in_category": {
+      "source_column": "in_category",
+      "dtype": "str"
+    },
+    "in_unit_type": {
+      "source_column": "in_unit_type",
+      "dtype": "str"
+    },
+    "in_stock": {
+      "source_column": "in_stock",
+      "dtype": "float"
+    },
+    "in_quantity": {
+      "source_column": "in_quantity",
+      "dtype": "float"
+    },
+    "in_cost_unit": {
+      "source_column": "in_cost_unit",
+      "dtype": "float"
+    },
+    "in_cost_total": {
+      "source_column": "in_cost_total",
+      "dtype": "float"
+    },
+    "in_price_unit": {
+      "source_column": "in_price_unit",
+      "dtype": "float"
+    },
+    "in_price_total": {
+      "source_column": "in_price_total",
+      "dtype": "float"
+    },
+    "in_discount_total": {
+      "source_column": "in_discount_total",
+      "dtype": "float"
+    },
+    "in_commission_total": {
+      "source_column": "in_commission_total",
+      "dtype": "float"
+    },
+    "in_margin": {
+      "source_column": "in_margin",
+      "dtype": "float"
+    }
+  }
+}

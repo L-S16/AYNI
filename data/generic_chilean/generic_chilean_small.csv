@@ -1,0 +1,51 @@
+Date,Time,Invoice,Customer,Product,Category,Qty,Unit Price,Subtotal,Tax,Total,Payment,Status
+01-01-2024,19:57,INV-14776,Andrés Fuentes Vera,Toallas Húmedas,Cuidado Personal,3,"6.925,00","20.775,00","3.947,25","24.722,25",Transfer,Completed
+01-01-2024,14:34,INV-38182,José Bravo Reyes,Pan Marraqueta,Alimentos,5,"729,00","3.645,00","692,55","4.337,55",Cash,Completed
+02-05-2024,18:30,INV-77837,Rosa Rodríguez Sepúlveda,Yogurt Natural,Lácteos,9,"1.232,00","11.088,00","2.106,72","13.194,72",Cash,Completed
+03-03-2024,13:25,INV-69784,María Tapia López,Lavalozas 750ml,Limpieza,3,"2.474,00","7.422,00","1.410,18","8.832,18",Transfer,Completed
+04-02-2024,08:45,INV-92359,Jorge Torres Díaz,Toallas de Papel,Limpieza,10,"2.931,00","29.310,00","5.568,90","34.878,90",Transfer,Completed
+05-08-2024,14:06,INV-14397,Sebastián Díaz Fuentes,Néctar Durazno,Bebidas,8,"4.010,00","32.080,00","6.095,20","38.175,20",Card,Completed
+06-04-2024,18:03,INV-48690,Ricardo Hernández Vera,Bebida Energética,Bebidas,9,"1.293,00","11.637,00","2.211,03","13.848,03",Cash,Completed
+07-02-2024,11:25,INV-21884,Catalina Bravo Garrido,Atún en Agua,Alimentos,4,"1.701,00","6.804,00","1.292,76","8.096,76",Transfer,Completed
+07-03-2024,10:14,INV-18161,Sebastián Torres Hernández,Yogurt Griego,Lácteos,8,"2.773,00","22.184,00","4.214,96","26.398,96",Transfer,Completed
+07-04-2024,13:09,INV-24555,Andrés Torres Morales,Cerveza Lager,Bebidas,9,"7.481,00","67.329,00","12.792,51","80.121,51",Cash,Completed
+07-06-2024,10:18,INV-27898,Pedro Morales Bravo,Papel Higiénico x4,Limpieza,2,"2.051,00","4.102,00","779,38","4.881,38",Card,Completed
+07-09-2024,11:45,INV-83949,Pablo Araya Muñoz,Quesillo 500g,Lácteos,3,"844,00","2.532,00","481,08","3.013,08",Cash,Completed
+10-01-2024,12:41,INV-76282,Diego Muñoz Martínez,Jabón Líquido,Cuidado Personal,3,"4.195,00","12.585,00","2.391,15","14.976,15",Card,Completed
+11-02-2024,08:43,INV-96371,Ana Rodríguez Contreras,Bolsas de Basura,Limpieza,3,"1.432,00","4.296,00","816,24","5.112,24",Cash,Completed
+11-09-2024,21:11,INV-17270,Carmen Contreras González,Bolsas de Basura,Limpieza,2,"4.630,00","9.260,00","1.759,40","11.019,40",Transfer,Completed
+12-07-2024,18:18,INV-41080,Daniela Reyes Garrido,Quesillo 500g,Lácteos,2,"3.547,00","7.094,00","1.347,86","8.441,86",Transfer,Completed
+13-05-2024,15:54,INV-60509,Felipe Bravo Núñez,Desodorante,Cuidado Personal,4,"10.501,00","42.004,00","7.980,76","49.984,76",Transfer,Completed
+13-06-2024,16:33,INV-79724,Claudia Núñez Díaz,Crema 200ml,Lácteos,5,"1.185,00","5.925,00","1.125,75","7.050,75",Transfer,Completed
+13-07-2024,09:18,INV-33446,Rosa López Contreras,Néctar Durazno,Bebidas,7,"4.078,00","28.546,00","5.423,74","33.969,74",Card,Completed
+14-04-2024,21:37,INV-75961,Francisca Rojas García,Toallas Húmedas,Cuidado Personal,4,"5.095,00","20.380,00","3.872,20","24.252,20",Transfer,Completed
+14-06-2024,12:26,INV-89440,Macarena López Rodríguez,Yogurt Natural,Lácteos,1,"1.864,00","1.864,00","354,16","2.218,16",Card,Completed
+14-10-2024,18:10,INV-39191,Francisca Vera Espinoza,Té Negro,Alimentos,8,"4.239,00","33.912,00","6.443,28","40.355,28",Card,Completed
+15-03-2024,09:11,INV-28230,Rosa Torres Reyes,Mantequilla 250g,Alimentos,9,"2.067,00","18.603,00","3.534,57","22.137,57",Cash,Completed
+16-02-2024,20:11,INV-40402,Daniela Díaz Bravo,Aceite Vegetal,Alimentos,5,"4.233,00","21.165,00","4.021,35","25.186,35",Cash,Completed
+16-03-2024,12:21,INV-24718,Javiera Díaz Soto,Pañales Talla M,Cuidado Personal,10,"7.701,00","77.010,00","14.631,90","91.641,90",Transfer,Completed
+17-07-2024,08:57,INV-95825,Carmen García Fuentes,Papel Higiénico x4,Limpieza,3,"3.976,00","11.928,00","2.266,32","14.194,32",Cash,Completed
+18-07-2024,17:22,INV-97859,Pablo Contreras Fuentes,Leche Descremada,Lácteos,6,"656,00","3.936,00","747,84","4.683,84",Transfer,Completed
+18-11-2024,14:30,INV-45333,Martín Rodríguez Rodríguez,Néctar Durazno,Bebidas,10,"1.424,00","14.240,00","2.705,60","16.945,60",Transfer,Completed
+20-03-2024,09:02,INV-90912,Constanza Martínez López,Jugo Naranja 1L,Bebidas,6,"1.464,00","8.784,00","1.668,96","10.452,96",Card,Completed
+21-02-2024,13:42,INV-12082,Daniela López Silva,Aceite Vegetal,Alimentos,10,"2.474,00","24.740,00","4.700,60","29.440,60",Transfer,Completed
+21-04-2024,20:36,INV-86143,Miguel Núñez Pérez,Papel Higiénico x4,Limpieza,4,"3.467,00","13.868,00","2.634,92","16.502,92",Transfer,Completed
+22-02-2024,11:04,INV-73958,Pablo López Rodríguez,Quesillo 500g,Lácteos,7,"1.185,00","8.295,00","1.576,05","9.871,05",Transfer,Completed
+22-05-2024,08:55,INV-22396,Felipe Hernández Bravo,Fideos Spaghetti,Alimentos,4,"3.265,00","13.060,00","2.481,40","15.541,40",Transfer,Completed
+22-06-2024,11:41,INV-47824,Martín Torres Tapia,Papel Higiénico x4,Limpieza,10,"1.082,00","10.820,00","2.055,80","12.875,80",Cash,Completed
+22-10-2024,14:08,INV-26573,Pedro López Pérez,Yogurt Griego,Lácteos,1,"2.424,00","2.424,00","460,56","2.884,56",Transfer,Completed
+24-04-2024,10:13,INV-79258,Jorge Rodríguez Espinoza,Cerveza Lager,Bebidas,3,"7.318,00","21.954,00","4.171,26","26.125,26",Card,Completed
+25-09-2024,15:42,INV-31301,Valentina Contreras Contreras,Desodorante,Cuidado Personal,2,"5.563,00","11.126,00","2.113,94","13.239,94",Card,Completed
+27-01-2024,13:36,INV-20374,Javiera García Hernández,Detergente Líquido,Limpieza,9,"4.182,00","37.638,00","7.151,22","44.789,22",Transfer,Completed
+27-04-2024,08:24,INV-16157,Carmen Rodríguez Díaz,Lavalozas 750ml,Limpieza,2,"3.453,00","6.906,00","1.312,14","8.218,14",Cash,Completed
+27-07-2024,09:32,INV-47268,Luis Silva Pérez,Shampoo 400ml,Cuidado Personal,2,"3.418,00","6.836,00","1.298,84","8.134,84",Transfer,Completed
+28-01-2024,17:00,INV-51060,Juan Hernández Pérez,Crema Corporal,Cuidado Personal,9,"8.426,00","75.834,00","14.408,46","90.242,46",Card,Completed
+28-01-2024,20:24,INV-68263,Pablo Contreras López,Té Negro,Alimentos,8,"2.804,00","22.432,00","4.262,08","26.694,08",Transfer,Completed
+28-05-2024,13:49,INV-71265,Macarena Vera Pérez,Mantequilla,Lácteos,4,"1.098,00","4.392,00","834,48","5.226,48",Card,Completed
+28-08-2024,09:02,INV-95023,Constanza Díaz Sepúlveda,Arroz Grado 1,Alimentos,8,"4.517,00","36.136,00","6.865,84","43.001,84",Cash,Completed
+28-11-2024,09:45,INV-25532,Luis García Hernández,Bebida Energética,Bebidas,4,"3.757,00","15.028,00","2.855,32","17.883,32",Card,Completed
+29-02-2024,17:40,INV-77726,María Morales Tapia,Arroz Grado 1,Alimentos,4,"1.083,00","4.332,00","823,08","5.155,08",Card,Completed
+29-03-2024,18:25,INV-66325,Francisca Martínez Muñoz,Quesillo 500g,Lácteos,7,"1.012,00","7.084,00","1.345,96","8.429,96",Transfer,Completed
+30-06-2024,11:04,INV-59902,Luis Fuentes Garrido,Crema Corporal,Cuidado Personal,10,"8.675,00","86.750,00","16.482,50","103.232,50",Cash,Completed
+31-07-2024,12:59,INV-77513,María Hernández Muñoz,Crema 200ml,Lácteos,8,"2.789,00","22.312,00","4.239,28","26.551,28",Cash,Completed
+31-10-2024,14:44,INV-17304,Diego Araya Soto,Papel Higiénico x4,Limpieza,5,"5.957,00","29.785,00","5.659,15","35.444,15",Transfer,Completed

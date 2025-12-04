@@ -1,0 +1,281 @@
+[
+  {
+    "action": "set_dataset",
+    "name": "transactions_raw",
+    "shape": [
+      609,
+      17
+    ],
+    "columns": 17,
+    "timestamp": "2025-12-03T14:58:59.185325"
+  },
+  {
+    "action": "set_dataset",
+    "name": "transactions_enriched",
+    "shape": [
+      609,
+      17
+    ],
+    "columns": 17,
+    "timestamp": "2025-12-03T14:58:59.185374"
+  },
+  {
+    "action": "set_dataset",
+    "name": "transactions_filters",
+    "shape": [
+      609,
+      59
+    ],
+    "columns": 59,
+    "timestamp": "2025-12-03T14:58:59.290599"
+  },
+  {
+    "action": "model_executed",
+    "model": "transactions",
+    "datasets": [
+      "transactions_filters"
+    ],
+    "input_dataset": "transactions_enriched",
+    "timestamp": "2025-12-03T14:58:59.290611"
+  },
+  {
+    "action": "set_dataset",
+    "name": "daily_filters",
+    "shape": [
+      609,
+      58
+    ],
+    "columns": 58,
+    "timestamp": "2025-12-03T14:58:59.628824"
+  },
+  {
+    "action": "set_dataset",
+    "name": "daily_attrs",
+    "shape": [
+      30,
+      24
+    ],
+    "columns": 24,
+    "timestamp": "2025-12-03T14:58:59.629456"
+  },
+  {
+    "action": "model_executed",
+    "model": "daily",
+    "datasets": [
+      "daily_filters",
+      "daily_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:58:59.629468"
+  },
+  {
+    "action": "set_dataset",
+    "name": "daily_hour_filters",
+    "shape": [
+      609,
+      83
+    ],
+    "columns": 83,
+    "timestamp": "2025-12-03T14:59:02.929511"
+  },
+  {
+    "action": "set_dataset",
+    "name": "daily_hour_attrs",
+    "shape": [
+      301,
+      25
+    ],
+    "columns": 25,
+    "timestamp": "2025-12-03T14:59:02.929973"
+  },
+  {
+    "action": "model_executed",
+    "model": "daily_hour",
+    "datasets": [
+      "daily_hour_filters",
+      "daily_hour_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:59:02.929985"
+  },
+  {
+    "action": "set_dataset",
+    "name": "product_daily_filters",
+    "shape": [
+      609,
+      57
+    ],
+    "columns": 57,
+    "timestamp": "2025-12-03T14:59:03.939336"
+  },
+  {
+    "action": "set_dataset",
+    "name": "product_daily_attrs",
+    "shape": [
+      266,
+      10
+    ],
+    "columns": 10,
+    "timestamp": "2025-12-03T14:59:03.940059"
+  },
+  {
+    "action": "model_executed",
+    "model": "product_daily",
+    "datasets": [
+      "product_daily_filters",
+      "product_daily_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:59:03.940072"
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_daily_filters",
+    "shape": [
+      609,
+      57
+    ],
+    "columns": 57,
+    "timestamp": "2025-12-03T14:59:05.162535"
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_daily_attrs",
+    "shape": [
+      327,
+      11
+    ],
+    "columns": 11,
+    "timestamp": "2025-12-03T14:59:05.162832"
+  },
+  {
+    "action": "model_executed",
+    "model": "customer_daily",
+    "datasets": [
+      "customer_daily_filters",
+      "customer_daily_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:59:05.162840"
+  },
+  {
+    "action": "set_dataset",
+    "name": "weekly_filters",
+    "shape": [
+      609,
+      83
+    ],
+    "columns": 83,
+    "timestamp": "2025-12-03T14:59:05.226543"
+  },
+  {
+    "action": "set_dataset",
+    "name": "weekly_attrs",
+    "shape": [
+      5,
+      7
+    ],
+    "columns": 7,
+    "timestamp": "2025-12-03T14:59:05.227082"
+  },
+  {
+    "action": "model_executed",
+    "model": "weekly",
+    "datasets": [
+      "weekly_filters",
+      "weekly_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:59:05.227090"
+  },
+  {
+    "action": "set_dataset",
+    "name": "monthly_filters",
+    "shape": [
+      609,
+      61
+    ],
+    "columns": 61,
+    "timestamp": "2025-12-03T14:59:05.245897"
+  },
+  {
+    "action": "set_dataset",
+    "name": "monthly_attrs",
+    "shape": [
+      1,
+      5
+    ],
+    "columns": 5,
+    "timestamp": "2025-12-03T14:59:05.246255"
+  },
+  {
+    "action": "model_executed",
+    "model": "monthly",
+    "datasets": [
+      "monthly_filters",
+      "monthly_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:59:05.246265"
+  },
+  {
+    "action": "set_dataset",
+    "name": "product_month_filters",
+    "shape": [
+      609,
+      58
+    ],
+    "columns": 58,
+    "timestamp": "2025-12-03T14:59:05.312198"
+  },
+  {
+    "action": "set_dataset",
+    "name": "product_month_attrs",
+    "shape": [
+      10,
+      7
+    ],
+    "columns": 7,
+    "timestamp": "2025-12-03T14:59:05.312462"
+  },
+  {
+    "action": "model_executed",
+    "model": "product_month",
+    "datasets": [
+      "product_month_filters",
+      "product_month_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:59:05.312469"
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_profile_filters",
+    "shape": [
+      609,
+      58
+    ],
+    "columns": 58,
+    "timestamp": "2025-12-03T14:59:05.376081"
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_profile_attrs",
+    "shape": [
+      15,
+      8
+    ],
+    "columns": 8,
+    "timestamp": "2025-12-03T14:59:05.376388"
+  },
+  {
+    "action": "model_executed",
+    "model": "customer_profile",
+    "datasets": [
+      "customer_profile_filters",
+      "customer_profile_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:59:05.376396"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "feature_name": "preferred_shopping_time",
+  "model_name": "customer_profile",
+  "is_common": false,
+  "args": [
+    "hour"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

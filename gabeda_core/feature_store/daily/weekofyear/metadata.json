@@ -1,0 +1,10 @@
+{
+  "feature_name": "weekofyear",
+  "model_name": "daily",
+  "is_common": false,
+  "args": [
+    "dt_weekofyear"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

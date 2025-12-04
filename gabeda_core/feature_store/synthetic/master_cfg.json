@@ -1,0 +1,11 @@
+{
+  "model_name": "synthetic",
+  "model_seq": [],
+  "group_by": null,
+  "row_id": "in_trans_id",
+  "input_dataset_name": null,
+  "ext_cols": {
+    "dict": {},
+    "list": []
+  }
+}

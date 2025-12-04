@@ -1,0 +1,250 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>9</storyId>
+    <title>Database Cleanup & Email Provider Consolidation</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-17</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/2-9-database-cleanup-and-email-provider-consolidation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>to clean up test data pollution in the database and consolidate email providers</iWant>
+    <soThat>we have a clean development environment with consistent email handling across local and remote deployments</soThat>
+    <tasks>
+### 1. Create Database Cleanup Script (AC: #1)
+- [ ] Create `scripts/cleanup_test_data.py` with argparse for options
+  - [ ] Add `--dry-run` flag (default: true)
+  - [ ] Add `--confirm` flag to actually execute deletions
+  - [ ] Add `--pattern` flag to specify custom email patterns
+- [ ] Implement test user detection logic
+- [ ] Implement cascade cleanup logic
+- [ ] Implement cleanup report generation
+- [ ] Implement transaction-based deletion
+- [ ] Add safety validations
+- [ ] Test cleanup script
+
+### 2. Consolidate Email Provider - Remove Brevo (AC: #2, #3)
+- [ ] Audit codebase for Brevo/Sendinblue references
+- [ ] Remove Brevo integration
+- [ ] Update email sending logic in `backend/app/utils.py`
+
+### 3. Environment Configuration Documentation (AC: #4)
+- [ ] Update `backend/app/core/config.py`
+- [ ] Update `.env.example`
+- [ ] Update Railway environment variables
+- [ ] Update documentation
+
+### 4. Testing & Validation (AC: All)
+- [ ] Test database cleanup script
+- [ ] Test local email console output
+- [ ] Test remote SendGrid integration
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+### AC#1: Database Cleanup Script
+**Given** the database contains test data pollution from previous development iterations
+**When** the cleanup script is run
+**Then** all test data is removed including test user accounts, orphaned tokens, test companies/locations, invalid invitations
+**And** the database is validated to ensure no production data is affected
+**And** a cleanup report is generated showing deletion counts, patterns matched, timing, and dry-run status
+
+### AC#2: Email Provider Consolidation - Local Environment
+**Given** email sending is triggered in local development environment
+**When** email functions are called (password reset, email verification, invitations)
+**Then** NO emails are sent via external providers, critical links are printed to backend console with clear formatting
+**And** email sending logs indicate "console" provider was used
+
+### AC#3: Email Provider Consolidation - Remote Environment
+**Given** email sending is triggered in remote/production environment
+**When** email functions are called
+**Then** ALL emails are sent via SendGrid exclusively, NO Brevo configuration remains, email sending is properly logged with SendGrid message ID
+
+### AC#4: Environment Configuration
+**Given** environment variables need to be documented
+**When** `.env.example` and deployment docs are reviewed
+**Then** `EMAIL_PROVIDER` environment variable is documented, all Brevo references are removed, Railway shows only SendGrid configuration
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 2: Authentication & User Management</title>
+        <section>Story 2.9: Database Cleanup & Email Provider Consolidation</section>
+        <snippet>Create cleanup script for test data removal with pattern matching and transaction safety. Consolidate email providers to console (local) or SendGrid (remote), removing Brevo/Sendinblue completely.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 2: Authentication & User Management</title>
+        <section>Story 2.7: User Invitation System</section>
+        <snippet>User invitations stored in user_invitations table with token, email, role, company_id, expires_at. Establishes pattern for invitation email sending.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 1: Foundation & Project Infrastructure</title>
+        <section>Story 1.2: PostgreSQL Database Setup with RLS Foundation</section>
+        <snippet>Multi-tenant architecture with PostgreSQL RLS. Core tables: tenants, users, companies, locations. All tables filtered by tenant_id via RLS policies.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Technology Stack - Database</section>
+        <snippet>PostgreSQL 17.5 with RLS for multi-tenancy isolation. SQLAlchemy 2.0.44 ORM with async support. asyncpg driver for high-performance async operations.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Technology Stack - User Management</section>
+        <snippet>fastapi-users 15.0.1 for authentication with pre-built OAuth, JWT, email verification, and password reset functionality.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/utils.py</path>
+        <kind>service</kind>
+        <symbol>send_email</symbol>
+        <lines>36-96</lines>
+        <reason>Main email sending function - currently supports SendGrid, Resend, and SMTP. Needs modification to add console provider and remove Resend.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/utils.py</path>
+        <kind>service</kind>
+        <symbol>render_email_template</symbol>
+        <lines>28-33</lines>
+        <reason>Email template rendering using Jinja2. Used for password reset, verification, and invitation emails.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/config.py</path>
+        <kind>config</kind>
+        <symbol>Settings</symbol>
+        <lines>26-133</lines>
+        <reason>Application settings including email configuration (SMTP, RESEND_API_KEY, SENDGRID_API_KEY). Needs EMAIL_PROVIDER field added and RESEND_API_KEY removed.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>User</symbol>
+        <lines>128-166</lines>
+        <reason>User model with tenant_id, email, hashed_password, role. Target for cleanup script pattern matching.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>RefreshToken</symbol>
+        <lines>169-186</lines>
+        <reason>Refresh token model with user_id foreign key. Orphaned tokens need cleanup when users are deleted.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>UserInvitation</symbol>
+        <lines>241-250</lines>
+        <reason>User invitation model with email field. Invalid invitations need cleanup when users are deleted.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>Company</symbol>
+        <lines>30-52</lines>
+        <reason>Company model with tenant_id. Test companies need cleanup with cascade to locations.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>Tenant</symbol>
+        <lines>13-28</lines>
+        <reason>Root tenant table for multi-tenancy isolation. All cleanup must respect tenant boundaries.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>test</kind>
+        <symbol>conftest.py</symbol>
+        <lines>1-50</lines>
+        <reason>Test fixtures and setup patterns. Shows database session handling and test data cleanup patterns.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="fastapi" version=">=0.114.2,<1.0.0" />
+        <package name="sqlmodel" version=">=0.0.21,<1.0.0" />
+        <package name="asyncpg" version=">=0.29.0,<1.0.0" />
+        <package name="alembic" version=">=1.12.1,<2.0.0" />
+        <package name="sendgrid" version=">=6.12.5" />
+        <package name="resend" version=">=2.19.0" note="To be removed in this story" />
+        <package name="pyjwt" version=">=2.8.0,<3.0.0" />
+        <package name="pytest" version=">=7.4.3,<8.0.0" />
+        <package name="pyyaml" version=">=6.0.2" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Multi-tenant Safety: Never delete users without validating tenant_id isolation to prevent cross-tenant data deletion</constraint>
+    <constraint>Transaction Integrity: All cleanup operations must be transaction-wrapped with rollback capability on any error</constraint>
+    <constraint>Audit Trail: Log all deletions to audit trail for compliance and debugging</constraint>
+    <constraint>Email Reliability: SendGrid is production provider only, console is dev-only - never send console emails in production</constraint>
+    <constraint>Configuration Validation: EMAIL_PROVIDER must be validated at application startup to prevent misconfiguration</constraint>
+    <constraint>Safety Thresholds: Cleanup script must prevent deletion if >50% of total users match patterns (safety check)</constraint>
+    <constraint>Async Pattern: Use SQLAlchemy async sessions for database operations (existing pattern in codebase)</constraint>
+    <constraint>No Celery: Keep email sending synchronous for now (defer async Celery integration to future story per technical debt notes)</constraint>
+    <constraint>Environment-Specific Behavior: Local development must never send external emails, production must never log to console</constraint>
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>send_email</name>
+      <kind>function</kind>
+      <signature>send_email(*, email_to: str, subject: str = "", html_content: str = "") -> None</signature>
+      <path>backend/app/utils.py:36-96</path>
+      <note>Main email sending function - modify to add EMAIL_PROVIDER check and console mode</note>
+    </interface>
+    <interface>
+      <name>render_email_template</name>
+      <kind>function</kind>
+      <signature>render_email_template(*, template_name: str, context: dict[str, Any]) -> str</signature>
+      <path>backend/app/utils.py:28-33</path>
+      <note>Template rendering function - used for password reset, verification, invitation emails</note>
+    </interface>
+    <interface>
+      <name>Settings</name>
+      <kind>class</kind>
+      <signature>class Settings(BaseSettings)</signature>
+      <path>backend/app/core/config.py:26-133</path>
+      <note>Pydantic settings class - add EMAIL_PROVIDER field with validation</note>
+    </interface>
+    <interface>
+      <name>Database Models</name>
+      <kind>SQLModel tables</kind>
+      <signature>User, RefreshToken, UserInvitation, Company, Location, Tenant</signature>
+      <path>backend/app/models.py</path>
+      <note>Multi-tenant models with cascade relationships - cleanup must follow foreign key constraints</note>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>Use pytest with async test functions. Test fixtures in conftest.py for database sessions and test data. Use UUID-based test emails for isolation. Run cleanup fixtures after each test to prevent pollution. Integration tests in backend/tests/api/. Coverage target: 95%+ per existing standard.</standards>
+    <locations>
+      <location>backend/tests/ - root test directory</location>
+      <location>backend/tests/api/ - API integration tests</location>
+      <location>backend/tests/scripts/ - script tests (create for cleanup script)</location>
+      <location>backend/tests/utils/ - utility function tests</location>
+      <location>backend/tests/conftest.py - test fixtures</location>
+    </locations>
+    <ideas>
+      <idea ac="AC#1">Test cleanup script dry-run mode - verify no database changes</idea>
+      <idea ac="AC#1">Test cleanup script pattern matching - verify correct test users identified</idea>
+      <idea ac="AC#1">Test cleanup script cascade logic - verify tokens and invitations deleted</idea>
+      <idea ac="AC#1">Test cleanup script safety threshold - verify protection against mass deletion</idea>
+      <idea ac="AC#1">Test cleanup script transaction rollback - verify rollback on error</idea>
+      <idea ac="AC#1">Test cleanup script report generation - verify accurate counts</idea>
+      <idea ac="AC#2">Test console email provider - verify output format and no external sends</idea>
+      <idea ac="AC#2">Test console email links - verify password reset/verification links printed correctly</idea>
+      <idea ac="AC#3">Test SendGrid email provider - verify emails sent and message IDs logged</idea>
+      <idea ac="AC#3">Test no Brevo imports remain - verify codebase clean of Brevo/Sendinblue</idea>
+      <idea ac="AC#4">Test EMAIL_PROVIDER configuration validation - verify startup error on invalid value</idea>
+      <idea ac="AC#4">Test environment variable documentation - verify .env.example updated correctly</idea>
+    </ideas>
+  </tests>
+</story-context>

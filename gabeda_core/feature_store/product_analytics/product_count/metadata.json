@@ -1,0 +1,10 @@
+{
+  "feature_name": "product_count",
+  "model_name": "product_analytics",
+  "is_common": false,
+  "args": [
+    "in_product_id"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

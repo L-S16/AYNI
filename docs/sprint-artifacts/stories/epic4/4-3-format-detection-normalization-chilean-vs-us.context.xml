@@ -1,0 +1,282 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>3</storyId>
+    <title>Format Detection & Normalization for Chilean vs US Formats</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-3-format-detection-normalization-chilean-vs-us.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>the system to automatically detect and normalize Chilean vs US number and date formats</iWant>
+    <soThat>I don't have to manually configure formats for each column</soThat>
+    <tasks>
+- Task 1: Create number format detection algorithm (AC: #1, #6)
+- Task 2: Create date format detection algorithm (AC: #2)
+- Task 3: Implement number normalization (AC: #3, #6)
+- Task 4: Implement date normalization (AC: #3)
+- Task 5: Build mixed format detection (AC: #5)
+- Task 6: Create backend format detection endpoint (AC: #7, #8)
+- Task 7: Create frontend format override UI (AC: #4)
+- Task 8: Add mixed format warning UI (AC: #5)
+- Task 9: Integration with column mapping flow (AC: all)
+- Task 10: Write comprehensive tests (AC: all)
+</tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. **AC1 (Number Format Detection):** Chilean format (1.234,56) vs US format (1,234.56) detection with confidence scores (High >90%, Medium 70-90%, Low <70%). Shows preview of parsed values.
+
+2. **AC2 (Date Format Detection):** Detects DD/MM/YYYY (Chilean), YYYY-MM-DD (ISO), MM/DD/YYYY (US) with confidence scoring. Resolves ambiguous dates using Chilean preference.
+
+3. **AC3 (Format Normalization):** Parses Chilean numbers (1.234,56 → 1234.56), US numbers (1,234.56 → 1234.56), dates to ISO timestamps. Invalid formats logged with row/sample.
+
+4. **AC4 (Manual Override):** User can override detected formats with dropdown selector. Preview updates immediately showing parsed values. Override applies to entire column.
+
+5. **AC5 (Mixed Format Warning):** Flags inconsistent formats in columns. Shows row examples. User must acknowledge warning before continuing.
+
+6. **AC6 (Edge Cases):** Handles no separators, negative numbers, zero decimals, percentage formats (12,5% → 0.125). Logs parsing warnings.
+
+7. **AC7 (Backend API):** POST /api/v1/data/detect-format returns number_format, number_confidence, date_format, date_confidence, sample_parses[], warnings[].
+
+8. **AC8 (RLS Compliance):** All format detection operations enforce RLS - user can only process data for their own company.
+</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification</title>
+        <section>Format Detection & Normalization</section>
+        <snippet>Comprehensive spec covering Chilean vs US format detection algorithms, parsing strategies, confidence scoring, and integration with CSV processing pipeline. Includes detailed workflow diagrams and API contracts.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Chilean Formatting Standards</section>
+        <snippet>Chilean market formatting requirements: period as thousands separator (1.234), comma as decimal separator (,56), DD/MM/YYYY date format standard.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/4-1-csv-upload-with-drag-and-drop-ui.md</path>
+        <title>Story 4.1 - CSV Upload UI</title>
+        <section>Dev Notes - Architecture Patterns</section>
+        <snippet>Established patterns: FastAPI endpoints with RLS enforcement, React Query for server state, Pydantic schemas, rate limiting (5-10/hour per user), 70% test coverage target.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/4-2-column-mapping-interface-with-chilean-pos-intelligence.md</path>
+        <title>Story 4.2 - Column Mapping Interface</title>
+        <section>Dev Notes - Existing Services</section>
+        <snippet>ColumnMappingService base class, confidence scoring pattern (HIGH/MEDIUM/LOW), FormatDetector service already created with detect_number_format() and detect_date_format() methods, mapping_templates table with format_config JSONB field.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_PRIORITY_MATRIX.md</path>
+        <title>Testing Priority Matrix</title>
+        <section>Epic 4 - Format Detection</section>
+        <snippet>CRITICAL: Chilean number parsing accuracy, date parsing with ambiguous dates. HIGH: Format detection confidence scoring, mixed format detection. MEDIUM: Edge cases (negatives, percentages). LOW: UI animations.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/services/format_detector.py</path>
+        <kind>service</kind>
+        <symbol>FormatDetector</symbol>
+        <lines>12-87</lines>
+        <reason>ALREADY EXISTS from Story 4.2. Contains detect_number_format() and detect_date_format() methods. Story 4.3 enhances this with normalization functions (parse_chilean_number, parse_us_number, parse_date) and mixed format detection.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/services/column_mapper.py</path>
+        <kind>service</kind>
+        <symbol>ColumnMappingService</symbol>
+        <lines>55-99</lines>
+        <reason>Existing service using ConfidenceLevel pattern and keyword matching. Story 4.3 integrates format detection with this column mapping flow.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/schemas/data.py</path>
+        <kind>schema</kind>
+        <symbol>ConfidenceLevel, SystemColumn</symbol>
+        <lines>N/A</lines>
+        <reason>Existing Pydantic schemas for confidence levels (HIGH/MEDIUM/LOW) and system column enums. Story 4.3 adds FormatDetectionRequest/Response schemas following same patterns.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/data.py</path>
+        <kind>controller</kind>
+        <symbol>preview_csv_upload</symbol>
+        <lines>N/A</lines>
+        <reason>Existing data routes. Story 4.3 adds POST /api/v1/data/detect-format endpoint following same RLS enforcement and rate limiting patterns from Story 4.1.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/components/upload/ColumnMapper.tsx</path>
+        <kind>component</kind>
+        <symbol>ColumnMapper</symbol>
+        <lines>N/A</lines>
+        <reason>Existing component from Story 4.2. Story 4.3 extends this to display format detection results and integrate FormatOverride component.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/components/upload/FormatDetectionDisplay.tsx</path>
+        <kind>component</kind>
+        <symbol>FormatDetectionDisplay</symbol>
+        <lines>N/A</lines>
+        <reason>ALREADY EXISTS from Story 4.2. Displays detected formats with confidence badges. Story 4.3 may enhance with override functionality.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/components/upload/CSVUploadZone.tsx</path>
+        <kind>component</kind>
+        <symbol>CSVUploadZone</symbol>
+        <lines>N/A</lines>
+        <reason>Upload component from Story 4.1. Provides file data that flows to format detection.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="datetime" version="built-in" usage="Date parsing and normalization (strptime)" />
+        <package name="re" version="built-in" usage="Regex patterns for format detection" />
+        <package name="fastapi" version="0.115.14" usage="API endpoint framework" />
+        <package name="pydantic" version="2.x" usage="Request/response schemas, validation" />
+      </python>
+      <frontend>
+        <package name="react" version="19.x" usage="UI components" />
+        <package name="react-query" version="latest" usage="Server state management for API calls" />
+        <package name="tailwindcss" version="latest" usage="Component styling" />
+      </frontend>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+1. **Service Layer Pattern**: All parsing logic must be in backend services, never trust frontend parsing.
+2. **RLS Enforcement**: All format detection and data processing must set tenant context from JWT token.
+3. **Rate Limiting**: Format detection endpoint must have rate limiting (5/hour per user following Story 4.1 pattern).
+4. **Confidence Scoring**: Use existing ConfidenceLevel enum (HIGH >90%, MEDIUM 70-90%, LOW <70%).
+5. **Format Storage**: Format configuration stored in mapping_templates.format_config JSONB field.
+6. **Preview Only Frontend**: Frontend shows parsed value preview but does not perform actual parsing.
+7. **Error Handling**: Invalid formats must log row number, column name, sample value, and error type.
+8. **Chilean Preference**: When ambiguous (DD/MM vs MM/DD), default to Chilean DD/MM/YYYY format.
+9. **Test Coverage**: Minimum 70% test coverage required (backend unit + integration + frontend component + E2E).
+10. **Spanish Localization**: Error messages and UI text in Spanish for Chilean market.
+</constraints>
+
+  <interfaces>
+    <interface>
+      <name>POST /api/v1/data/detect-format</name>
+      <kind>REST endpoint</kind>
+      <signature>
+Request:
+{
+  "sample_data": [{"column_name": "value1"}, {"column_name": "value2"}],
+  "column_name": "Total"
+}
+
+Response:
+{
+  "status": "success",
+  "data": {
+    "number_format": "chilean" | "us" | "ambiguous",
+    "number_confidence": "high" | "medium" | "low",
+    "date_format": "DD/MM/YYYY" | "YYYY-MM-DD" | "MM/DD/YYYY" | "ambiguous",
+    "date_confidence": "high" | "medium" | "low",
+    "sample_parses": [
+      {"original": "1.234,56", "parsed": 1234.56, "success": true}
+    ],
+    "warnings": [
+      {"type": "mixed_format", "column": "Total", "rows": [5, 12], "message": "..."}
+    ]
+  }
+}
+      </signature>
+      <path>backend/app/api/routes/data.py</path>
+    </interface>
+    <interface>
+      <name>FormatDetector.detect_number_format</name>
+      <kind>Service method</kind>
+      <signature>
+def detect_number_format(self, sample_values: list[str]) -> tuple[str, ConfidenceLevel]:
+    """Returns ("chilean"|"us", confidence_level)"""
+      </signature>
+      <path>backend/app/services/format_detector.py</path>
+    </interface>
+    <interface>
+      <name>FormatDetector.detect_date_format</name>
+      <kind>Service method</kind>
+      <signature>
+def detect_date_format(self, sample_values: list[str]) -> tuple[str, ConfidenceLevel]:
+    """Returns (format_string, confidence_level)"""
+      </signature>
+      <path>backend/app/services/format_detector.py</path>
+    </interface>
+    <interface>
+      <name>FormatDetector.parse_chilean_number</name>
+      <kind>Service method (NEW in Story 4.3)</kind>
+      <signature>
+def parse_chilean_number(self, value: str) -> float:
+    """Parse 1.234,56 → 1234.56. Handles percentages (12,5% → 0.125)"""
+      </signature>
+      <path>backend/app/services/format_detector.py</path>
+    </interface>
+    <interface>
+      <name>FormatDetector.parse_us_number</name>
+      <kind>Service method (NEW in Story 4.3)</kind>
+      <signature>
+def parse_us_number(self, value: str) -> float:
+    """Parse 1,234.56 → 1234.56. Handles percentages (12.5% → 0.125)"""
+      </signature>
+      <path>backend/app/services/format_detector.py</path>
+    </interface>
+    <interface>
+      <name>FormatDetector.parse_date</name>
+      <kind>Service method (NEW in Story 4.3)</kind>
+      <signature>
+def parse_date(self, value: str, format: str) -> datetime:
+    """Parse date string using detected format. Returns datetime object."""
+      </signature>
+      <path>backend/app/services/format_detector.py</path>
+    </interface>
+    <interface>
+      <name>FormatDetector.detect_mixed_formats</name>
+      <kind>Service method (NEW in Story 4.3)</kind>
+      <signature>
+def detect_mixed_formats(self, sample_values: list[str], column_name: str) -> dict:
+    """Detect inconsistent formats within column. Returns warning dict with rows/samples."""
+      </signature>
+      <path>backend/app/services/format_detector.py</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+Testing follows established patterns from Stories 4.1 and 4.2: pytest for backend (async patterns), Vitest for frontend components, Playwright for E2E. All tests must enforce RLS and use proper async fixtures. Minimum 70% coverage target. Test files organized by feature: backend/tests/services/test_format_detector.py, backend/tests/api/test_format_detection.py, frontend component tests, E2E upload flow tests.
+</standards>
+    <locations>
+- backend/tests/services/test_format_detector.py (NEW)
+- backend/tests/api/test_format_detection.py (NEW)
+- frontend/src/components/upload/__tests__/FormatOverride.test.tsx (NEW)
+- frontend/e2e/format-detection.spec.ts (NEW)
+</locations>
+    <ideas>
+**Backend Unit Tests (CRITICAL priority):**
+- AC1: Test Chilean number parsing (1.234,56 → 1234.56) with 100 edge cases
+- AC1: Test US number parsing (1,234.56 → 1234.56) with 100 edge cases
+- AC2: Test date format detection with ambiguous dates (01/12/2025 → prefer DD/MM)
+- AC3: Test normalization with invalid formats (log errors correctly)
+- AC5: Test mixed format detection (flags inconsistent patterns)
+- AC6: Test edge cases (negatives: -1.234,56, percentages: 12,5%, no separators: 1234)
+
+**Backend Integration Tests (HIGH priority):**
+- AC7: POST /api/v1/data/detect-format returns correct schema
+- AC8: Verify RLS enforcement (user cannot detect formats for other companies)
+- AC7: Test rate limiting (5 requests/hour per user)
+
+**Frontend Component Tests (HIGH priority):**
+- AC4: FormatOverride dropdown changes preview correctly
+- AC4: Preview updates immediately when format overridden
+- AC5: MixedFormatWarning displays row examples
+- Integration: ColumnMapper displays format detection results
+
+**E2E Tests (MEDIUM priority):**
+- AC1-4: Upload Chilean CSV → auto-detect formats → override to US → verify preview
+- AC5: Upload mixed format CSV → see warning → acknowledge → continue
+- Full flow: Upload → detect → map → validate → process
+</ideas>
+  </tests>
+</story-context>

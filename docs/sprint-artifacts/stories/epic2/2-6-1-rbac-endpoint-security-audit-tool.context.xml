@@ -1,0 +1,244 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>6.1</storyId>
+    <title>RBAC Endpoint Security Audit Tool</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-15</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/2-6-1-rbac-endpoint-security-audit-tool.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>an automated tool that scans all API endpoints for missing permission checks</iWant>
+    <soThat>we prevent privilege escalation vulnerabilities</soThat>
+    <tasks>
+- Create RBAC audit script foundation (AC: 1)
+  - Create `backend/app/security/rbac_audit.py` module
+  - Use FastAPI app introspection to discover all routes
+  - Extract route metadata: path, method, function name, module
+  - Build data structure of all API endpoints
+  - Write pytest for route discovery
+
+- Implement decorator detection logic (AC: 1-2)
+  - Parse function decorators using AST (Abstract Syntax Tree)
+  - Detect presence of `@require_role` decorator
+  - Extract allowed roles from decorator arguments
+  - Flag endpoints without RBAC decorators
+  - Handle edge cases: public endpoints, health checks
+  - Write pytest for decorator detection with mock endpoints
+
+- Define risk classification system (AC: 2)
+  - CRITICAL: Endpoints with state-changing operations (POST, PUT, DELETE) without RBAC
+  - HIGH: Company/location management endpoints without RBAC
+  - MEDIUM: Analytics endpoints with sensitive data without RBAC
+  - LOW: Public endpoints (health, docs) without RBAC (expected)
+  - INFO: Protected endpoints with documented role requirements
+  - Document risk levels in `backend/app/security/rbac_audit.py`
+
+- Create exceptions configuration (AC: 5)
+  - Create `backend/app/security/rbac_exceptions.yaml` for intentionally public endpoints
+  - Format: endpoint path + method + justification
+  - Load exceptions in audit script
+  - Exclude exceptions from "unprotected" report
+
+- Generate audit report (AC: 2)
+  - Create markdown report generator
+  - Include: Summary, Critical Issues, Medium Issues, Protected Endpoints, Excluded Endpoints
+  - Save report to `backend/security-audit-report.md`
+  - Write pytest for report generation
+
+- Add CLI interface for manual runs (AC: 3)
+  - Create `backend/app/security/rbac_audit_cli.py` script
+  - Accept arguments: `--output <file>`, `--fail-on-critical`, `--verbose`
+  - Run audit and generate report
+  - Exit code 0 if no critical issues, 1 if issues found
+  - Write pytest for CLI interface
+
+- Integrate into CI pipeline (AC: 3-4)
+  - Add GitHub Actions workflow step
+  - Phase 1 (Month 0): Non-blocking warnings only
+  - Phase 2 (Month 1+): Blocking for critical endpoints
+  - Test CI integration on feature branch
+
+- Test audit tool with real endpoints (AC: 1-2)
+  - Create test FastAPI app with mixed protected/unprotected endpoints
+  - Verify tool correctly identifies protected and unprotected endpoints
+  - Verify risk classification is accurate
+  - Write integration test with real FastAPI routes
+
+- Documentation and examples
+  - Update README with RBAC audit instructions
+  - Document how to add exceptions for public endpoints
+  - Create example audit report in docs folder
+  - Document CI integration and phased rollout plan
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+**Given** the API has role-based endpoints
+**When** the RBAC audit tool runs
+**Then** it scans all FastAPI routes and flags endpoints missing `@require_role` decorators
+
+**And** audit report lists:
+- Protected endpoints (with role requirements)
+- Unprotected endpoints (missing decorators)
+- Risk level for each unprotected endpoint
+
+**And** tool runs in CI pipeline and warns on missing permissions (non-blocking initially)
+
+**And** after Month 1, tool becomes blocking (fails CI if critical endpoints unprotected)
+
+**And** audit exceptions can be documented for intentionally public endpoints
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 2 - User Management &amp; Authentication</title>
+        <section>Story 2.6.1: RBAC Endpoint Security Audit Tool</section>
+        <snippet>Automated tool that scans all API endpoints for missing permission checks to prevent privilege escalation. Prevention strategy for Critical Failure Mode #3 (RBAC gaps). Includes acceptance criteria, technical notes, and phased rollout strategy (Month 0: warnings, Month 1+: blocking).</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Critical Failure Modes</title>
+        <section>Story 2.6 RBAC Gaps</section>
+        <snippet>CRITICAL risk - Privilege escalation, unauthorized access. Prevention: Automated endpoint scanner flagging missing @require_role decorators. Action: Add Story 2.6.1 for RBAC audit tool.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture/security-architecture.md</path>
+        <title>Security Architecture</title>
+        <section>Authentication &amp; Authorization</section>
+        <snippet>JWT token structure with role claims, 24-hour access tokens, bcrypt password hashing. Multi-tenant isolation via RLS policies. Input validation via Pydantic schemas.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Testing Strategy</section>
+        <snippet>Testing philosophy: At most 1 mocking test per function, at least 1 integration test with real components. Coverage target: 70% overall, 90% for critical paths. Backend uses pytest + pytest-asyncio.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>require_role</symbol>
+        <lines>183-226</lines>
+        <reason>Factory function that creates RBAC enforcement dependency. This is the decorator pattern the audit tool must detect. Returns a role_checker function that validates user role against allowed_roles.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>get_current_user</symbol>
+        <lines>116-164</lines>
+        <reason>Core authentication dependency that validates JWT tokens and sets tenant context. Understanding this flow is essential for context on how roles are validated in the application.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>UserRole</symbol>
+        <lines>77-84</lines>
+        <reason>Enum defining all valid user roles (OWNER, MANAGER, ANALYST, VIEWER). Audit tool needs to reference these role values when reporting on endpoint permissions.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/core/permissions.py</path>
+        <kind>documentation</kind>
+        <symbol>Permissions Matrix</symbol>
+        <lines>1-145</lines>
+        <reason>Comprehensive documentation of role-based permissions for each endpoint type. Audit tool can cross-reference endpoint paths with documented permission requirements to assess risk levels.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/main.py</path>
+        <kind>application</kind>
+        <symbol>app</symbol>
+        <lines>68-72</lines>
+        <reason>Main FastAPI application instance. Audit tool will use app.routes to discover all registered endpoints for security scanning.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/main.py</path>
+        <kind>router</kind>
+        <symbol>api_router</symbol>
+        <lines>1-50</lines>
+        <reason>Main API router that aggregates all endpoint routes. Provides context on how routes are organized in the application.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="fastapi" version=">=0.114.2,&lt;1.0.0">Main web framework - provides app.routes for endpoint discovery</package>
+        <package name="pydantic" version="&gt;2.0">Data validation - schemas validate API inputs</package>
+        <package name="pytest" version=">=7.4.3,&lt;8.0.0">Testing framework for audit tool tests</package>
+        <package name="pytest-cov" version=">=6.3.0">Code coverage measurement</package>
+        <package name="pyyaml" version="*">Parse rbac_exceptions.yaml configuration (needs to be added)</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Use AST (Abstract Syntax Tree) parsing via Python's ast module to detect @require_role decorators - do not use regex or string matching</constraint>
+    <constraint>FastAPI route introspection via app.routes - iterate over APIRoute instances only</constraint>
+    <constraint>Risk classification must be deterministic and documented - CRITICAL for state-changing operations (POST/PUT/DELETE), HIGH for company/billing endpoints, MEDIUM for analytics, LOW for public endpoints</constraint>
+    <constraint>Phased rollout: Month 0 non-blocking (warnings only), Month 1+ blocking for CRITICAL/HIGH risks - configure via CLI flag --fail-on-critical</constraint>
+    <constraint>Exception handling via YAML configuration (rbac_exceptions.yaml) for intentionally public endpoints - do not hardcode exceptions in audit logic</constraint>
+    <constraint>Report format: Markdown with sections for Summary, Critical Issues, High Risk, Medium Risk, Protected Endpoints, Excluded Endpoints</constraint>
+    <constraint>Testing philosophy: At most 1 mock test per function, at least 1 integration test with real FastAPI app and routes</constraint>
+    <constraint>Code coverage target: 70% minimum, include unit tests for route discovery, decorator detection, risk classification, and report generation</constraint>
+    <constraint>CLI interface must return exit code 0 for success, 1 for issues found when --fail-on-critical is enabled</constraint>
+    <constraint>GitHub Actions CI integration required - run audit on every PR and push to main</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>require_role decorator</name>
+      <kind>FastAPI dependency</kind>
+      <signature>def require_role(*allowed_roles: UserRole) -&gt; Callable[[User], User]</signature>
+      <path>backend/app/api/deps.py:183-226</path>
+      <usage>Used as FastAPI dependency: current_user: User = Depends(require_role(UserRole.OWNER))</usage>
+    </interface>
+    <interface>
+      <name>FastAPI app.routes</name>
+      <kind>Application introspection</kind>
+      <signature>app.routes: list[BaseRoute]</signature>
+      <path>backend/app/main.py:68</path>
+      <usage>Iterate routes with: for route in app.routes: if isinstance(route, APIRoute): ...</usage>
+    </interface>
+    <interface>
+      <name>APIRoute</name>
+      <kind>FastAPI class</kind>
+      <signature>class APIRoute(path: str, methods: set[str], name: str, endpoint: Callable)</signature>
+      <path>fastapi.routing.APIRoute</path>
+      <usage>Extract route metadata: route.path, route.methods, route.name, route.endpoint</usage>
+    </interface>
+    <interface>
+      <name>ast.parse and ast.walk</name>
+      <kind>Python AST module</kind>
+      <signature>ast.parse(source: str) -&gt; ast.Module; ast.walk(node) -&gt; Iterator[ast.AST]</signature>
+      <path>Python standard library</path>
+      <usage>Parse function source and detect decorators: tree = ast.parse(inspect.getsource(func)); for node in ast.walk(tree): check decorators</usage>
+    </interface>
+    <interface>
+      <name>RBAC Exceptions YAML</name>
+      <kind>Configuration file</kind>
+      <signature>public_endpoints: [{path: str, methods: list[str], justification: str}]</signature>
+      <path>backend/app/security/rbac_exceptions.yaml</path>
+      <usage>Load with PyYAML, exclude listed endpoints from unprotected report</usage>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Testing framework: pytest with pytest-asyncio for async support. Philosophy: At most 1 mock test per function, at least 1 integration test with real components. Coverage target: 70% minimum. Use FastAPI TestClient for API testing. Create test fixtures in conftest.py for reusable test data (test FastAPI app with mixed endpoints). Use pytest-cov for coverage measurement.</standards>
+    <locations>backend/tests/security/ - Create test_rbac_audit.py for audit tool tests. Use backend/tests/conftest.py for shared fixtures. Follow pattern from backend/tests/api/test_rbac.py for RBAC-related tests.</locations>
+    <ideas>
+      <idea ac="1">Test route discovery with mock FastAPI app containing 5-10 mixed endpoints (public, protected, unprotected)</idea>
+      <idea ac="1">Test AST decorator detection on functions with @require_role, functions with multiple decorators, and functions with no decorators</idea>
+      <idea ac="2">Test risk classification for all risk levels: CRITICAL (POST without RBAC), HIGH (company endpoints), MEDIUM (analytics), LOW (public), INFO (protected)</idea>
+      <idea ac="2">Test markdown report generation with sample audit results - verify all sections are present and formatted correctly</idea>
+      <idea ac="3">Test CLI interface with various flags: --output, --fail-on-critical, --verbose. Verify exit codes.</idea>
+      <idea ac="5">Test YAML exception loading and filtering - create sample rbac_exceptions.yaml and verify excluded endpoints don't appear in unprotected list</idea>
+      <idea ac="1-2">Integration test with real FastAPI app: register routes with mixed protection, run full audit, verify report accuracy</idea>
+      <idea>Test edge cases: routes with dependencies=[Depends(require_role(...))] pattern vs direct decorator usage</idea>
+      <idea>Test multi-role decorators: @require_role(UserRole.OWNER, UserRole.MANAGER) should be detected as protected</idea>
+    </ideas>
+  </tests>
+</story-context>

@@ -1,0 +1,22 @@
+{
+  "model_name": "monthly",
+  "model_seq": [
+    "monthly_revenue",
+    "monthly_transaction_count",
+    "monthly_unique_customers",
+    "month_over_month_growth",
+    "revenue_trend",
+    "customer_acquisition_count",
+    "customer_churn_count"
+  ],
+  "group_by": [
+    "dt_year",
+    "dt_month"
+  ],
+  "row_id": "in_trans_id",
+  "input_dataset_name": "transactions_filters",
+  "ext_cols": {
+    "dict": {},
+    "list": []
+  }
+}

@@ -90,24 +90,66 @@ def init_db(session: Session) -> None:
 
     # Create RLS test user (without BYPASSRLS privilege in database)
     # This user is used to test RLS enforcement properly
+    # NOTE: This matches the baseline created by cleanup_all_test_data.py
     rls_test_user = session.exec(
         select(User).where(User.email == "khujta@gmail.com")
     ).first()
     if not rls_test_user:
         from app.core.security import get_password_hash
-        from app.models import UserRole
+        from app.models import Company, Location, Tenant, UserCompany, UserRole
 
+        # Create a test tenant for the user (Tenant model only has id)
+        test_tenant = Tenant()
+        session.add(test_tenant)
+        session.commit()
+        session.refresh(test_tenant)
+
+        # Create the user with tenant association
         rls_test_user = User(
             email="khujta@gmail.com",
             hashed_password=get_password_hash("password.123"),
+            full_name="Test User A",
             is_superuser=False,  # Regular user for RLS testing
             is_active=True,
             is_verified=True,  # Pre-verify for testing
             role=UserRole.MANAGER,  # Manager role for testing
+            tenant_id=test_tenant.id,  # CRITICAL: Associate user with tenant for RLS
         )
         session.add(rls_test_user)
         session.commit()
         session.refresh(rls_test_user)
+
+        # Create test company for the user
+        test_company = Company(
+            tenant_id=test_tenant.id,
+            name="Test Company A",
+            country="CL",
+            identifier="76.123.456-7",
+            industry="Restaurant",
+            is_demo=False,
+        )
+        session.add(test_company)
+        session.commit()
+        session.refresh(test_company)
+
+        # Create primary location
+        test_location = Location(
+            company_id=test_company.id,
+            name="Casa Matriz",
+            address="Av. Test 123, Santiago",
+            is_primary=True,
+        )
+        session.add(test_location)
+        session.commit()
+
+        # Associate user with company as owner
+        user_company = UserCompany(
+            user_id=rls_test_user.id,
+            company_id=test_company.id,
+            role=UserRole.OWNER,
+        )
+        session.add(user_company)
+        session.commit()
 
 
 def _apply_rls_policies_sync(engine) -> None:

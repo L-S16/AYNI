@@ -1,0 +1,2292 @@
+{
+  "run_id": "consolidated_analysis_20251203_145859",
+  "timestamp": "2025-12-03T14:58:59.088845",
+  "client": "consolidated_analysis",
+  "datasets": [
+    "transactions_raw",
+    "transactions_enriched",
+    "transactions_filters",
+    "daily_filters",
+    "daily_attrs",
+    "daily_hour_filters",
+    "daily_hour_attrs",
+    "product_daily_filters",
+    "product_daily_attrs",
+    "customer_daily_filters",
+    "customer_daily_attrs",
+    "weekly_filters",
+    "weekly_attrs",
+    "monthly_filters",
+    "monthly_attrs",
+    "product_month_filters",
+    "product_month_attrs",
+    "customer_profile_filters",
+    "customer_profile_attrs"
+  ],
+  "models": [
+    "transactions",
+    "daily",
+    "daily_hour",
+    "product_daily",
+    "customer_daily",
+    "weekly",
+    "monthly",
+    "product_month",
+    "customer_profile"
+  ],
+  "total_datasets": 19,
+  "total_models": 9,
+  "dataset_shapes": {
+    "transactions_raw": [
+      609,
+      17
+    ],
+    "transactions_enriched": [
+      609,
+      17
+    ],
+    "transactions_filters": [
+      609,
+      59
+    ],
+    "daily_filters": [
+      609,
+      58
+    ],
+    "daily_attrs": [
+      30,
+      24
+    ],
+    "daily_hour_filters": [
+      609,
+      83
+    ],
+    "daily_hour_attrs": [
+      301,
+      25
+    ],
+    "product_daily_filters": [
+      609,
+      57
+    ],
+    "product_daily_attrs": [
+      266,
+      10
+    ],
+    "customer_daily_filters": [
+      609,
+      57
+    ],
+    "customer_daily_attrs": [
+      327,
+      11
+    ],
+    "weekly_filters": [
+      609,
+      83
+    ],
+    "weekly_attrs": [
+      5,
+      7
+    ],
+    "monthly_filters": [
+      609,
+      61
+    ],
+    "monthly_attrs": [
+      1,
+      5
+    ],
+    "product_month_filters": [
+      609,
+      58
+    ],
+    "product_month_attrs": [
+      10,
+      7
+    ],
+    "customer_profile_filters": [
+      609,
+      58
+    ],
+    "customer_profile_attrs": [
+      15,
+      8
+    ]
+  },
+  "dataset_dtypes": {
+    "transactions_raw": {
+      "in_dt": {
+        "type": "object"
+      },
+      "in_trans_id": {
+        "type": "object"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "int64"
+      },
+      "in_price_total": {
+        "type": "float64"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "int64"
+      },
+      "in_cost_unit": {
+        "type": "float64"
+      },
+      "in_cost_total": {
+        "type": "float64"
+      },
+      "in_price_unit": {
+        "type": "float64"
+      },
+      "in_discount_total": {
+        "type": "float64"
+      },
+      "in_commission_total": {
+        "type": "float64"
+      },
+      "in_margin": {
+        "type": "float64"
+      }
+    },
+    "transactions_enriched": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_trans_id": {
+        "type": "object"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      }
+    },
+    "transactions_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_date": {
+        "type": "object"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "customer_id": {
+        "type": "object"
+      },
+      "product_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      }
+    },
+    "daily_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "customer_id": {
+        "type": "object"
+      },
+      "product_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      }
+    },
+    "daily_attrs": {
+      "dt_date": {
+        "type": "object"
+      },
+      "year": {
+        "type": "int64"
+      },
+      "quarter": {
+        "type": "int64"
+      },
+      "month": {
+        "type": "int64"
+      },
+      "weekofyear": {
+        "type": "int64"
+      },
+      "customer_id_count": {
+        "type": "int64"
+      },
+      "product_id_count": {
+        "type": "int64"
+      },
+      "trans_id_count": {
+        "type": "int64"
+      },
+      "quantity_sum": {
+        "type": "int64"
+      },
+      "quantity_mean": {
+        "type": "float64"
+      },
+      "quantity_median": {
+        "type": "float64"
+      },
+      "price_total_sum": {
+        "type": "float64"
+      },
+      "price_total_mean": {
+        "type": "float64"
+      },
+      "price_total_median": {
+        "type": "float64"
+      },
+      "cost_total_sum": {
+        "type": "float64"
+      },
+      "cost_total_mean": {
+        "type": "float64"
+      },
+      "cost_total_median": {
+        "type": "float64"
+      },
+      "transaction_mean": {
+        "type": "float64"
+      },
+      "margin_total_sum": {
+        "type": "float32"
+      },
+      "margin_total_mean": {
+        "type": "float32"
+      },
+      "margin_total_median": {
+        "type": "float32"
+      },
+      "margin_total_pct_min": {
+        "type": "float32"
+      },
+      "margin_total_pct_mean": {
+        "type": "float32"
+      },
+      "margin_total_pct_median": {
+        "type": "float32"
+      }
+    },
+    "daily_hour_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "customer_id": {
+        "type": "object"
+      },
+      "product_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      },
+      "daily_attrs_year": {
+        "type": "int64"
+      },
+      "daily_attrs_quarter": {
+        "type": "int64"
+      },
+      "daily_attrs_month": {
+        "type": "int64"
+      },
+      "daily_attrs_weekofyear": {
+        "type": "int64"
+      },
+      "daily_attrs_customer_id_count": {
+        "type": "int64"
+      },
+      "daily_attrs_product_id_count": {
+        "type": "int64"
+      },
+      "daily_attrs_trans_id_count": {
+        "type": "int64"
+      },
+      "daily_attrs_quantity_sum": {
+        "type": "int64"
+      },
+      "daily_attrs_quantity_mean": {
+        "type": "float64"
+      },
+      "daily_attrs_quantity_median": {
+        "type": "float64"
+      },
+      "daily_attrs_price_total_sum": {
+        "type": "float64"
+      },
+      "daily_attrs_price_total_mean": {
+        "type": "float64"
+      },
+      "daily_attrs_price_total_median": {
+        "type": "float64"
+      },
+      "daily_attrs_cost_total_sum": {
+        "type": "float64"
+      },
+      "daily_attrs_cost_total_mean": {
+        "type": "float64"
+      },
+      "daily_attrs_cost_total_median": {
+        "type": "float64"
+      },
+      "daily_attrs_transaction_mean": {
+        "type": "float64"
+      },
+      "daily_attrs_margin_total_sum": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_mean": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_median": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_pct_min": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_pct_mean": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_pct_median": {
+        "type": "float32"
+      },
+      "ticket_size_cat": {
+        "type": "object"
+      },
+      "volume_cat": {
+        "type": "object"
+      },
+      "day_segment": {
+        "type": "object"
+      }
+    },
+    "daily_hour_attrs": {
+      "dt_date": {
+        "type": "object"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "weekday_name": {
+        "type": "object"
+      },
+      "customer_id_count": {
+        "type": "int64"
+      },
+      "trans_id_count": {
+        "type": "int64"
+      },
+      "product_id_count": {
+        "type": "int64"
+      },
+      "quantity_sum": {
+        "type": "int64"
+      },
+      "quantity_mean": {
+        "type": "float64"
+      },
+      "quantity_median": {
+        "type": "float64"
+      },
+      "price_total_sum": {
+        "type": "float64"
+      },
+      "price_total_mean": {
+        "type": "float64"
+      },
+      "price_total_median": {
+        "type": "float64"
+      },
+      "cost_total_sum": {
+        "type": "float64"
+      },
+      "cost_total_mean": {
+        "type": "float64"
+      },
+      "cost_total_median": {
+        "type": "float64"
+      },
+      "transaction_mean": {
+        "type": "float64"
+      },
+      "margin_total_sum": {
+        "type": "float64"
+      },
+      "margin_total_mean": {
+        "type": "float64"
+      },
+      "margin_total_median": {
+        "type": "float64"
+      },
+      "margin_total_pct_min": {
+        "type": "float64"
+      },
+      "margin_total_pct_mean": {
+        "type": "float64"
+      },
+      "margin_total_pct_median": {
+        "type": "float64"
+      },
+      "customer_id_vs_daily_count_pct": {
+        "type": "float64"
+      },
+      "product_id_vs_daily_count_pct": {
+        "type": "float64"
+      },
+      "trans_id_vs_daily_count_pct": {
+        "type": "float64"
+      }
+    },
+    "product_daily_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "customer_id": {
+        "type": "object"
+      },
+      "product_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      }
+    },
+    "product_daily_attrs": {
+      "in_product_id": {
+        "type": "object"
+      },
+      "dt_date": {
+        "type": "object"
+      },
+      "customer_id_count": {
+        "type": "int64"
+      },
+      "trans_id_count": {
+        "type": "int64"
+      },
+      "quantity_sum": {
+        "type": "int64"
+      },
+      "quantity_mean": {
+        "type": "float64"
+      },
+      "quantity_median": {
+        "type": "float64"
+      },
+      "price_total_sum": {
+        "type": "float64"
+      },
+      "cost_total_sum": {
+        "type": "float64"
+      },
+      "transaction_mean": {
+        "type": "float64"
+      }
+    },
+    "customer_daily_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "customer_id": {
+        "type": "object"
+      },
+      "product_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      }
+    },
+    "customer_daily_attrs": {
+      "in_customer_id": {
+        "type": "object"
+      },
+      "dt_date": {
+        "type": "object"
+      },
+      "product_id_count": {
+        "type": "int64"
+      },
+      "trans_id_count": {
+        "type": "int64"
+      },
+      "quantity_sum": {
+        "type": "int64"
+      },
+      "quantity_mean": {
+        "type": "float64"
+      },
+      "quantity_median": {
+        "type": "float64"
+      },
+      "price_total_sum": {
+        "type": "float64"
+      },
+      "price_total_mean": {
+        "type": "float64"
+      },
+      "price_total_median": {
+        "type": "float64"
+      },
+      "transaction_mean": {
+        "type": "float64"
+      }
+    },
+    "weekly_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_date": {
+        "type": "object"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "customer_id": {
+        "type": "object"
+      },
+      "product_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      },
+      "daily_attrs_year": {
+        "type": "int64"
+      },
+      "daily_attrs_quarter": {
+        "type": "int64"
+      },
+      "daily_attrs_month": {
+        "type": "int64"
+      },
+      "daily_attrs_weekofyear": {
+        "type": "int64"
+      },
+      "daily_attrs_customer_id_count": {
+        "type": "int64"
+      },
+      "daily_attrs_product_id_count": {
+        "type": "int64"
+      },
+      "daily_attrs_trans_id_count": {
+        "type": "int64"
+      },
+      "daily_attrs_quantity_sum": {
+        "type": "int64"
+      },
+      "daily_attrs_quantity_mean": {
+        "type": "float64"
+      },
+      "daily_attrs_quantity_median": {
+        "type": "float64"
+      },
+      "daily_attrs_price_total_sum": {
+        "type": "float64"
+      },
+      "daily_attrs_price_total_mean": {
+        "type": "float64"
+      },
+      "daily_attrs_price_total_median": {
+        "type": "float64"
+      },
+      "daily_attrs_cost_total_sum": {
+        "type": "float64"
+      },
+      "daily_attrs_cost_total_mean": {
+        "type": "float64"
+      },
+      "daily_attrs_cost_total_median": {
+        "type": "float64"
+      },
+      "daily_attrs_transaction_mean": {
+        "type": "float64"
+      },
+      "daily_attrs_margin_total_sum": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_mean": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_median": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_pct_min": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_pct_mean": {
+        "type": "float32"
+      },
+      "daily_attrs_margin_total_pct_median": {
+        "type": "float32"
+      },
+      "peak_sales_day": {
+        "type": "object"
+      },
+      "week_over_week_growth": {
+        "type": "float64"
+      },
+      "customer_retention_rate": {
+        "type": "float64"
+      }
+    },
+    "weekly_attrs": {
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "weekly_revenue": {
+        "type": "float64"
+      },
+      "weekly_transaction_count": {
+        "type": "int64"
+      },
+      "weekly_unique_customers": {
+        "type": "int64"
+      },
+      "average_daily_sales": {
+        "type": "float64"
+      },
+      "weekday_vs_weekend_ratio": {
+        "type": "float64"
+      }
+    },
+    "monthly_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_date": {
+        "type": "object"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "customer_id": {
+        "type": "object"
+      },
+      "product_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      },
+      "month_over_month_growth": {
+        "type": "float64"
+      },
+      "revenue_trend": {
+        "type": "object"
+      },
+      "customer_acquisition_count": {
+        "type": "float64"
+      },
+      "customer_churn_count": {
+        "type": "float64"
+      }
+    },
+    "monthly_attrs": {
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "monthly_revenue": {
+        "type": "float64"
+      },
+      "monthly_transaction_count": {
+        "type": "int64"
+      },
+      "monthly_unique_customers": {
+        "type": "int64"
+      }
+    },
+    "product_month_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_date": {
+        "type": "object"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "customer_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      },
+      "product_lifecycle_stage": {
+        "type": "object"
+      },
+      "cross_sell_frequency": {
+        "type": "float64"
+      }
+    },
+    "product_month_attrs": {
+      "product_id": {
+        "type": "object"
+      },
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "total_units_sold": {
+        "type": "int64"
+      },
+      "total_revenue": {
+        "type": "float64"
+      },
+      "sales_velocity": {
+        "type": "float64"
+      },
+      "inventory_turnover_rate": {
+        "type": "float64"
+      }
+    },
+    "customer_profile_filters": {
+      "in_dt": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "in_product_id": {
+        "type": "object"
+      },
+      "in_quantity": {
+        "type": "float32"
+      },
+      "in_price_total": {
+        "type": "float32"
+      },
+      "in_trans_type": {
+        "type": "object"
+      },
+      "in_customer_id": {
+        "type": "object"
+      },
+      "in_description": {
+        "type": "object"
+      },
+      "in_category": {
+        "type": "object"
+      },
+      "in_unit_type": {
+        "type": "object"
+      },
+      "in_stock": {
+        "type": "float32"
+      },
+      "in_cost_unit": {
+        "type": "float32"
+      },
+      "in_cost_total": {
+        "type": "float32"
+      },
+      "in_price_unit": {
+        "type": "float32"
+      },
+      "in_discount_total": {
+        "type": "float32"
+      },
+      "in_commission_total": {
+        "type": "float32"
+      },
+      "in_margin": {
+        "type": "float32"
+      },
+      "timestamp": {
+        "type": "datetime64",
+        "format": "iso8601"
+      },
+      "hour": {
+        "type": "int64"
+      },
+      "minute": {
+        "type": "int64"
+      },
+      "is_morning": {
+        "type": "bool"
+      },
+      "is_afternoon": {
+        "type": "bool"
+      },
+      "is_evening": {
+        "type": "bool"
+      },
+      "is_night": {
+        "type": "bool"
+      },
+      "dt_year": {
+        "type": "int64"
+      },
+      "dt_month": {
+        "type": "int64"
+      },
+      "dt_day": {
+        "type": "int64"
+      },
+      "dt_date": {
+        "type": "object"
+      },
+      "dt_weekday": {
+        "type": "int64"
+      },
+      "dt_weekday_name": {
+        "type": "object"
+      },
+      "dt_weekofyear": {
+        "type": "int64"
+      },
+      "dt_quarter": {
+        "type": "int64"
+      },
+      "dayofyear": {
+        "type": "int64"
+      },
+      "is_leap_year": {
+        "type": "bool"
+      },
+      "is_month_start": {
+        "type": "bool"
+      },
+      "is_month_end": {
+        "type": "bool"
+      },
+      "is_quarter_start": {
+        "type": "bool"
+      },
+      "is_quarter_end": {
+        "type": "bool"
+      },
+      "is_year_start": {
+        "type": "bool"
+      },
+      "is_year_end": {
+        "type": "bool"
+      },
+      "is_weekend": {
+        "type": "bool"
+      },
+      "trans_id": {
+        "type": "object"
+      },
+      "trans_type": {
+        "type": "object"
+      },
+      "product_id": {
+        "type": "object"
+      },
+      "description": {
+        "type": "object"
+      },
+      "category": {
+        "type": "object"
+      },
+      "unit_type": {
+        "type": "object"
+      },
+      "stock": {
+        "type": "float64"
+      },
+      "quantity": {
+        "type": "int64"
+      },
+      "cost_unit": {
+        "type": "float64"
+      },
+      "cost_total": {
+        "type": "float64"
+      },
+      "price_unit": {
+        "type": "float64"
+      },
+      "price_total": {
+        "type": "float64"
+      },
+      "margin_unit": {
+        "type": "float32"
+      },
+      "margin_unit_pct": {
+        "type": "float32"
+      },
+      "margin_unit_valid": {
+        "type": "bool"
+      },
+      "margin_total": {
+        "type": "float32"
+      },
+      "margin_total_pct": {
+        "type": "float32"
+      },
+      "margin_total_valid": {
+        "type": "bool"
+      }
+    },
+    "customer_profile_attrs": {
+      "customer_id": {
+        "type": "object"
+      },
+      "month_total_spent": {
+        "type": "float64"
+      },
+      "month_transaction_count": {
+        "type": "int64"
+      },
+      "month_items_purchased": {
+        "type": "int64"
+      },
+      "average_order_value": {
+        "type": "float64"
+      },
+      "favorite_products": {
+        "type": "object"
+      },
+      "preferred_shopping_day": {
+        "type": "object"
+      },
+      "preferred_shopping_time": {
+        "type": "object"
+      }
+    }
+  },
+  "saved_at": "2025-12-03T14:59:15.327515"
+}

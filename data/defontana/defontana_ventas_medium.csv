@@ -1,0 +1,501 @@
+Fecha Venta,Hora,Sucursal,Caja,Folio,Tipo Doc,RUT Cliente,Nombre Cliente,Código,Producto,Categoría,Cantidad,Precio Unit,Descuento %,Total Neto,IVA,Total,Forma Pago,Vendedor
+01-01-2024,19:21,Tienda Norte,Caja 1,259310,Boleta,66.666.666-6,Cliente General,SKU2955,Crema Corporal,Cuidado Personal,4,"11.144,00",0,"44.576,00","8.469,44","53.045,44",Crédito Visa,Juan Pérez
+01-01-2024,13:52,Local Mall Plaza,Caja 4,052222,Boleta,66.666.666-6,Cliente General,SKU7994,Esponjas Pack,Limpieza,1,"3.134,00",0,"3.134,00","595,46","3.729,46",Débito,Carlos Silva
+01-02-2024,17:57,Tienda Norte,Caja 3,866866,Factura,18.882.592-3,Felipe Jara García,SKU8872,Papel Higiénico x4,Limpieza,4,"4.715,00",0,"18.860,00","3.583,40","22.443,40",Efectivo,Juan Pérez
+01-02-2024,17:12,Local Centro,Caja 3,327807,Boleta,66.666.666-6,Cliente General,SKU6586,Crema 200ml,Lácteos,4,"3.359,00",5,"12.764,20","2.425,20","15.189,40",Efectivo,Luis Díaz
+01-03-2024,20:26,Local Centro,Caja 3,097481,Boleta,66.666.666-6,Cliente General,SKU9409,Esponjas Pack,Limpieza,5,"3.402,00",0,"17.010,00","3.231,90","20.241,90",Crédito Mastercard,Luis Díaz
+01-03-2024,21:34,Kiosco Estación,Caja 1,648569,Boleta,66.666.666-6,Cliente General,SKU8607,Yogurt Griego,Lácteos,1,"3.810,00",5,"3.619,50","687,71","4.307,20",Crédito Mastercard,Juan Pérez
+01-04-2024,20:14,Tienda Sur,Caja 1,657613,Boleta,66.666.666-6,Cliente General,SKU2664,Cerveza Lager,Bebidas,2,"7.829,00",0,"15.658,00","2.975,02","18.633,02",Crédito Visa,Ana Muñoz
+01-04-2024,21:24,Local Mall Plaza,Caja 2,947460,Factura,26.386.898-6,Patricia Rojas Rojas,SKU1214,Papel Higiénico x4,Limpieza,3,"4.766,00",0,"14.298,00","2.716,62","17.014,62",Transferencia,Patricia Rojas
+01-04-2024,19:13,Tienda Sur,Caja 4,844270,Boleta,66.666.666-6,Cliente General,SKU8140,Cerveza Lager,Bebidas,2,"1.940,00",0,"3.880,00","737,20","4.617,20",Débito,Carlos Silva
+01-04-2024,13:44,Local Mall Plaza,Caja 3,558376,Boleta,66.666.666-6,Cliente General,SKU5092,Té Negro,Alimentos,5,"3.677,00",5,"17.465,75","3.318,49","20.784,24",Débito,Luis Díaz
+01-05-2024,12:45,Local Costanera,Caja 2,596160,Boleta,66.666.666-6,Cliente General,SKU2033,Bolsas de Basura,Limpieza,3,"4.816,00",0,"14.448,00","2.745,12","17.193,12",Débito,Ana Muñoz
+01-05-2024,20:55,Tienda Norte,Caja 2,408704,Boleta,66.666.666-6,Cliente General,SKU2501,Arroz Grado 1,Alimentos,2,"4.757,00",10,"8.562,60","1.626,89","10.189,49",Transferencia,Carlos Silva
+01-06-2024,11:44,Local Centro,Caja 2,943196,Boleta,66.666.666-6,Cliente General,SKU8662,Coca-Cola 1.5L,Bebidas,1,"4.711,00",0,"4.711,00","895,09","5.606,09",Transferencia,Luis Díaz
+01-07-2024,13:48,Tienda Sur,Caja 1,131360,Boleta,66.666.666-6,Cliente General,SKU8172,Queso Gauda,Lácteos,5,"3.690,00",0,"18.450,00","3.505,50","21.955,50",Transferencia,María González
+01-08-2024,17:19,Local Costanera,Caja 2,405781,Boleta,66.666.666-6,Cliente General,SKU2953,Cloro 1L,Limpieza,2,"1.199,00",0,"2.398,00","455,62","2.853,62",Transferencia,Luis Díaz
+01-09-2024,17:39,Kiosco Estación,Caja 1,028576,Boleta,66.666.666-6,Cliente General,SKU8152,Cerveza Lager,Bebidas,4,"6.935,00",5,"26.353,00","5.007,07","31.360,07",Crédito Mastercard,Juan Pérez
+01-10-2024,20:30,Kiosco Estación,Caja 4,144254,Boleta,66.666.666-6,Cliente General,SKU9185,Mantequilla,Lácteos,5,"2.704,00",0,"13.520,00","2.568,80","16.088,80",Crédito Mastercard,Carlos Silva
+01-10-2024,20:14,Tienda Sur,Caja 3,370657,Boleta,66.666.666-6,Cliente General,SKU6429,Vino Tinto Reserva,Bebidas,5,"5.907,00",0,"29.535,00","5.611,65","35.146,65",Crédito Visa,Ana Muñoz
+01-10-2024,13:19,Tienda Norte,Caja 1,080826,Boleta,66.666.666-6,Cliente General,SKU2358,Quesillo 500g,Lácteos,1,"3.700,00",0,"3.700,00","703,00","4.403,00",Débito,María González
+01-11-2024,12:37,Local Mall Plaza,Caja 3,134340,Factura,14.736.592-6,Martín Jara Contreras,SKU2747,Aceite Vegetal,Alimentos,2,"1.517,00",10,"2.730,60","518,81","3.249,41",Efectivo,Patricia Rojas
+01-11-2024,12:20,Tienda Sur,Caja 4,058939,Boleta,66.666.666-6,Cliente General,SKU7194,Bolsas de Basura,Limpieza,1,"5.828,00",5,"5.536,60","1.051,95","6.588,55",Transferencia,Juan Pérez
+01-11-2024,09:30,Kiosco Estación,Caja 2,910178,Boleta,66.666.666-6,Cliente General,SKU2085,Queso Gauda,Lácteos,5,"3.138,00",0,"15.690,00","2.981,10","18.671,10",Débito,Juan Pérez
+02-01-2024,12:10,Local Centro,Caja 3,113160,Boleta,66.666.666-6,Cliente General,SKU4826,Queso Gauda,Lácteos,1,"1.180,00",0,"1.180,00","224,20","1.404,20",Crédito Mastercard,Luis Díaz
+02-01-2024,09:49,Local Centro,Caja 2,082288,Boleta,66.666.666-6,Cliente General,SKU9305,Pisco Especial,Bebidas,2,"1.628,00",0,"3.256,00","618,64","3.874,64",Efectivo,Luis Díaz
+02-02-2024,10:06,Kiosco Estación,Caja 1,241735,Factura,69.893.649-5,Daniela Hernández Garrido,SKU8322,Jugo Naranja 1L,Bebidas,1,"4.285,00",5,"4.070,75","773,44","4.844,19",Débito,María González
+02-03-2024,17:21,Kiosco Estación,Caja 3,327695,Boleta,66.666.666-6,Cliente General,SKU6580,Galletas Surtidas,Alimentos,5,"1.386,00",0,"6.930,00","1.316,70","8.246,70",Transferencia,Ana Muñoz
+02-05-2024,14:03,Tienda Sur,Caja 4,425015,Boleta,66.666.666-6,Cliente General,SKU7756,Jabón Líquido,Cuidado Personal,1,"1.925,00",0,"1.925,00","365,75","2.290,75",Crédito Visa,Juan Pérez
+02-05-2024,13:39,Local Centro,Caja 3,552655,Factura,29.435.319-4,José Jara Muñoz,SKU1317,Pasta Dental,Cuidado Personal,3,"9.168,00",10,"24.753,60","4.703,18","29.456,78",Efectivo,Luis Díaz
+02-05-2024,11:15,Local Centro,Caja 3,802793,Boleta,66.666.666-6,Cliente General,SKU7647,Papel Higiénico x4,Limpieza,4,"5.488,00",10,"19.756,80","3.753,79","23.510,59",Crédito Mastercard,Patricia Rojas
+02-05-2024,18:22,Local Mall Plaza,Caja 4,292116,Boleta,66.666.666-6,Cliente General,SKU3908,Cloro 1L,Limpieza,3,"1.560,00",0,"4.680,00","889,20","5.569,20",Crédito Mastercard,Patricia Rojas
+02-08-2024,16:18,Local Mall Plaza,Caja 2,708488,Boleta,66.666.666-6,Cliente General,SKU2951,Quesillo 500g,Lácteos,3,"1.145,00",0,"3.435,00","652,65","4.087,65",Transferencia,Luis Díaz
+02-08-2024,18:08,Local Centro,Caja 3,837114,Boleta,66.666.666-6,Cliente General,SKU8371,Coca-Cola 1.5L,Bebidas,3,"2.555,00",5,"7.281,75","1.383,53","8.665,28",Crédito Mastercard,Luis Díaz
+02-09-2024,20:34,Local Mall Plaza,Caja 4,096258,Boleta,66.666.666-6,Cliente General,SKU5003,Cerveza Lager,Bebidas,2,"5.254,00",5,"9.982,60","1.896,69","11.879,29",Efectivo,Luis Díaz
+02-10-2024,20:15,Tienda Norte,Caja 3,642607,Boleta,66.666.666-6,Cliente General,SKU9140,Arroz Grado 1,Alimentos,3,"3.307,00",0,"9.921,00","1.884,99","11.805,99",Transferencia,María González
+03-01-2024,14:33,Tienda Sur,Caja 2,869684,Factura,75.000.410-5,Andrés Sepúlveda Díaz,SKU5901,Papel Higiénico x4,Limpieza,3,"2.771,00",5,"7.897,35","1.500,50","9.397,85",Débito,Ana Muñoz
+03-01-2024,17:57,Local Costanera,Caja 1,838224,Factura,82.665.737-5,Patricia Jara Contreras,SKU9000,Bolsas de Basura,Limpieza,1,"1.613,00",0,"1.613,00","306,47","1.919,47",Transferencia,Carlos Silva
+03-02-2024,21:36,Local Costanera,Caja 4,744370,Boleta,66.666.666-6,Cliente General,SKU8141,Shampoo 400ml,Cuidado Personal,1,"8.542,00",0,"8.542,00","1.622,98","10.164,98",Efectivo,Luis Díaz
+03-03-2024,20:49,Kiosco Estación,Caja 4,083409,Boleta,66.666.666-6,Cliente General,SKU5689,Mantequilla 250g,Alimentos,3,"4.449,00",0,"13.347,00","2.535,93","15.882,93",Débito,Ana Muñoz
+03-03-2024,17:17,Local Centro,Caja 2,349263,Boleta,66.666.666-6,Cliente General,SKU3352,Harina Sin Polvos,Alimentos,2,"1.650,00",5,"3.135,00","595,65","3.730,65",Efectivo,Luis Díaz
+03-04-2024,14:57,Tienda Sur,Caja 4,453886,Boleta,66.666.666-6,Cliente General,SKU1299,Leche Entera 1L,Alimentos,4,"1.075,00",0,"4.300,00","817,00","5.117,00",Efectivo,María González
+03-05-2024,19:29,Kiosco Estación,Caja 2,797987,Boleta,66.666.666-6,Cliente General,SKU4594,Jugo Naranja 1L,Bebidas,2,"1.962,00",0,"3.924,00","745,56","4.669,56",Efectivo,Ana Muñoz
+03-05-2024,12:19,Local Centro,Caja 1,057185,Factura,30.718.449-4,Carlos Araya Núñez,SKU1557,Desinfectante,Limpieza,4,"5.786,00",0,"23.144,00","4.397,36","27.541,36",Transferencia,María González
+03-05-2024,09:23,Tienda Norte,Caja 2,229861,Boleta,66.666.666-6,Cliente General,SKU6630,Yogurt Griego,Lácteos,2,"1.347,00",0,"2.694,00","511,86","3.205,86",Crédito Mastercard,Patricia Rojas
+03-07-2024,19:31,Local Mall Plaza,Caja 1,464971,Factura,74.858.761-6,Catalina Muñoz Sepúlveda,SKU8264,Jabón Líquido,Cuidado Personal,1,"6.481,00",0,"6.481,00","1.231,39","7.712,39",Transferencia,Luis Díaz
+03-07-2024,11:59,Tienda Norte,Caja 2,049001,Boleta,66.666.666-6,Cliente General,SKU2649,Galletas Surtidas,Alimentos,4,"3.142,00",0,"12.568,00","2.387,92","14.955,92",Crédito Mastercard,María González
+03-07-2024,16:30,Tienda Norte,Caja 1,660809,Boleta,66.666.666-6,Cliente General,SKU8146,Cerveza Lager,Bebidas,5,"6.366,00",5,"30.238,50","5.745,32","35.983,82",Crédito Visa,Ana Muñoz
+03-08-2024,13:52,Kiosco Estación,Caja 4,761702,Boleta,66.666.666-6,Cliente General,SKU7199,Desinfectante,Limpieza,1,"1.228,00",0,"1.228,00","233,32","1.461,32",Crédito Mastercard,Juan Pérez
+03-09-2024,15:53,Local Centro,Caja 3,786489,Boleta,66.666.666-6,Cliente General,SKU1093,Pan Marraqueta,Alimentos,3,"4.490,00",0,"13.470,00","2.559,30","16.029,30",Efectivo,Carlos Silva
+03-09-2024,20:50,Local Mall Plaza,Caja 3,143080,Boleta,66.666.666-6,Cliente General,SKU6378,Pasta Dental,Cuidado Personal,3,"6.921,00",0,"20.763,00","3.944,97","24.707,97",Débito,Ana Muñoz
+03-10-2024,20:46,Tienda Sur,Caja 4,263731,Boleta,66.666.666-6,Cliente General,SKU4684,Pañales Talla M,Cuidado Personal,4,"9.516,00",0,"38.064,00","7.232,16","45.296,16",Transferencia,María González
+03-10-2024,10:00,Kiosco Estación,Caja 1,723747,Factura,89.175.686-0,Martín Díaz Vera,SKU7099,Toallas de Papel,Limpieza,5,"3.001,00",0,"15.005,00","2.850,95","17.855,95",Crédito Visa,Ana Muñoz
+03-10-2024,18:09,Kiosco Estación,Caja 2,619478,Boleta,66.666.666-6,Cliente General,SKU7260,Salsa de Tomate,Alimentos,2,"2.356,00",5,"4.476,40","850,52","5.326,92",Crédito Visa,Juan Pérez
+03-11-2024,17:25,Local Mall Plaza,Caja 2,323184,Boleta,66.666.666-6,Cliente General,SKU4545,Esponjas Pack,Limpieza,2,"1.806,00",0,"3.612,00","686,28","4.298,28",Crédito Mastercard,Juan Pérez
+03-11-2024,09:01,Local Costanera,Caja 2,944517,Boleta,66.666.666-6,Cliente General,SKU4197,Harina Sin Polvos,Alimentos,5,"4.284,00",0,"21.420,00","4.069,80","25.489,80",Débito,Carlos Silva
+03-11-2024,11:16,Tienda Norte,Caja 2,288274,Boleta,66.666.666-6,Cliente General,SKU4245,Quesillo 500g,Lácteos,4,"2.784,00",0,"11.136,00","2.115,84","13.251,84",Débito,Carlos Silva
+04-01-2024,13:47,Tienda Sur,Caja 4,602037,Boleta,66.666.666-6,Cliente General,SKU4686,Café Instantáneo,Alimentos,3,"4.031,00",5,"11.488,35","2.182,79","13.671,14",Crédito Mastercard,Carlos Silva
+04-01-2024,18:53,Local Centro,Caja 2,951064,Boleta,66.666.666-6,Cliente General,SKU2737,Bebida Energética,Bebidas,5,"5.924,00",0,"29.620,00","5.627,80","35.247,80",Crédito Visa,María González
+04-02-2024,17:09,Tienda Norte,Caja 2,176257,Boleta,66.666.666-6,Cliente General,SKU4848,Quesillo 500g,Lácteos,4,"2.200,00",10,"7.920,00","1.504,80","9.424,80",Transferencia,Ana Muñoz
+04-03-2024,13:12,Tienda Sur,Caja 4,471148,Boleta,66.666.666-6,Cliente General,SKU5513,Lavalozas 750ml,Limpieza,3,"2.427,00",0,"7.281,00","1.383,39","8.664,39",Crédito Visa,Carlos Silva
+04-03-2024,16:24,Local Centro,Caja 3,457797,Boleta,66.666.666-6,Cliente General,SKU3367,Cerveza Lager,Bebidas,1,"1.570,00",10,"1.413,00","268,47","1.681,47",Débito,Juan Pérez
+04-03-2024,15:29,Kiosco Estación,Caja 2,231843,Boleta,66.666.666-6,Cliente General,SKU4418,Azúcar Blanca,Alimentos,2,"1.106,00",0,"2.212,00","420,28","2.632,28",Crédito Visa,Juan Pérez
+04-04-2024,10:43,Local Mall Plaza,Caja 3,377343,Boleta,66.666.666-6,Cliente General,SKU8340,Desinfectante,Limpieza,1,"4.453,00",0,"4.453,00","846,07","5.299,07",Efectivo,Ana Muñoz
+04-05-2024,17:39,Tienda Norte,Caja 1,466517,Boleta,66.666.666-6,Cliente General,SKU4214,Vino Tinto Reserva,Bebidas,5,"2.485,00",0,"12.425,00","2.360,75","14.785,75",Transferencia,Juan Pérez
+04-05-2024,18:44,Tienda Sur,Caja 3,391402,Boleta,66.666.666-6,Cliente General,SKU1342,Desodorante,Cuidado Personal,5,"5.423,00",0,"27.115,00","5.151,85","32.266,85",Crédito Mastercard,María González
+04-06-2024,14:50,Local Mall Plaza,Caja 3,386050,Boleta,66.666.666-6,Cliente General,SKU9164,Esponjas Pack,Limpieza,5,"3.277,00",0,"16.385,00","3.113,15","19.498,15",Transferencia,Patricia Rojas
+04-08-2024,12:15,Tienda Norte,Caja 4,829116,Boleta,66.666.666-6,Cliente General,SKU3576,Bebida Energética,Bebidas,1,"2.839,00",0,"2.839,00","539,41","3.378,41",Transferencia,Luis Díaz
+04-08-2024,20:27,Kiosco Estación,Caja 2,809223,Boleta,66.666.666-6,Cliente General,SKU8450,Pisco Especial,Bebidas,2,"2.505,00",0,"5.010,00","951,90","5.961,90",Crédito Mastercard,Ana Muñoz
+04-08-2024,20:11,Local Costanera,Caja 2,234633,Boleta,66.666.666-6,Cliente General,SKU2064,Crema Corporal,Cuidado Personal,2,"1.550,00",0,"3.100,00","589,00","3.689,00",Crédito Mastercard,Ana Muñoz
+04-09-2024,11:56,Tienda Sur,Caja 2,520477,Boleta,66.666.666-6,Cliente General,SKU2058,Toallas Húmedas,Cuidado Personal,5,"5.021,00",0,"25.105,00","4.769,95","29.874,95",Transferencia,María González
+04-10-2024,21:09,Local Centro,Caja 4,624832,Boleta,66.666.666-6,Cliente General,SKU2121,Quesillo 500g,Lácteos,3,"3.694,00",5,"10.527,90","2.000,30","12.528,20",Débito,Carlos Silva
+04-11-2024,12:16,Local Mall Plaza,Caja 3,077224,Boleta,66.666.666-6,Cliente General,SKU5232,Fideos Spaghetti,Alimentos,4,"1.373,00",0,"5.492,00","1.043,48","6.535,48",Transferencia,Patricia Rojas
+04-11-2024,17:52,Local Mall Plaza,Caja 4,608557,Boleta,66.666.666-6,Cliente General,SKU9406,Bebida Energética,Bebidas,3,"1.463,00",5,"4.169,55","792,21","4.961,76",Efectivo,María González
+05-01-2024,12:16,Local Mall Plaza,Caja 2,686472,Boleta,66.666.666-6,Cliente General,SKU4632,Pasta Dental,Cuidado Personal,1,"6.141,00",0,"6.141,00","1.166,79","7.307,79",Crédito Visa,Luis Díaz
+05-01-2024,12:17,Tienda Norte,Caja 3,243192,Boleta,66.666.666-6,Cliente General,SKU8903,Jabón Líquido,Cuidado Personal,5,"1.712,00",0,"8.560,00","1.626,40","10.186,40",Efectivo,Patricia Rojas
+05-03-2024,19:57,Local Costanera,Caja 3,177741,Boleta,66.666.666-6,Cliente General,SKU4021,Mantequilla 250g,Alimentos,3,"1.600,00",5,"4.560,00","866,40","5.426,40",Débito,Juan Pérez
+05-04-2024,13:09,Local Centro,Caja 4,253263,Factura,95.482.625-2,Ricardo Rodríguez Muñoz,SKU7868,Mermelada Frutilla,Alimentos,1,"1.943,00",5,"1.845,85","350,71","2.196,56",Crédito Visa,Ana Muñoz
+05-05-2024,19:11,Local Mall Plaza,Caja 3,263275,Factura,59.653.722-7,Juan Hernández Muñoz,SKU2189,Shampoo 400ml,Cuidado Personal,5,"3.573,00",0,"17.865,00","3.394,35","21.259,35",Efectivo,Juan Pérez
+05-05-2024,19:39,Tienda Sur,Caja 3,181731,Boleta,66.666.666-6,Cliente General,SKU2101,Yogurt Griego,Lácteos,4,"2.420,00",0,"9.680,00","1.839,20","11.519,20",Débito,María González
+05-05-2024,20:28,Local Mall Plaza,Caja 4,297014,Boleta,66.666.666-6,Cliente General,SKU2626,Leche Descremada,Lácteos,1,"2.712,00",0,"2.712,00","515,28","3.227,28",Débito,Luis Díaz
+05-05-2024,17:56,Tienda Norte,Caja 4,395529,Boleta,66.666.666-6,Cliente General,SKU7488,Salsa de Tomate,Alimentos,4,"4.331,00",5,"16.457,80","3.126,98","19.584,78",Crédito Mastercard,Juan Pérez
+05-06-2024,17:04,Local Costanera,Caja 4,512591,Boleta,66.666.666-6,Cliente General,SKU1704,Mantequilla 250g,Alimentos,5,"4.337,00",0,"21.685,00","4.120,15","25.805,15",Crédito Mastercard,Ana Muñoz
+05-06-2024,18:26,Tienda Norte,Caja 4,000688,Boleta,66.666.666-6,Cliente General,SKU3320,Mantequilla 250g,Alimentos,4,"2.257,00",0,"9.028,00","1.715,32","10.743,32",Crédito Visa,Carlos Silva
+05-06-2024,12:10,Tienda Sur,Caja 1,444114,Boleta,66.666.666-6,Cliente General,SKU8952,Jabón Líquido,Cuidado Personal,5,"10.195,00",0,"50.975,00","9.685,25","60.660,25",Transferencia,Patricia Rojas
+05-06-2024,16:01,Tienda Sur,Caja 2,492786,Boleta,66.666.666-6,Cliente General,SKU5762,Bolsas de Basura,Limpieza,5,"1.122,00",0,"5.610,00","1.065,90","6.675,90",Transferencia,Carlos Silva
+05-07-2024,19:56,Tienda Norte,Caja 4,339081,Boleta,66.666.666-6,Cliente General,SKU2180,Té Negro,Alimentos,4,"1.542,00",10,"5.551,20","1.054,73","6.605,93",Crédito Mastercard,Luis Díaz
+05-07-2024,12:39,Local Centro,Caja 3,113479,Boleta,66.666.666-6,Cliente General,SKU9504,Shampoo 400ml,Cuidado Personal,4,"4.266,00",0,"17.064,00","3.242,16","20.306,16",Crédito Mastercard,Juan Pérez
+05-07-2024,11:21,Kiosco Estación,Caja 1,707877,Boleta,66.666.666-6,Cliente General,SKU6474,Yogurt Natural,Lácteos,2,"2.791,00",0,"5.582,00","1.060,58","6.642,58",Débito,Ana Muñoz
+05-09-2024,10:00,Kiosco Estación,Caja 1,765249,Boleta,66.666.666-6,Cliente General,SKU5300,Toallas Húmedas,Cuidado Personal,2,"11.423,00",10,"20.561,40","3.906,67","24.468,07",Crédito Visa,Ana Muñoz
+05-10-2024,21:07,Kiosco Estación,Caja 1,141353,Boleta,66.666.666-6,Cliente General,SKU9641,Pasta Dental,Cuidado Personal,3,"1.658,00",5,"4.725,30","897,81","5.623,11",Transferencia,Carlos Silva
+05-10-2024,09:16,Local Costanera,Caja 4,162143,Factura,59.971.269-0,Javiera Bravo Garrido,SKU3014,Leche Descremada,Lácteos,5,"2.199,00",0,"10.995,00","2.089,05","13.084,05",Transferencia,Ana Muñoz
+05-11-2024,21:29,Kiosco Estación,Caja 1,088637,Factura,38.216.975-1,José Espinoza Araya,SKU3596,Shampoo 400ml,Cuidado Personal,1,"7.799,00",0,"7.799,00","1.481,81","9.280,81",Crédito Mastercard,Ana Muñoz
+06-01-2024,17:05,Kiosco Estación,Caja 3,568782,Boleta,66.666.666-6,Cliente General,SKU2958,Jugo Naranja 1L,Bebidas,5,"1.125,00",0,"5.625,00","1.068,75","6.693,75",Efectivo,Luis Díaz
+06-02-2024,19:17,Local Mall Plaza,Caja 4,618331,Boleta,66.666.666-6,Cliente General,SKU6715,Yogurt Natural,Lácteos,2,"3.063,00",10,"5.513,40","1.047,55","6.560,95",Crédito Mastercard,Ana Muñoz
+06-03-2024,13:12,Local Mall Plaza,Caja 1,512398,Boleta,66.666.666-6,Cliente General,SKU9148,Esponjas Pack,Limpieza,4,"3.094,00",10,"11.138,40","2.116,30","13.254,70",Transferencia,Carlos Silva
+06-04-2024,17:00,Kiosco Estación,Caja 1,218564,Boleta,66.666.666-6,Cliente General,SKU4082,Néctar Durazno,Bebidas,1,"4.992,00",0,"4.992,00","948,48","5.940,48",Efectivo,Luis Díaz
+06-05-2024,18:54,Local Mall Plaza,Caja 3,881131,Boleta,66.666.666-6,Cliente General,SKU8198,Queso Gauda,Lácteos,3,"1.712,00",0,"5.136,00","975,84","6.111,84",Débito,Juan Pérez
+06-06-2024,20:08,Kiosco Estación,Caja 3,702857,Factura,76.068.245-4,Martín Sepúlveda Díaz,SKU5546,Mantequilla 250g,Alimentos,2,"507,00",10,"912,60","173,39","1.085,99",Crédito Visa,Ana Muñoz
+06-07-2024,21:15,Kiosco Estación,Caja 3,675294,Boleta,66.666.666-6,Cliente General,SKU9302,Mantequilla,Lácteos,1,"1.085,00",0,"1.085,00","206,15","1.291,15",Transferencia,Luis Díaz
+06-08-2024,18:43,Local Centro,Caja 2,078044,Boleta,66.666.666-6,Cliente General,SKU9136,Harina Sin Polvos,Alimentos,1,"1.260,00",0,"1.260,00","239,40","1.499,40",Crédito Mastercard,Juan Pérez
+06-09-2024,15:53,Tienda Norte,Caja 3,071791,Factura,45.935.130-2,Claudia Pérez López,SKU5558,Desodorante,Cuidado Personal,4,"3.426,00",5,"13.018,80","2.473,57","15.492,37",Efectivo,María González
+06-10-2024,13:16,Local Mall Plaza,Caja 4,751910,Boleta,66.666.666-6,Cliente General,SKU4677,Mantequilla,Lácteos,5,"2.961,00",10,"13.324,50","2.531,66","15.856,16",Crédito Visa,Ana Muñoz
+06-10-2024,12:41,Local Centro,Caja 2,853120,Factura,25.022.662-4,Pedro Valenzuela Fuentes,SKU1682,Agua Mineral 1L,Bebidas,4,"3.372,00",5,"12.813,60","2.434,58","15.248,18",Débito,Patricia Rojas
+06-10-2024,21:30,Local Mall Plaza,Caja 2,759629,Boleta,66.666.666-6,Cliente General,SKU4101,Yogurt Griego,Lácteos,4,"1.464,00",0,"5.856,00","1.112,64","6.968,64",Transferencia,Carlos Silva
+06-11-2024,20:55,Local Mall Plaza,Caja 4,518866,Boleta,66.666.666-6,Cliente General,SKU6213,Pasta Dental,Cuidado Personal,4,"4.255,00",0,"17.020,00","3.233,80","20.253,80",Crédito Mastercard,María González
+07-01-2024,17:37,Tienda Sur,Caja 4,527214,Factura,17.959.085-9,Ana Araya García,SKU2586,Vino Tinto Reserva,Bebidas,1,"2.288,00",10,"2.059,20","391,25","2.450,45",Efectivo,Ana Muñoz
+07-02-2024,21:43,Tienda Norte,Caja 2,155530,Boleta,66.666.666-6,Cliente General,SKU8877,Leche Descremada,Lácteos,2,"2.940,00",5,"5.586,00","1.061,34","6.647,34",Débito,Ana Muñoz
+07-02-2024,15:26,Tienda Sur,Caja 3,884993,Boleta,66.666.666-6,Cliente General,SKU7728,Mantequilla,Lácteos,1,"1.195,00",0,"1.195,00","227,05","1.422,05",Débito,Ana Muñoz
+07-02-2024,09:11,Tienda Sur,Caja 1,018082,Boleta,66.666.666-6,Cliente General,SKU3110,Fideos Spaghetti,Alimentos,1,"2.052,00",0,"2.052,00","389,88","2.441,88",Efectivo,Carlos Silva
+07-03-2024,13:44,Tienda Norte,Caja 2,262782,Boleta,66.666.666-6,Cliente General,SKU7414,Pasta Dental,Cuidado Personal,4,"11.156,00",0,"44.624,00","8.478,56","53.102,56",Débito,Juan Pérez
+07-04-2024,13:00,Tienda Sur,Caja 3,590833,Boleta,66.666.666-6,Cliente General,SKU2620,Desodorante,Cuidado Personal,2,"7.805,00",0,"15.610,00","2.965,90","18.575,90",Crédito Visa,María González
+07-04-2024,11:12,Local Costanera,Caja 3,768930,Boleta,66.666.666-6,Cliente General,SKU7955,Galletas Surtidas,Alimentos,5,"2.238,00",0,"11.190,00","2.126,10","13.316,10",Transferencia,Ana Muñoz
+07-05-2024,20:23,Local Mall Plaza,Caja 1,146945,Boleta,66.666.666-6,Cliente General,SKU6096,Cloro 1L,Limpieza,2,"2.281,00",0,"4.562,00","866,78","5.428,78",Débito,María González
+07-06-2024,17:14,Local Centro,Caja 4,464022,Boleta,66.666.666-6,Cliente General,SKU5173,Toallas Húmedas,Cuidado Personal,4,"10.825,00",0,"43.300,00","8.227,00","51.527,00",Débito,María González
+07-06-2024,21:52,Tienda Sur,Caja 1,561224,Boleta,66.666.666-6,Cliente General,SKU4011,Té Negro,Alimentos,2,"754,00",10,"1.357,20","257,87","1.615,07",Crédito Visa,Patricia Rojas
+07-07-2024,21:19,Local Centro,Caja 2,814607,Boleta,66.666.666-6,Cliente General,SKU3532,Néctar Durazno,Bebidas,1,"3.854,00",0,"3.854,00","732,26","4.586,26",Crédito Mastercard,María González
+07-07-2024,14:12,Tienda Norte,Caja 4,996565,Boleta,66.666.666-6,Cliente General,SKU3557,Mantequilla,Lácteos,3,"2.907,00",5,"8.284,95","1.574,14","9.859,09",Efectivo,Juan Pérez
+07-08-2024,16:31,Tienda Sur,Caja 2,258833,Boleta,66.666.666-6,Cliente General,SKU2876,Coca-Cola 1.5L,Bebidas,2,"2.239,00",0,"4.478,00","850,82","5.328,82",Crédito Visa,Ana Muñoz
+07-09-2024,18:32,Local Mall Plaza,Caja 4,939643,Factura,96.744.621-1,Jorge Martínez Martínez,SKU4111,Arroz Grado 1,Alimentos,2,"4.837,00",0,"9.674,00","1.838,06","11.512,06",Transferencia,María González
+07-09-2024,19:20,Local Costanera,Caja 4,426728,Boleta,66.666.666-6,Cliente General,SKU3084,Pasta Dental,Cuidado Personal,3,"8.145,00",5,"23.213,25","4.410,52","27.623,77",Transferencia,María González
+07-09-2024,15:29,Tienda Sur,Caja 2,700691,Boleta,66.666.666-6,Cliente General,SKU9382,Esponjas Pack,Limpieza,1,"3.419,00",0,"3.419,00","649,61","4.068,61",Transferencia,Patricia Rojas
+07-10-2024,18:10,Kiosco Estación,Caja 1,421620,Factura,33.062.606-2,Rosa Garrido Pérez,SKU1768,Leche Entera 1L,Alimentos,3,"1.932,00",0,"5.796,00","1.101,24","6.897,24",Débito,Patricia Rojas
+07-10-2024,19:32,Kiosco Estación,Caja 4,230409,Boleta,66.666.666-6,Cliente General,SKU6354,Cerveza Lager,Bebidas,1,"2.247,00",0,"2.247,00","426,93","2.673,93",Efectivo,Luis Díaz
+07-10-2024,17:47,Local Centro,Caja 2,990916,Factura,26.019.400-3,Valentina Reyes García,SKU6352,Queso Gauda,Lácteos,1,"2.342,00",0,"2.342,00","444,98","2.786,98",Efectivo,Carlos Silva
+07-10-2024,15:34,Local Centro,Caja 4,658973,Boleta,66.666.666-6,Cliente General,SKU4894,Néctar Durazno,Bebidas,3,"4.257,00",10,"11.493,90","2.183,84","13.677,74",Crédito Visa,Luis Díaz
+07-11-2024,18:05,Local Costanera,Caja 1,651657,Boleta,66.666.666-6,Cliente General,SKU4914,Agua Mineral 1L,Bebidas,2,"6.695,00",5,"12.720,50","2.416,89","15.137,40",Crédito Visa,Carlos Silva
+07-11-2024,21:44,Tienda Norte,Caja 3,338785,Boleta,66.666.666-6,Cliente General,SKU3498,Pisco Especial,Bebidas,3,"3.313,00",0,"9.939,00","1.888,41","11.827,41",Crédito Visa,Juan Pérez
+08-01-2024,10:13,Kiosco Estación,Caja 3,423966,Boleta,66.666.666-6,Cliente General,SKU7008,Fideos Spaghetti,Alimentos,5,"851,00",0,"4.255,00","808,45","5.063,45",Débito,Ana Muñoz
+08-01-2024,12:14,Kiosco Estación,Caja 4,120525,Factura,62.347.378-3,Pablo Torres Rojas,SKU9433,Papel Higiénico x4,Limpieza,3,"1.459,00",0,"4.377,00","831,63","5.208,63",Crédito Mastercard,Ana Muñoz
+08-01-2024,14:48,Tienda Norte,Caja 1,195545,Boleta,66.666.666-6,Cliente General,SKU8886,Atún en Agua,Alimentos,2,"3.543,00",10,"6.377,40","1.211,71","7.589,11",Crédito Visa,Luis Díaz
+08-01-2024,10:54,Tienda Norte,Caja 1,200815,Boleta,66.666.666-6,Cliente General,SKU9042,Shampoo 400ml,Cuidado Personal,1,"8.444,00",5,"8.021,80","1.524,14","9.545,94",Efectivo,Luis Díaz
+08-02-2024,21:38,Tienda Sur,Caja 2,574471,Boleta,66.666.666-6,Cliente General,SKU1113,Yogurt Griego,Lácteos,2,"1.738,00",0,"3.476,00","660,44","4.136,44",Crédito Visa,Ana Muñoz
+08-02-2024,12:08,Kiosco Estación,Caja 1,031903,Boleta,66.666.666-6,Cliente General,SKU2805,Pisco Especial,Bebidas,4,"3.797,00",10,"13.669,20","2.597,15","16.266,35",Transferencia,María González
+08-03-2024,14:17,Local Costanera,Caja 2,902576,Factura,46.522.238-7,Miguel Araya Hernández,SKU8926,Pasta Dental,Cuidado Personal,5,"6.251,00",0,"31.255,00","5.938,45","37.193,45",Crédito Mastercard,Carlos Silva
+08-04-2024,14:55,Kiosco Estación,Caja 1,782749,Boleta,66.666.666-6,Cliente General,SKU9255,Detergente Líquido,Limpieza,4,"2.850,00",5,"10.830,00","2.057,70","12.887,70",Débito,Carlos Silva
+08-05-2024,11:18,Kiosco Estación,Caja 2,513343,Boleta,66.666.666-6,Cliente General,SKU5367,Pasta Dental,Cuidado Personal,3,"6.289,00",0,"18.867,00","3.584,73","22.451,73",Transferencia,María González
+08-07-2024,10:19,Local Centro,Caja 1,360657,Boleta,66.666.666-6,Cliente General,SKU8596,Pañales Talla M,Cuidado Personal,1,"6.718,00",0,"6.718,00","1.276,42","7.994,42",Efectivo,Carlos Silva
+08-08-2024,10:31,Tienda Sur,Caja 2,400117,Boleta,66.666.666-6,Cliente General,SKU6095,Esponjas Pack,Limpieza,3,"4.036,00",5,"11.502,60","2.185,49","13.688,09",Efectivo,Luis Díaz
+08-09-2024,19:57,Tienda Norte,Caja 1,201601,Boleta,66.666.666-6,Cliente General,SKU7665,Desodorante,Cuidado Personal,4,"9.796,00",0,"39.184,00","7.444,96","46.628,96",Transferencia,Luis Díaz
+08-10-2024,13:28,Local Centro,Caja 3,973946,Boleta,66.666.666-6,Cliente General,SKU7223,Yogurt Griego,Lácteos,5,"2.381,00",0,"11.905,00","2.261,95","14.166,95",Débito,Patricia Rojas
+08-10-2024,15:41,Tienda Norte,Caja 4,669286,Factura,60.257.434-2,Felipe González Reyes,SKU7463,Néctar Durazno,Bebidas,3,"1.745,00",0,"5.235,00","994,65","6.229,65",Transferencia,Carlos Silva
+08-10-2024,15:25,Local Centro,Caja 2,038851,Boleta,66.666.666-6,Cliente General,SKU4182,Vino Tinto Reserva,Bebidas,3,"6.089,00",0,"18.267,00","3.470,73","21.737,73",Crédito Visa,Luis Díaz
+08-11-2024,17:55,Tienda Sur,Caja 1,285522,Boleta,66.666.666-6,Cliente General,SKU8610,Desinfectante,Limpieza,5,"4.684,00",0,"23.420,00","4.449,80","27.869,80",Crédito Visa,Patricia Rojas
+08-11-2024,11:58,Kiosco Estación,Caja 4,897341,Boleta,66.666.666-6,Cliente General,SKU7129,Harina Sin Polvos,Alimentos,5,"1.312,00",0,"6.560,00","1.246,40","7.806,40",Crédito Mastercard,María González
+09-01-2024,13:49,Kiosco Estación,Caja 2,063905,Boleta,66.666.666-6,Cliente General,SKU5881,Esponjas Pack,Limpieza,5,"4.666,00",0,"23.330,00","4.432,70","27.762,70",Crédito Mastercard,Ana Muñoz
+09-01-2024,15:25,Tienda Sur,Caja 4,790854,Boleta,66.666.666-6,Cliente General,SKU5074,Yogurt Griego,Lácteos,2,"2.137,00",0,"4.274,00","812,06","5.086,06",Débito,Ana Muñoz
+09-03-2024,14:55,Local Centro,Caja 3,497461,Boleta,66.666.666-6,Cliente General,SKU3378,Queso Gauda,Lácteos,3,"1.304,00",0,"3.912,00","743,28","4.655,28",Efectivo,Ana Muñoz
+09-03-2024,20:59,Local Mall Plaza,Caja 3,716841,Boleta,66.666.666-6,Cliente General,SKU1939,Lavalozas 750ml,Limpieza,2,"2.320,00",0,"4.640,00","881,60","5.521,60",Débito,María González
+09-03-2024,14:37,Tienda Norte,Caja 1,453937,Boleta,66.666.666-6,Cliente General,SKU9917,Toallas Húmedas,Cuidado Personal,1,"9.601,00",0,"9.601,00","1.824,19","11.425,19",Débito,María González
+09-03-2024,16:04,Kiosco Estación,Caja 3,869009,Boleta,66.666.666-6,Cliente General,SKU3384,Yogurt Griego,Lácteos,2,"1.936,00",0,"3.872,00","735,68","4.607,68",Crédito Mastercard,Carlos Silva
+09-04-2024,20:34,Local Costanera,Caja 1,995716,Boleta,66.666.666-6,Cliente General,SKU9076,Crema Corporal,Cuidado Personal,5,"7.681,00",0,"38.405,00","7.296,95","45.701,95",Crédito Mastercard,Carlos Silva
+09-05-2024,12:36,Local Centro,Caja 4,495724,Factura,51.598.456-9,Jorge García Silva,SKU8865,Bebida Energética,Bebidas,2,"2.129,00",0,"4.258,00","809,02","5.067,02",Efectivo,Carlos Silva
+09-05-2024,17:39,Kiosco Estación,Caja 3,715754,Boleta,66.666.666-6,Cliente General,SKU2921,Vino Tinto Reserva,Bebidas,3,"3.002,00",0,"9.006,00","1.711,14","10.717,14",Crédito Visa,Juan Pérez
+09-05-2024,09:58,Kiosco Estación,Caja 1,739261,Factura,27.100.738-8,Ana Valenzuela Morales,SKU6312,Leche Descremada,Lácteos,4,"2.905,00",5,"11.039,00","2.097,41","13.136,41",Crédito Mastercard,Juan Pérez
+09-05-2024,20:13,Local Centro,Caja 1,623331,Boleta,66.666.666-6,Cliente General,SKU4359,Toallas de Papel,Limpieza,5,"2.231,00",5,"10.597,25","2.013,48","12.610,73",Transferencia,María González
+09-05-2024,18:46,Tienda Sur,Caja 4,678113,Boleta,66.666.666-6,Cliente General,SKU4038,Leche Descremada,Lácteos,1,"1.804,00",0,"1.804,00","342,76","2.146,76",Efectivo,María González
+09-06-2024,19:21,Local Centro,Caja 4,340182,Boleta,66.666.666-6,Cliente General,SKU2580,Néctar Durazno,Bebidas,5,"1.759,00",0,"8.795,00","1.671,05","10.466,05",Efectivo,Patricia Rojas
+09-06-2024,16:28,Kiosco Estación,Caja 1,981020,Boleta,66.666.666-6,Cliente General,SKU8295,Crema 200ml,Lácteos,4,"2.656,00",5,"10.092,80","1.917,63","12.010,43",Transferencia,Ana Muñoz
+09-07-2024,12:55,Tienda Sur,Caja 3,961484,Boleta,66.666.666-6,Cliente General,SKU9073,Fideos Spaghetti,Alimentos,4,"903,00",10,"3.250,80","617,65","3.868,45",Efectivo,Patricia Rojas
+09-07-2024,14:09,Tienda Sur,Caja 3,796745,Boleta,66.666.666-6,Cliente General,SKU2493,Pisco Especial,Bebidas,3,"5.479,00",10,"14.793,30","2.810,73","17.604,03",Efectivo,Carlos Silva
+09-08-2024,12:59,Tienda Norte,Caja 4,302860,Boleta,66.666.666-6,Cliente General,SKU6708,Lavalozas 750ml,Limpieza,3,"4.451,00",0,"13.353,00","2.537,07","15.890,07",Transferencia,Luis Díaz
+09-10-2024,17:49,Kiosco Estación,Caja 2,292924,Boleta,66.666.666-6,Cliente General,SKU3435,Yogurt Natural,Lácteos,4,"2.885,00",0,"11.540,00","2.192,60","13.732,60",Crédito Mastercard,Ana Muñoz
+09-11-2024,20:48,Local Centro,Caja 4,814992,Boleta,66.666.666-6,Cliente General,SKU3159,Quesillo 500g,Lácteos,5,"2.035,00",0,"10.175,00","1.933,25","12.108,25",Débito,Ana Muñoz
+10-02-2024,09:16,Tienda Norte,Caja 3,313545,Boleta,66.666.666-6,Cliente General,SKU2617,Coca-Cola 1.5L,Bebidas,3,"6.817,00",0,"20.451,00","3.885,69","24.336,69",Transferencia,María González
+10-02-2024,18:26,Tienda Sur,Caja 3,815834,Boleta,66.666.666-6,Cliente General,SKU9854,Lavalozas 750ml,Limpieza,3,"5.683,00",0,"17.049,00","3.239,31","20.288,31",Transferencia,Ana Muñoz
+10-04-2024,11:15,Kiosco Estación,Caja 1,956700,Boleta,66.666.666-6,Cliente General,SKU5565,Pañales Talla M,Cuidado Personal,3,"4.140,00",0,"12.420,00","2.359,80","14.779,80",Transferencia,Patricia Rojas
+10-04-2024,17:07,Local Centro,Caja 1,105917,Boleta,66.666.666-6,Cliente General,SKU2707,Pisco Especial,Bebidas,5,"3.168,00",0,"15.840,00","3.009,60","18.849,60",Transferencia,Patricia Rojas
+10-04-2024,11:12,Kiosco Estación,Caja 4,373198,Boleta,66.666.666-6,Cliente General,SKU6596,Queso Gauda,Lácteos,1,"1.789,00",0,"1.789,00","339,91","2.128,91",Efectivo,Luis Díaz
+10-05-2024,18:55,Kiosco Estación,Caja 1,787613,Factura,65.394.607-4,José Fuentes Espinoza,SKU3408,Desinfectante,Limpieza,3,"1.893,00",5,"5.395,05","1.025,06","6.420,11",Crédito Visa,Juan Pérez
+10-05-2024,14:57,Local Costanera,Caja 3,084640,Factura,23.195.670-0,Ana González Vera,SKU7670,Mantequilla 250g,Alimentos,2,"3.783,00",0,"7.566,00","1.437,54","9.003,54",Crédito Visa,Ana Muñoz
+10-05-2024,11:39,Local Costanera,Caja 4,569846,Factura,84.641.085-6,Claudia Pérez Morales,SKU4291,Desodorante,Cuidado Personal,4,"5.757,00",5,"21.876,60","4.156,55","26.033,15",Efectivo,Luis Díaz
+10-07-2024,18:47,Tienda Norte,Caja 3,501670,Boleta,66.666.666-6,Cliente General,SKU2229,Cloro 1L,Limpieza,2,"5.333,00",0,"10.666,00","2.026,54","12.692,54",Transferencia,Carlos Silva
+10-07-2024,16:29,Local Centro,Caja 1,000106,Boleta,66.666.666-6,Cliente General,SKU5665,Fideos Spaghetti,Alimentos,4,"2.021,00",5,"7.679,80","1.459,16","9.138,96",Crédito Mastercard,María González
+10-08-2024,18:08,Local Mall Plaza,Caja 2,226115,Boleta,66.666.666-6,Cliente General,SKU8855,Bolsas de Basura,Limpieza,4,"1.458,00",0,"5.832,00","1.108,08","6.940,08",Efectivo,Juan Pérez
+10-09-2024,12:15,Kiosco Estación,Caja 4,430740,Boleta,66.666.666-6,Cliente General,SKU3225,Legumbres Mix,Alimentos,3,"3.815,00",0,"11.445,00","2.174,55","13.619,55",Débito,Luis Díaz
+10-09-2024,10:47,Kiosco Estación,Caja 4,259458,Boleta,66.666.666-6,Cliente General,SKU9138,Fideos Spaghetti,Alimentos,4,"3.846,00",5,"14.614,80","2.776,81","17.391,61",Efectivo,Ana Muñoz
+10-10-2024,17:03,Local Centro,Caja 3,743877,Boleta,66.666.666-6,Cliente General,SKU3899,Agua Mineral 1L,Bebidas,2,"6.276,00",0,"12.552,00","2.384,88","14.936,88",Débito,Ana Muñoz
+10-10-2024,16:51,Local Costanera,Caja 4,489405,Factura,35.960.384-3,Javiera Araya Fuentes,SKU9513,Agua Mineral 1L,Bebidas,3,"5.821,00",0,"17.463,00","3.317,97","20.780,97",Efectivo,Ana Muñoz
+10-11-2024,10:26,Local Centro,Caja 2,204417,Boleta,66.666.666-6,Cliente General,SKU5642,Crema Corporal,Cuidado Personal,1,"11.572,00",10,"10.414,80","1.978,81","12.393,61",Crédito Visa,Patricia Rojas
+10-11-2024,17:07,Tienda Sur,Caja 1,973597,Factura,74.075.270-7,Carlos García Muñoz,SKU3253,Vino Tinto Reserva,Bebidas,3,"7.881,00",0,"23.643,00","4.492,17","28.135,17",Débito,Carlos Silva
+10-11-2024,11:01,Local Mall Plaza,Caja 2,314139,Boleta,66.666.666-6,Cliente General,SKU5061,Yogurt Griego,Lácteos,5,"2.949,00",0,"14.745,00","2.801,55","17.546,55",Crédito Visa,María González
+10-11-2024,11:33,Local Centro,Caja 2,321304,Boleta,66.666.666-6,Cliente General,SKU9466,Lavalozas 750ml,Limpieza,1,"4.331,00",0,"4.331,00","822,89","5.153,89",Transferencia,Luis Díaz
+11-02-2024,18:22,Local Costanera,Caja 2,415595,Boleta,66.666.666-6,Cliente General,SKU3199,Esponjas Pack,Limpieza,3,"2.101,00",0,"6.303,00","1.197,57","7.500,57",Crédito Mastercard,María González
+11-04-2024,18:19,Local Mall Plaza,Caja 3,498897,Boleta,66.666.666-6,Cliente General,SKU2133,Bebida Energética,Bebidas,3,"4.821,00",0,"14.463,00","2.747,97","17.210,97",Efectivo,Juan Pérez
+11-05-2024,09:36,Kiosco Estación,Caja 1,711524,Boleta,66.666.666-6,Cliente General,SKU8708,Café Instantáneo,Alimentos,3,"4.775,00",10,"12.892,50","2.449,57","15.342,08",Transferencia,Luis Díaz
+11-06-2024,13:42,Local Mall Plaza,Caja 1,426120,Factura,11.506.998-5,Daniela Fuentes Vera,SKU4019,Mermelada Frutilla,Alimentos,4,"1.002,00",0,"4.008,00","761,52","4.769,52",Crédito Visa,María González
+11-06-2024,19:35,Local Centro,Caja 4,550883,Boleta,66.666.666-6,Cliente General,SKU4859,Pisco Especial,Bebidas,4,"2.653,00",0,"10.612,00","2.016,28","12.628,28",Crédito Visa,Ana Muñoz
+11-06-2024,10:23,Local Costanera,Caja 2,215330,Factura,93.408.295-8,Miguel Jara Reyes,SKU6511,Pisco Especial,Bebidas,1,"2.049,00",0,"2.049,00","389,31","2.438,31",Crédito Mastercard,Ana Muñoz
+11-07-2024,10:02,Tienda Sur,Caja 4,298923,Boleta,66.666.666-6,Cliente General,SKU3792,Jabón Líquido,Cuidado Personal,1,"6.452,00",0,"6.452,00","1.225,88","7.677,88",Transferencia,María González
+11-07-2024,09:59,Local Centro,Caja 2,749520,Boleta,66.666.666-6,Cliente General,SKU2411,Jabón Líquido,Cuidado Personal,5,"1.805,00",0,"9.025,00","1.714,75","10.739,75",Crédito Visa,Patricia Rojas
+11-08-2024,19:01,Kiosco Estación,Caja 1,910311,Factura,94.985.065-K,Constanza Silva Díaz,SKU5722,Pisco Especial,Bebidas,4,"3.688,00",5,"14.014,40","2.662,74","16.677,14",Efectivo,Carlos Silva
+11-09-2024,15:13,Kiosco Estación,Caja 3,682787,Boleta,66.666.666-6,Cliente General,SKU7009,Agua Mineral 1L,Bebidas,1,"5.851,00",10,"5.265,90","1.000,52","6.266,42",Efectivo,Patricia Rojas
+11-10-2024,19:46,Tienda Norte,Caja 3,128347,Boleta,66.666.666-6,Cliente General,SKU4073,Leche Descremada,Lácteos,3,"878,00",0,"2.634,00","500,46","3.134,46",Débito,Juan Pérez
+11-10-2024,14:50,Kiosco Estación,Caja 4,488851,Boleta,66.666.666-6,Cliente General,SKU9749,Pisco Especial,Bebidas,4,"2.217,00",0,"8.868,00","1.684,92","10.552,92",Débito,María González
+11-11-2024,14:14,Tienda Norte,Caja 4,771997,Boleta,66.666.666-6,Cliente General,SKU6403,Desinfectante,Limpieza,4,"4.729,00",10,"17.024,40","3.234,64","20.259,04",Crédito Visa,Patricia Rojas
+11-11-2024,11:02,Tienda Sur,Caja 3,527577,Boleta,66.666.666-6,Cliente General,SKU4496,Queso Gauda,Lácteos,1,"683,00",0,"683,00","129,77","812,77",Crédito Mastercard,Patricia Rojas
+12-01-2024,18:44,Local Mall Plaza,Caja 1,735473,Boleta,66.666.666-6,Cliente General,SKU4851,Jugo Naranja 1L,Bebidas,1,"6.118,00",5,"5.812,10","1.104,30","6.916,40",Débito,Ana Muñoz
+12-02-2024,13:38,Local Centro,Caja 1,181757,Boleta,66.666.666-6,Cliente General,SKU4893,Crema Corporal,Cuidado Personal,5,"2.438,00",5,"11.580,50","2.200,30","13.780,80",Transferencia,Ana Muñoz
+12-03-2024,14:14,Tienda Sur,Caja 3,931710,Boleta,66.666.666-6,Cliente General,SKU9636,Jugo Naranja 1L,Bebidas,4,"1.633,00",0,"6.532,00","1.241,08","7.773,08",Crédito Visa,Ana Muñoz
+12-03-2024,15:03,Tienda Sur,Caja 3,423123,Boleta,66.666.666-6,Cliente General,SKU7727,Bolsas de Basura,Limpieza,3,"1.393,00",10,"3.761,10","714,61","4.475,71",Transferencia,Carlos Silva
+12-04-2024,19:38,Local Costanera,Caja 2,019964,Boleta,66.666.666-6,Cliente General,SKU2127,Cloro 1L,Limpieza,3,"2.299,00",5,"6.552,15","1.244,91","7.797,06",Crédito Mastercard,Juan Pérez
+12-04-2024,15:50,Tienda Sur,Caja 4,426687,Factura,67.598.475-1,Javiera Contreras Bravo,SKU3330,Quesillo 500g,Lácteos,3,"3.454,00",0,"10.362,00","1.968,78","12.330,78",Efectivo,Ana Muñoz
+12-05-2024,09:10,Tienda Norte,Caja 1,414092,Boleta,66.666.666-6,Cliente General,SKU7655,Yogurt Griego,Lácteos,5,"1.462,00",10,"6.579,00","1.250,01","7.829,01",Efectivo,Carlos Silva
+12-05-2024,17:44,Local Mall Plaza,Caja 3,088750,Factura,65.047.480-5,José Hernández Rodríguez,SKU3245,Atún en Agua,Alimentos,4,"2.430,00",0,"9.720,00","1.846,80","11.566,80",Débito,Juan Pérez
+12-06-2024,17:38,Kiosco Estación,Caja 3,196359,Boleta,66.666.666-6,Cliente General,SKU6569,Harina Sin Polvos,Alimentos,4,"4.391,00",5,"16.685,80","3.170,30","19.856,10",Débito,Luis Díaz
+12-07-2024,13:17,Local Mall Plaza,Caja 1,610040,Boleta,66.666.666-6,Cliente General,SKU3843,Queso Gauda,Lácteos,4,"2.341,00",5,"8.895,80","1.690,20","10.586,00",Efectivo,Ana Muñoz
+12-07-2024,14:20,Tienda Sur,Caja 3,349092,Boleta,66.666.666-6,Cliente General,SKU9005,Pañales Talla M,Cuidado Personal,4,"10.056,00",0,"40.224,00","7.642,56","47.866,56",Crédito Mastercard,Luis Díaz
+12-08-2024,13:07,Local Costanera,Caja 1,574346,Boleta,66.666.666-6,Cliente General,SKU7656,Yogurt Griego,Lácteos,1,"3.910,00",10,"3.519,00","668,61","4.187,61",Efectivo,Patricia Rojas
+12-08-2024,11:40,Local Mall Plaza,Caja 4,406651,Factura,86.041.457-0,María García Rodríguez,SKU5991,Detergente Líquido,Limpieza,2,"4.571,00",0,"9.142,00","1.736,98","10.878,98",Crédito Visa,Ana Muñoz
+13-01-2024,20:48,Tienda Norte,Caja 3,443949,Factura,34.267.077-6,Luis Díaz Sepúlveda,SKU6857,Bebida Energética,Bebidas,1,"3.459,00",0,"3.459,00","657,21","4.116,21",Débito,Ana Muñoz
+13-01-2024,21:11,Local Costanera,Caja 1,997136,Boleta,66.666.666-6,Cliente General,SKU5157,Té Negro,Alimentos,5,"2.055,00",0,"10.275,00","1.952,25","12.227,25",Débito,María González
+13-01-2024,09:07,Kiosco Estación,Caja 2,672856,Boleta,66.666.666-6,Cliente General,SKU4709,Jabón Líquido,Cuidado Personal,3,"6.058,00",10,"16.356,60","3.107,75","19.464,35",Transferencia,María González
+13-02-2024,11:11,Local Centro,Caja 3,827420,Factura,82.206.916-9,Ana Bravo Garrido,SKU9110,Toallas de Papel,Limpieza,3,"2.288,00",0,"6.864,00","1.304,16","8.168,16",Transferencia,Ana Muñoz
+13-03-2024,18:24,Kiosco Estación,Caja 1,781392,Boleta,66.666.666-6,Cliente General,SKU4431,Queso Gauda,Lácteos,5,"941,00",0,"4.705,00","893,95","5.598,95",Transferencia,Juan Pérez
+13-04-2024,21:36,Kiosco Estación,Caja 2,189156,Boleta,66.666.666-6,Cliente General,SKU8328,Papel Higiénico x4,Limpieza,4,"5.162,00",10,"18.583,20","3.530,81","22.114,01",Débito,Carlos Silva
+13-04-2024,20:16,Tienda Sur,Caja 4,161168,Boleta,66.666.666-6,Cliente General,SKU1691,Desodorante,Cuidado Personal,1,"9.982,00",0,"9.982,00","1.896,58","11.878,58",Transferencia,Juan Pérez
+13-04-2024,18:17,Kiosco Estación,Caja 3,640629,Factura,31.334.176-3,Macarena Rojas Rodríguez,SKU1388,Yogurt Griego,Lácteos,1,"3.917,00",0,"3.917,00","744,23","4.661,23",Débito,Ana Muñoz
+13-05-2024,10:13,Tienda Sur,Caja 3,463551,Boleta,66.666.666-6,Cliente General,SKU7477,Queso Gauda,Lácteos,4,"2.081,00",0,"8.324,00","1.581,56","9.905,56",Crédito Visa,Ana Muñoz
+13-07-2024,20:26,Kiosco Estación,Caja 1,140622,Boleta,66.666.666-6,Cliente General,SKU5489,Atún en Agua,Alimentos,4,"660,00",0,"2.640,00","501,60","3.141,60",Transferencia,Ana Muñoz
+13-07-2024,14:38,Tienda Norte,Caja 2,961846,Factura,28.976.116-0,Ricardo Hernández Silva,SKU6792,Arroz Grado 1,Alimentos,1,"532,00",0,"532,00","101,08","633,08",Transferencia,Luis Díaz
+13-09-2024,09:36,Local Costanera,Caja 1,343106,Boleta,66.666.666-6,Cliente General,SKU1341,Coca-Cola 1.5L,Bebidas,1,"6.263,00",0,"6.263,00","1.189,97","7.452,97",Débito,Carlos Silva
+13-10-2024,09:17,Local Centro,Caja 2,477466,Boleta,66.666.666-6,Cliente General,SKU1627,Fideos Spaghetti,Alimentos,5,"1.215,00",0,"6.075,00","1.154,25","7.229,25",Crédito Mastercard,María González
+13-10-2024,14:40,Local Mall Plaza,Caja 3,828177,Boleta,66.666.666-6,Cliente General,SKU4100,Néctar Durazno,Bebidas,2,"1.531,00",10,"2.755,80","523,60","3.279,40",Transferencia,María González
+13-11-2024,11:15,Tienda Norte,Caja 2,391861,Boleta,66.666.666-6,Cliente General,SKU8877,Desodorante,Cuidado Personal,3,"9.773,00",0,"29.319,00","5.570,61","34.889,61",Débito,Luis Díaz
+13-11-2024,10:45,Local Mall Plaza,Caja 3,671897,Boleta,66.666.666-6,Cliente General,SKU5611,Leche Descremada,Lácteos,4,"3.957,00",10,"14.245,20","2.706,59","16.951,79",Débito,Juan Pérez
+13-11-2024,10:01,Tienda Sur,Caja 2,847751,Boleta,66.666.666-6,Cliente General,SKU8369,Detergente Líquido,Limpieza,3,"4.357,00",10,"11.763,90","2.235,14","13.999,04",Crédito Visa,Luis Díaz
+13-11-2024,09:46,Tienda Norte,Caja 1,787992,Boleta,66.666.666-6,Cliente General,SKU6052,Crema 200ml,Lácteos,5,"2.361,00",5,"11.214,75","2.130,80","13.345,55",Transferencia,Luis Díaz
+14-01-2024,14:01,Tienda Norte,Caja 1,850555,Boleta,66.666.666-6,Cliente General,SKU6719,Esponjas Pack,Limpieza,4,"1.086,00",0,"4.344,00","825,36","5.169,36",Débito,Luis Díaz
+14-02-2024,12:54,Local Centro,Caja 4,824165,Boleta,66.666.666-6,Cliente General,SKU7956,Agua Mineral 1L,Bebidas,1,"1.581,00",5,"1.501,95","285,37","1.787,32",Efectivo,Juan Pérez
+14-03-2024,21:23,Local Mall Plaza,Caja 4,897919,Boleta,66.666.666-6,Cliente General,SKU3731,Lavalozas 750ml,Limpieza,2,"4.340,00",10,"7.812,00","1.484,28","9.296,28",Transferencia,Carlos Silva
+14-03-2024,13:45,Tienda Sur,Caja 3,024200,Boleta,66.666.666-6,Cliente General,SKU7340,Leche Descremada,Lácteos,3,"3.894,00",0,"11.682,00","2.219,58","13.901,58",Crédito Visa,Juan Pérez
+14-05-2024,15:33,Local Mall Plaza,Caja 3,302981,Boleta,66.666.666-6,Cliente General,SKU4170,Arroz Grado 1,Alimentos,5,"3.747,00",0,"18.735,00","3.559,65","22.294,65",Crédito Visa,Juan Pérez
+14-05-2024,14:41,Local Mall Plaza,Caja 1,047179,Boleta,66.666.666-6,Cliente General,SKU9532,Leche Entera 1L,Alimentos,4,"2.876,00",0,"11.504,00","2.185,76","13.689,76",Crédito Mastercard,María González
+14-07-2024,09:33,Tienda Norte,Caja 3,461940,Boleta,66.666.666-6,Cliente General,SKU3979,Bolsas de Basura,Limpieza,5,"1.065,00",0,"5.325,00","1.011,75","6.336,75",Crédito Visa,María González
+14-08-2024,18:24,Local Centro,Caja 4,916389,Factura,70.003.492-5,Patricia López Vera,SKU5005,Pisco Especial,Bebidas,3,"2.447,00",5,"6.973,95","1.325,05","8.299,00",Débito,Patricia Rojas
+14-09-2024,09:01,Tienda Sur,Caja 1,663866,Boleta,66.666.666-6,Cliente General,SKU7967,Shampoo 400ml,Cuidado Personal,2,"3.371,00",0,"6.742,00","1.280,98","8.022,98",Crédito Mastercard,Carlos Silva
+14-09-2024,12:50,Local Mall Plaza,Caja 1,191023,Boleta,66.666.666-6,Cliente General,SKU9960,Leche Entera 1L,Alimentos,2,"4.408,00",5,"8.375,20","1.591,29","9.966,49",Transferencia,Juan Pérez
+14-10-2024,10:52,Local Mall Plaza,Caja 3,169145,Boleta,66.666.666-6,Cliente General,SKU4592,Coca-Cola 1.5L,Bebidas,4,"1.265,00",0,"5.060,00","961,40","6.021,40",Crédito Mastercard,Luis Díaz
+14-10-2024,18:17,Tienda Sur,Caja 2,075991,Boleta,66.666.666-6,Cliente General,SKU4607,Quesillo 500g,Lácteos,5,"1.843,00",5,"8.754,25","1.663,31","10.417,56",Crédito Mastercard,Patricia Rojas
+14-10-2024,15:00,Kiosco Estación,Caja 1,836734,Boleta,66.666.666-6,Cliente General,SKU3459,Papel Higiénico x4,Limpieza,1,"1.256,00",5,"1.193,20","226,71","1.419,91",Crédito Mastercard,Juan Pérez
+14-10-2024,15:30,Tienda Norte,Caja 4,383756,Boleta,66.666.666-6,Cliente General,SKU7836,Leche Descremada,Lácteos,5,"2.819,00",10,"12.685,50","2.410,24","15.095,74",Efectivo,María González
+14-10-2024,12:03,Local Centro,Caja 1,502651,Boleta,66.666.666-6,Cliente General,SKU5358,Pisco Especial,Bebidas,4,"919,00",0,"3.676,00","698,44","4.374,44",Transferencia,Juan Pérez
+14-10-2024,19:55,Tienda Norte,Caja 3,531236,Boleta,66.666.666-6,Cliente General,SKU7114,Yogurt Natural,Lácteos,2,"1.673,00",10,"3.011,40","572,17","3.583,57",Crédito Mastercard,Patricia Rojas
+14-11-2024,16:44,Local Mall Plaza,Caja 2,103663,Boleta,66.666.666-6,Cliente General,SKU6980,Pisco Especial,Bebidas,4,"2.420,00",0,"9.680,00","1.839,20","11.519,20",Crédito Visa,María González
+15-02-2024,16:55,Tienda Sur,Caja 1,271888,Boleta,66.666.666-6,Cliente General,SKU1930,Yogurt Natural,Lácteos,1,"2.726,00",0,"2.726,00","517,94","3.243,94",Efectivo,María González
+15-03-2024,09:49,Local Mall Plaza,Caja 1,207624,Boleta,66.666.666-6,Cliente General,SKU2478,Arroz Grado 1,Alimentos,2,"1.411,00",0,"2.822,00","536,18","3.358,18",Crédito Visa,Patricia Rojas
+15-03-2024,20:25,Local Mall Plaza,Caja 3,889911,Boleta,66.666.666-6,Cliente General,SKU8418,Toallas Húmedas,Cuidado Personal,5,"2.154,00",0,"10.770,00","2.046,30","12.816,30",Crédito Visa,Luis Díaz
+15-04-2024,19:21,Kiosco Estación,Caja 3,736058,Boleta,66.666.666-6,Cliente General,SKU4764,Coca-Cola 1.5L,Bebidas,1,"6.699,00",10,"6.029,10","1.145,53","7.174,63",Transferencia,María González
+15-04-2024,21:53,Local Costanera,Caja 3,052472,Boleta,66.666.666-6,Cliente General,SKU4592,Pañales Talla M,Cuidado Personal,1,"4.880,00",10,"4.392,00","834,48","5.226,48",Transferencia,María González
+15-05-2024,09:10,Tienda Norte,Caja 4,467160,Factura,96.335.053-8,Carlos Bravo García,SKU2024,Queso Gauda,Lácteos,1,"1.528,00",0,"1.528,00","290,32","1.818,32",Débito,Juan Pérez
+15-05-2024,13:43,Tienda Sur,Caja 4,673086,Boleta,66.666.666-6,Cliente General,SKU4666,Bebida Energética,Bebidas,2,"5.244,00",0,"10.488,00","1.992,72","12.480,72",Débito,Luis Díaz
+15-05-2024,16:41,Kiosco Estación,Caja 4,568818,Boleta,66.666.666-6,Cliente General,SKU1363,Yogurt Griego,Lácteos,5,"3.959,00",0,"19.795,00","3.761,05","23.556,05",Débito,Ana Muñoz
+15-05-2024,14:04,Local Centro,Caja 1,819337,Boleta,66.666.666-6,Cliente General,SKU2851,Cerveza Lager,Bebidas,5,"1.732,00",0,"8.660,00","1.645,40","10.305,40",Débito,Carlos Silva
+15-06-2024,10:37,Local Centro,Caja 3,750314,Boleta,66.666.666-6,Cliente General,SKU4014,Cloro 1L,Limpieza,4,"5.919,00",0,"23.676,00","4.498,44","28.174,44",Transferencia,Luis Díaz
+15-06-2024,19:02,Local Centro,Caja 1,512525,Boleta,66.666.666-6,Cliente General,SKU1794,Mermelada Frutilla,Alimentos,1,"1.448,00",0,"1.448,00","275,12","1.723,12",Crédito Mastercard,Patricia Rojas
+15-06-2024,21:22,Local Centro,Caja 1,726529,Boleta,66.666.666-6,Cliente General,SKU5845,Jugo Naranja 1L,Bebidas,2,"7.610,00",0,"15.220,00","2.891,80","18.111,80",Efectivo,Patricia Rojas
+15-07-2024,21:25,Local Centro,Caja 4,724802,Boleta,66.666.666-6,Cliente General,SKU5510,Vino Tinto Reserva,Bebidas,5,"2.598,00",10,"11.691,00","2.221,29","13.912,29",Débito,Juan Pérez
+15-07-2024,13:05,Local Costanera,Caja 2,708602,Boleta,66.666.666-6,Cliente General,SKU9386,Detergente Líquido,Limpieza,4,"1.516,00",0,"6.064,00","1.152,16","7.216,16",Efectivo,María González
+15-07-2024,19:33,Local Costanera,Caja 1,245292,Boleta,66.666.666-6,Cliente General,SKU2640,Té Negro,Alimentos,5,"4.764,00",0,"23.820,00","4.525,80","28.345,80",Crédito Visa,Luis Díaz
+15-07-2024,18:44,Tienda Sur,Caja 4,866759,Boleta,66.666.666-6,Cliente General,SKU4042,Mantequilla,Lácteos,3,"3.656,00",10,"9.871,20","1.875,53","11.746,73",Transferencia,Carlos Silva
+15-09-2024,20:55,Local Costanera,Caja 4,400712,Boleta,66.666.666-6,Cliente General,SKU9338,Bolsas de Basura,Limpieza,5,"4.122,00",0,"20.610,00","3.915,90","24.525,90",Transferencia,María González
+15-10-2024,14:51,Tienda Sur,Caja 3,681690,Boleta,66.666.666-6,Cliente General,SKU5017,Yogurt Griego,Lácteos,5,"3.163,00",0,"15.815,00","3.004,85","18.819,85",Crédito Mastercard,Luis Díaz
+15-10-2024,15:44,Tienda Norte,Caja 1,800180,Boleta,66.666.666-6,Cliente General,SKU6724,Toallas Húmedas,Cuidado Personal,2,"9.029,00",5,"17.155,10","3.259,47","20.414,57",Crédito Mastercard,Patricia Rojas
+16-01-2024,11:52,Local Costanera,Caja 3,821005,Boleta,66.666.666-6,Cliente General,SKU1640,Pasta Dental,Cuidado Personal,2,"8.732,00",0,"17.464,00","3.318,16","20.782,16",Efectivo,Patricia Rojas
+16-01-2024,10:06,Tienda Sur,Caja 4,843982,Boleta,66.666.666-6,Cliente General,SKU4080,Cloro 1L,Limpieza,4,"3.944,00",5,"14.987,20","2.847,57","17.834,77",Débito,Luis Díaz
+16-02-2024,18:17,Tienda Norte,Caja 3,456987,Boleta,66.666.666-6,Cliente General,SKU8518,Lavalozas 750ml,Limpieza,2,"1.505,00",0,"3.010,00","571,90","3.581,90",Transferencia,Luis Díaz
+16-02-2024,12:27,Local Costanera,Caja 4,367341,Boleta,66.666.666-6,Cliente General,SKU8633,Toallas Húmedas,Cuidado Personal,3,"11.678,00",0,"35.034,00","6.656,46","41.690,46",Débito,Ana Muñoz
+16-03-2024,10:17,Tienda Sur,Caja 2,973766,Factura,12.319.854-9,Macarena Sepúlveda Araya,SKU8571,Leche Entera 1L,Alimentos,2,"4.118,00",10,"7.412,40","1.408,36","8.820,76",Crédito Mastercard,Juan Pérez
+16-04-2024,17:16,Tienda Norte,Caja 1,542293,Boleta,66.666.666-6,Cliente General,SKU6703,Crema 200ml,Lácteos,5,"3.321,00",5,"15.774,75","2.997,20","18.771,95",Débito,Carlos Silva
+16-04-2024,17:48,Local Mall Plaza,Caja 3,706965,Factura,21.576.319-6,Martín Vera Contreras,SKU5709,Detergente Líquido,Limpieza,3,"4.531,00",5,"12.913,35","2.453,54","15.366,89",Débito,Carlos Silva
+16-04-2024,16:18,Tienda Sur,Caja 2,292710,Factura,85.264.265-3,Sebastián López González,SKU7477,Té Negro,Alimentos,2,"2.168,00",0,"4.336,00","823,84","5.159,84",Crédito Mastercard,María González
+16-05-2024,21:03,Local Centro,Caja 4,468648,Boleta,66.666.666-6,Cliente General,SKU4403,Toallas de Papel,Limpieza,5,"3.964,00",0,"19.820,00","3.765,80","23.585,80",Efectivo,Juan Pérez
+16-08-2024,10:36,Local Costanera,Caja 1,519610,Boleta,66.666.666-6,Cliente General,SKU3466,Jugo Naranja 1L,Bebidas,5,"1.507,00",0,"7.535,00","1.431,65","8.966,65",Transferencia,Luis Díaz
+16-09-2024,15:17,Local Costanera,Caja 3,291908,Boleta,66.666.666-6,Cliente General,SKU7960,Pañales Talla M,Cuidado Personal,4,"10.241,00",0,"40.964,00","7.783,16","48.747,16",Transferencia,Juan Pérez
+16-10-2024,12:12,Tienda Norte,Caja 4,669501,Boleta,66.666.666-6,Cliente General,SKU5452,Pasta Dental,Cuidado Personal,5,"11.472,00",10,"51.624,00","9.808,56","61.432,56",Efectivo,Juan Pérez
+16-10-2024,15:18,Local Costanera,Caja 2,389844,Boleta,66.666.666-6,Cliente General,SKU5434,Mantequilla,Lácteos,4,"1.579,00",0,"6.316,00","1.200,04","7.516,04",Crédito Mastercard,María González
+16-10-2024,12:37,Kiosco Estación,Caja 1,809813,Boleta,66.666.666-6,Cliente General,SKU9046,Salsa de Tomate,Alimentos,3,"3.096,00",0,"9.288,00","1.764,72","11.052,72",Crédito Mastercard,Ana Muñoz
+16-10-2024,13:39,Local Centro,Caja 4,503445,Boleta,66.666.666-6,Cliente General,SKU9048,Esponjas Pack,Limpieza,2,"1.600,00",0,"3.200,00","608,00","3.808,00",Débito,Ana Muñoz
+16-10-2024,21:33,Local Mall Plaza,Caja 4,000814,Boleta,66.666.666-6,Cliente General,SKU6349,Desinfectante,Limpieza,1,"3.538,00",10,"3.184,20","604,100","3.789,20",Efectivo,María González
+16-11-2024,12:27,Tienda Sur,Caja 2,995430,Boleta,66.666.666-6,Cliente General,SKU9210,Agua Mineral 1L,Bebidas,1,"912,00",0,"912,00","173,28","1.085,28",Crédito Visa,Patricia Rojas
+17-02-2024,21:43,Local Centro,Caja 4,131949,Boleta,66.666.666-6,Cliente General,SKU3144,Jabón Líquido,Cuidado Personal,2,"5.793,00",0,"11.586,00","2.201,34","13.787,34",Crédito Visa,Juan Pérez
+17-03-2024,11:40,Local Costanera,Caja 4,163477,Boleta,66.666.666-6,Cliente General,SKU7235,Leche Entera 1L,Alimentos,1,"551,00",0,"551,00","104,69","655,69",Crédito Visa,Patricia Rojas
+17-03-2024,17:34,Local Mall Plaza,Caja 2,393952,Boleta,66.666.666-6,Cliente General,SKU4922,Crema Corporal,Cuidado Personal,4,"3.804,00",0,"15.216,00","2.891,04","18.107,04",Crédito Mastercard,Carlos Silva
+17-04-2024,21:37,Kiosco Estación,Caja 1,881475,Factura,87.882.517-9,Carmen Garrido Núñez,SKU7726,Arroz Grado 1,Alimentos,5,"2.943,00",5,"13.979,25","2.656,06","16.635,31",Efectivo,Carlos Silva
+17-04-2024,14:45,Tienda Norte,Caja 4,815394,Boleta,66.666.666-6,Cliente General,SKU7552,Pisco Especial,Bebidas,5,"4.121,00",0,"20.605,00","3.914,95","24.519,95",Crédito Visa,Luis Díaz
+17-04-2024,14:29,Local Centro,Caja 4,838828,Boleta,66.666.666-6,Cliente General,SKU4741,Vino Tinto Reserva,Bebidas,2,"6.942,00",10,"12.495,60","2.374,16","14.869,76",Débito,María González
+17-06-2024,10:23,Tienda Sur,Caja 1,980379,Boleta,66.666.666-6,Cliente General,SKU7642,Mantequilla,Lácteos,2,"3.009,00",0,"6.018,00","1.143,42","7.161,42",Crédito Mastercard,Luis Díaz
+17-07-2024,09:14,Kiosco Estación,Caja 4,948759,Boleta,66.666.666-6,Cliente General,SKU6835,Desinfectante,Limpieza,1,"1.331,00",5,"1.264,45","240,25","1.504,70",Transferencia,Patricia Rojas
+17-08-2024,10:59,Kiosco Estación,Caja 4,754518,Boleta,66.666.666-6,Cliente General,SKU1537,Papel Higiénico x4,Limpieza,2,"1.748,00",5,"3.321,20","631,03","3.952,23",Débito,Carlos Silva
+17-08-2024,21:30,Local Costanera,Caja 2,028274,Factura,15.522.552-1,Andrés Hernández Pérez,SKU5851,Esponjas Pack,Limpieza,1,"5.470,00",0,"5.470,00","1.039,30","6.509,30",Efectivo,Ana Muñoz
+17-08-2024,09:39,Tienda Sur,Caja 4,163581,Boleta,66.666.666-6,Cliente General,SKU5582,Toallas Húmedas,Cuidado Personal,5,"2.325,00",0,"11.625,00","2.208,75","13.833,75",Crédito Mastercard,Patricia Rojas
+17-09-2024,13:06,Tienda Norte,Caja 2,819402,Boleta,66.666.666-6,Cliente General,SKU4997,Mantequilla,Lácteos,4,"3.909,00",0,"15.636,00","2.970,84","18.606,84",Efectivo,Carlos Silva
+17-10-2024,20:15,Local Mall Plaza,Caja 2,141537,Factura,75.404.949-9,María Soto González,SKU3983,Néctar Durazno,Bebidas,4,"3.468,00",0,"13.872,00","2.635,68","16.507,68",Crédito Visa,Patricia Rojas
+17-10-2024,12:44,Kiosco Estación,Caja 2,161353,Boleta,66.666.666-6,Cliente General,SKU5402,Coca-Cola 1.5L,Bebidas,5,"2.362,00",5,"11.219,50","2.131,70","13.351,20",Efectivo,Carlos Silva
+17-10-2024,14:02,Tienda Norte,Caja 4,919252,Boleta,66.666.666-6,Cliente General,SKU8175,Desinfectante,Limpieza,1,"2.331,00",0,"2.331,00","442,89","2.773,89",Crédito Mastercard,Ana Muñoz
+17-11-2024,19:51,Local Costanera,Caja 2,584132,Factura,56.651.148-7,Andrés Reyes Espinoza,SKU1753,Pisco Especial,Bebidas,3,"5.945,00",0,"17.835,00","3.388,65","21.223,65",Crédito Visa,Patricia Rojas
+17-11-2024,10:09,Local Mall Plaza,Caja 4,466369,Boleta,66.666.666-6,Cliente General,SKU1687,Mantequilla,Lácteos,3,"2.736,00",0,"8.208,00","1.559,52","9.767,52",Crédito Visa,Carlos Silva
+17-11-2024,16:09,Local Mall Plaza,Caja 1,359756,Boleta,66.666.666-6,Cliente General,SKU6095,Leche Descremada,Lácteos,3,"3.587,00",0,"10.761,00","2.044,59","12.805,59",Efectivo,María González
+18-01-2024,09:29,Tienda Norte,Caja 3,294913,Boleta,66.666.666-6,Cliente General,SKU4167,Harina Sin Polvos,Alimentos,3,"794,00",0,"2.382,00","452,58","2.834,58",Efectivo,Ana Muñoz
+18-01-2024,10:58,Local Centro,Caja 2,956853,Boleta,66.666.666-6,Cliente General,SKU4782,Harina Sin Polvos,Alimentos,3,"3.240,00",0,"9.720,00","1.846,80","11.566,80",Transferencia,Ana Muñoz
+18-01-2024,21:23,Local Costanera,Caja 1,504655,Boleta,66.666.666-6,Cliente General,SKU7557,Esponjas Pack,Limpieza,5,"5.578,00",0,"27.890,00","5.299,10","33.189,10",Crédito Visa,María González
+18-02-2024,15:48,Local Centro,Caja 1,657066,Boleta,66.666.666-6,Cliente General,SKU1233,Coca-Cola 1.5L,Bebidas,2,"4.450,00",10,"8.010,00","1.521,90","9.531,90",Débito,María González
+18-03-2024,20:15,Tienda Norte,Caja 3,399086,Boleta,66.666.666-6,Cliente General,SKU5160,Harina Sin Polvos,Alimentos,4,"2.519,00",0,"10.076,00","1.914,44","11.990,44",Efectivo,Carlos Silva
+18-04-2024,16:40,Tienda Norte,Caja 2,245033,Factura,78.567.104-K,Catalina Rodríguez Espinoza,SKU3664,Fideos Spaghetti,Alimentos,4,"1.706,00",0,"6.824,00","1.296,56","8.120,56",Crédito Mastercard,Luis Díaz
+18-05-2024,13:26,Tienda Sur,Caja 2,309367,Boleta,66.666.666-6,Cliente General,SKU8496,Pasta Dental,Cuidado Personal,4,"6.910,00",0,"27.640,00","5.251,60","32.891,60",Débito,Ana Muñoz
+18-08-2024,21:00,Tienda Sur,Caja 3,111502,Boleta,66.666.666-6,Cliente General,SKU3406,Pasta Dental,Cuidado Personal,4,"3.991,00",0,"15.964,00","3.033,16","18.997,16",Efectivo,Juan Pérez
+18-10-2024,17:45,Local Centro,Caja 3,150091,Boleta,66.666.666-6,Cliente General,SKU9309,Leche Entera 1L,Alimentos,4,"743,00",0,"2.972,00","564,68","3.536,68",Débito,Juan Pérez
+18-11-2024,16:57,Kiosco Estación,Caja 2,429586,Boleta,66.666.666-6,Cliente General,SKU1851,Cloro 1L,Limpieza,4,"2.530,00",10,"9.108,00","1.730,52","10.838,52",Crédito Visa,Patricia Rojas
+18-11-2024,17:25,Kiosco Estación,Caja 3,274828,Boleta,66.666.666-6,Cliente General,SKU6506,Jugo Naranja 1L,Bebidas,1,"6.540,00",0,"6.540,00","1.242,60","7.782,60",Débito,Luis Díaz
+18-11-2024,18:16,Local Centro,Caja 4,975996,Boleta,66.666.666-6,Cliente General,SKU9094,Crema Corporal,Cuidado Personal,3,"5.216,00",5,"14.865,60","2.824,46","17.690,06",Transferencia,María González
+18-11-2024,21:25,Kiosco Estación,Caja 4,915155,Boleta,66.666.666-6,Cliente General,SKU8328,Lavalozas 750ml,Limpieza,3,"1.247,00",0,"3.741,00","710,79","4.451,79",Crédito Visa,María González
+18-11-2024,20:59,Local Centro,Caja 2,591214,Factura,45.833.998-8,Martín Hernández Muñoz,SKU7439,Aceite Vegetal,Alimentos,4,"3.627,00",0,"14.508,00","2.756,52","17.264,52",Transferencia,Patricia Rojas
+19-01-2024,14:02,Kiosco Estación,Caja 2,211604,Factura,41.756.214-1,Ana Vera Reyes,SKU4222,Shampoo 400ml,Cuidado Personal,4,"11.245,00",0,"44.980,00","8.546,20","53.526,20",Efectivo,Ana Muñoz
+19-01-2024,10:10,Tienda Sur,Caja 4,273634,Boleta,66.666.666-6,Cliente General,SKU6401,Cloro 1L,Limpieza,2,"1.896,00",0,"3.792,00","720,48","4.512,48",Crédito Visa,María González
+19-03-2024,11:17,Tienda Sur,Caja 1,857590,Boleta,66.666.666-6,Cliente General,SKU8058,Cerveza Lager,Bebidas,1,"7.535,00",5,"7.158,25","1.360,07","8.518,32",Débito,Patricia Rojas
+19-03-2024,11:26,Local Centro,Caja 1,758421,Boleta,66.666.666-6,Cliente General,SKU1857,Legumbres Mix,Alimentos,1,"4.220,00",5,"4.009,00","761,71","4.770,71",Transferencia,Luis Díaz
+19-04-2024,11:52,Local Costanera,Caja 2,299614,Factura,20.196.565-9,Miguel Silva Pérez,SKU4226,Desodorante,Cuidado Personal,4,"3.200,00",0,"12.800,00","2.432,00","15.232,00",Crédito Visa,Patricia Rojas
+19-04-2024,15:18,Tienda Sur,Caja 3,097766,Boleta,66.666.666-6,Cliente General,SKU3167,Yogurt Griego,Lácteos,3,"2.961,00",10,"7.994,70","1.518,99","9.513,69",Crédito Visa,Patricia Rojas
+19-04-2024,19:36,Tienda Norte,Caja 2,636737,Boleta,66.666.666-6,Cliente General,SKU6528,Leche Entera 1L,Alimentos,2,"3.125,00",0,"6.250,00","1.187,50","7.437,50",Crédito Visa,Luis Díaz
+19-04-2024,11:43,Local Mall Plaza,Caja 1,724635,Boleta,66.666.666-6,Cliente General,SKU5808,Yogurt Natural,Lácteos,3,"1.590,00",0,"4.770,00","906,30","5.676,30",Crédito Mastercard,Patricia Rojas
+19-05-2024,14:42,Tienda Sur,Caja 2,203930,Boleta,66.666.666-6,Cliente General,SKU6079,Quesillo 500g,Lácteos,2,"1.707,00",0,"3.414,00","648,66","4.062,66",Crédito Mastercard,María González
+19-05-2024,16:56,Tienda Norte,Caja 3,723496,Boleta,66.666.666-6,Cliente General,SKU3451,Pisco Especial,Bebidas,5,"5.456,00",10,"24.552,00","4.664,88","29.216,88",Transferencia,Patricia Rojas
+19-05-2024,10:27,Kiosco Estación,Caja 4,729662,Boleta,66.666.666-6,Cliente General,SKU2328,Leche Descremada,Lácteos,2,"3.925,00",5,"7.457,50","1.416,92","8.874,42",Crédito Mastercard,Luis Díaz
+19-05-2024,09:14,Kiosco Estación,Caja 1,505014,Boleta,66.666.666-6,Cliente General,SKU4232,Néctar Durazno,Bebidas,2,"6.064,00",0,"12.128,00","2.304,32","14.432,32",Transferencia,Juan Pérez
+19-06-2024,18:17,Local Centro,Caja 2,059884,Boleta,66.666.666-6,Cliente General,SKU8856,Shampoo 400ml,Cuidado Personal,5,"3.483,00",0,"17.415,00","3.308,85","20.723,85",Crédito Mastercard,Juan Pérez
+19-06-2024,15:17,Tienda Norte,Caja 1,529680,Boleta,66.666.666-6,Cliente General,SKU3776,Crema 200ml,Lácteos,5,"1.592,00",10,"7.164,00","1.361,16","8.525,16",Débito,Patricia Rojas
+19-07-2024,21:40,Tienda Sur,Caja 4,613486,Boleta,66.666.666-6,Cliente General,SKU9876,Legumbres Mix,Alimentos,4,"4.259,00",0,"17.036,00","3.236,84","20.272,84",Efectivo,Juan Pérez
+19-07-2024,16:21,Kiosco Estación,Caja 2,489087,Factura,97.018.107-5,Juan González Soto,SKU9372,Jugo Naranja 1L,Bebidas,4,"4.515,00",0,"18.060,00","3.431,40","21.491,40",Débito,Carlos Silva
+19-08-2024,14:40,Local Mall Plaza,Caja 3,019123,Boleta,66.666.666-6,Cliente General,SKU3470,Bolsas de Basura,Limpieza,5,"3.188,00",0,"15.940,00","3.028,60","18.968,60",Transferencia,Carlos Silva
+19-08-2024,21:47,Local Centro,Caja 4,968196,Boleta,66.666.666-6,Cliente General,SKU2854,Bebida Energética,Bebidas,5,"7.581,00",10,"34.114,50","6.481,76","40.596,25",Débito,Carlos Silva
+19-09-2024,11:02,Local Mall Plaza,Caja 2,449314,Boleta,66.666.666-6,Cliente General,SKU9511,Shampoo 400ml,Cuidado Personal,1,"7.142,00",0,"7.142,00","1.356,98","8.498,98",Crédito Visa,Juan Pérez
+19-10-2024,17:37,Local Centro,Caja 1,670872,Factura,76.558.751-4,Sebastián Rojas Soto,SKU1197,Harina Sin Polvos,Alimentos,2,"3.422,00",0,"6.844,00","1.300,36","8.144,36",Crédito Mastercard,Luis Díaz
+19-10-2024,15:15,Local Centro,Caja 1,061191,Boleta,66.666.666-6,Cliente General,SKU1803,Quesillo 500g,Lácteos,2,"3.787,00",0,"7.574,00","1.439,06","9.013,06",Débito,Carlos Silva
+19-11-2024,11:11,Tienda Norte,Caja 1,053029,Boleta,66.666.666-6,Cliente General,SKU1504,Mantequilla,Lácteos,4,"860,00",0,"3.440,00","653,60","4.093,60",Débito,Patricia Rojas
+20-02-2024,15:29,Tienda Sur,Caja 2,534093,Boleta,66.666.666-6,Cliente General,SKU2238,Jugo Naranja 1L,Bebidas,2,"4.001,00",0,"8.002,00","1.520,38","9.522,38",Crédito Mastercard,Luis Díaz
+20-04-2024,15:40,Tienda Sur,Caja 4,021943,Boleta,66.666.666-6,Cliente General,SKU3268,Café Instantáneo,Alimentos,5,"1.150,00",10,"5.175,00","983,25","6.158,25",Transferencia,Patricia Rojas
+20-04-2024,18:42,Local Centro,Caja 4,661111,Boleta,66.666.666-6,Cliente General,SKU9151,Yogurt Griego,Lácteos,2,"2.351,00",5,"4.466,90","848,71","5.315,61",Débito,Ana Muñoz
+20-04-2024,20:27,Local Centro,Caja 2,399067,Boleta,66.666.666-6,Cliente General,SKU2436,Detergente Líquido,Limpieza,1,"2.640,00",0,"2.640,00","501,60","3.141,60",Débito,Carlos Silva
+20-04-2024,12:56,Local Costanera,Caja 4,114495,Boleta,66.666.666-6,Cliente General,SKU9153,Crema Corporal,Cuidado Personal,2,"9.242,00",0,"18.484,00","3.511,96","21.995,96",Crédito Visa,Carlos Silva
+20-06-2024,14:07,Kiosco Estación,Caja 2,745147,Boleta,66.666.666-6,Cliente General,SKU8730,Cerveza Lager,Bebidas,3,"2.259,00",5,"6.438,15","1.223,25","7.661,40",Crédito Mastercard,Juan Pérez
+20-07-2024,17:37,Tienda Sur,Caja 4,267323,Factura,56.399.804-0,Carlos González Muñoz,SKU5870,Fideos Spaghetti,Alimentos,5,"4.810,00",0,"24.050,00","4.569,50","28.619,50",Débito,Carlos Silva
+20-10-2024,18:03,Tienda Norte,Caja 4,684489,Factura,49.437.266-5,Claudia Martínez Díaz,SKU5225,Yogurt Griego,Lácteos,3,"2.441,00",10,"6.590,70","1.252,23","7.842,93",Crédito Visa,Ana Muñoz
+20-10-2024,18:21,Local Mall Plaza,Caja 3,454957,Boleta,66.666.666-6,Cliente General,SKU1305,Cerveza Lager,Bebidas,4,"7.123,00",0,"28.492,00","5.413,48","33.905,48",Crédito Mastercard,María González
+20-10-2024,17:40,Local Costanera,Caja 4,276296,Boleta,66.666.666-6,Cliente General,SKU8827,Toallas Húmedas,Cuidado Personal,3,"3.775,00",10,"10.192,50","1.936,58","12.129,08",Crédito Mastercard,Luis Díaz
+20-10-2024,19:34,Local Mall Plaza,Caja 3,672652,Boleta,66.666.666-6,Cliente General,SKU6307,Toallas Húmedas,Cuidado Personal,1,"9.382,00",10,"8.443,80","1.604,32","10.048,12",Crédito Visa,Luis Díaz
+21-02-2024,12:06,Tienda Norte,Caja 3,046375,Boleta,66.666.666-6,Cliente General,SKU3211,Yogurt Natural,Lácteos,1,"2.230,00",0,"2.230,00","423,70","2.653,70",Crédito Visa,Ana Muñoz
+21-02-2024,15:28,Local Mall Plaza,Caja 2,725009,Boleta,66.666.666-6,Cliente General,SKU3186,Leche Descremada,Lácteos,5,"1.526,00",0,"7.630,00","1.449,70","9.079,70",Efectivo,Carlos Silva
+21-02-2024,17:03,Local Centro,Caja 1,761801,Factura,95.795.595-9,Miguel Rodríguez Martínez,SKU9691,Detergente Líquido,Limpieza,1,"1.150,00",0,"1.150,00","218,50","1.368,50",Crédito Mastercard,Patricia Rojas
+21-03-2024,10:49,Local Centro,Caja 4,308012,Factura,38.015.857-4,Macarena Tapia López,SKU6019,Toallas Húmedas,Cuidado Personal,5,"5.146,00",0,"25.730,00","4.888,70","30.618,70",Crédito Visa,Ana Muñoz
+21-04-2024,12:58,Local Mall Plaza,Caja 4,204709,Boleta,66.666.666-6,Cliente General,SKU7741,Vino Tinto Reserva,Bebidas,5,"2.604,00",0,"13.020,00","2.473,80","15.493,80",Crédito Visa,Carlos Silva
+21-05-2024,13:07,Tienda Sur,Caja 3,402119,Boleta,66.666.666-6,Cliente General,SKU3385,Leche Descremada,Lácteos,3,"1.289,00",0,"3.867,00","734,73","4.601,73",Efectivo,Carlos Silva
+21-06-2024,13:36,Local Costanera,Caja 4,383795,Boleta,66.666.666-6,Cliente General,SKU4445,Lavalozas 750ml,Limpieza,5,"3.731,00",5,"17.722,25","3.367,23","21.089,48",Débito,María González
+21-06-2024,18:26,Kiosco Estación,Caja 2,263275,Factura,13.054.577-7,Francisca López Torres,SKU1985,Crema Corporal,Cuidado Personal,2,"6.137,00",0,"12.274,00","2.332,06","14.606,06",Transferencia,Juan Pérez
+21-06-2024,09:06,Local Costanera,Caja 3,744649,Boleta,66.666.666-6,Cliente General,SKU3148,Papel Higiénico x4,Limpieza,4,"4.369,00",0,"17.476,00","3.320,44","20.796,44",Efectivo,Luis Díaz
+21-07-2024,13:21,Tienda Norte,Caja 4,308377,Factura,92.498.577-1,Andrés Núñez Tapia,SKU2103,Leche Entera 1L,Alimentos,4,"1.335,00",0,"5.340,00","1.014,60","6.354,60",Crédito Mastercard,Luis Díaz
+21-07-2024,18:55,Local Costanera,Caja 2,513329,Boleta,66.666.666-6,Cliente General,SKU8854,Desodorante,Cuidado Personal,3,"1.739,00",0,"5.217,00","991,23","6.208,23",Transferencia,Luis Díaz
+21-08-2024,13:17,Tienda Sur,Caja 2,838300,Boleta,66.666.666-6,Cliente General,SKU2522,Toallas Húmedas,Cuidado Personal,5,"9.541,00",0,"47.705,00","9.063,95","56.768,95",Débito,María González
+21-08-2024,15:28,Tienda Norte,Caja 1,641796,Factura,14.295.258-0,María González Torres,SKU8869,Pan Marraqueta,Alimentos,1,"3.871,00",0,"3.871,00","735,49","4.606,49",Efectivo,María González
+21-09-2024,11:15,Local Centro,Caja 2,548344,Boleta,66.666.666-6,Cliente General,SKU7192,Desodorante,Cuidado Personal,3,"8.398,00",0,"25.194,00","4.786,86","29.980,86",Efectivo,Juan Pérez
+21-10-2024,15:53,Local Centro,Caja 1,707683,Boleta,66.666.666-6,Cliente General,SKU7233,Yogurt Griego,Lácteos,4,"1.551,00",0,"6.204,00","1.178,76","7.382,76",Transferencia,María González
+21-10-2024,20:09,Kiosco Estación,Caja 1,084421,Boleta,66.666.666-6,Cliente General,SKU9862,Detergente Líquido,Limpieza,4,"5.037,00",0,"20.148,00","3.828,12","23.976,12",Efectivo,Carlos Silva
+21-11-2024,20:35,Local Centro,Caja 3,139708,Boleta,66.666.666-6,Cliente General,SKU2871,Aceite Vegetal,Alimentos,4,"4.974,00",0,"19.896,00","3.780,24","23.676,24",Transferencia,María González
+22-01-2024,17:15,Tienda Sur,Caja 4,522124,Boleta,66.666.666-6,Cliente General,SKU7854,Esponjas Pack,Limpieza,2,"1.902,00",0,"3.804,00","722,76","4.526,76",Transferencia,Patricia Rojas
+22-01-2024,16:49,Local Mall Plaza,Caja 4,390347,Factura,91.206.999-0,Constanza Soto García,SKU3433,Pisco Especial,Bebidas,5,"4.800,00",10,"21.600,00","4.104,00","25.704,00",Crédito Visa,Patricia Rojas
+22-01-2024,21:24,Tienda Norte,Caja 4,126251,Boleta,66.666.666-6,Cliente General,SKU2062,Detergente Líquido,Limpieza,1,"3.224,00",10,"2.901,60","551,30","3.452,90",Efectivo,Patricia Rojas
+22-01-2024,10:59,Tienda Sur,Caja 4,851668,Boleta,66.666.666-6,Cliente General,SKU3084,Crema 200ml,Lácteos,4,"2.521,00",0,"10.084,00","1.915,96","11.999,96",Débito,Patricia Rojas
+22-05-2024,14:50,Local Mall Plaza,Caja 4,741611,Boleta,66.666.666-6,Cliente General,SKU2323,Arroz Grado 1,Alimentos,5,"4.831,00",0,"24.155,00","4.589,45","28.744,45",Transferencia,Juan Pérez
+22-05-2024,18:53,Tienda Norte,Caja 1,132575,Factura,46.904.671-0,José Morales Valenzuela,SKU3166,Cerveza Lager,Bebidas,3,"1.329,00",10,"3.588,30","681,78","4.270,08",Débito,Juan Pérez
+22-06-2024,21:17,Tienda Sur,Caja 3,959744,Boleta,66.666.666-6,Cliente General,SKU4947,Harina Sin Polvos,Alimentos,5,"2.678,00",0,"13.390,00","2.544,10","15.934,10",Crédito Visa,Carlos Silva
+22-07-2024,15:26,Tienda Sur,Caja 3,327433,Boleta,66.666.666-6,Cliente General,SKU1628,Pasta Dental,Cuidado Personal,1,"5.733,00",0,"5.733,00","1.089,27","6.822,27",Débito,Luis Díaz
+22-07-2024,21:21,Tienda Norte,Caja 4,136394,Factura,34.505.392-1,Sandra Torres García,SKU8136,Agua Mineral 1L,Bebidas,2,"5.487,00",10,"9.876,60","1.876,55","11.753,15",Débito,Carlos Silva
+22-07-2024,13:55,Local Centro,Caja 4,204204,Factura,14.897.678-3,Carmen García Martínez,SKU4113,Bebida Energética,Bebidas,3,"1.409,00",0,"4.227,00","803,13","5.030,13",Crédito Mastercard,Ana Muñoz
+22-07-2024,11:00,Tienda Sur,Caja 2,068646,Boleta,66.666.666-6,Cliente General,SKU7419,Fideos Spaghetti,Alimentos,1,"4.610,00",10,"4.149,00","788,31","4.937,31",Crédito Mastercard,Ana Muñoz
+22-08-2024,18:56,Tienda Sur,Caja 1,092962,Boleta,66.666.666-6,Cliente General,SKU6681,Arroz Grado 1,Alimentos,4,"4.423,00",5,"16.807,40","3.193,41","20.000,81",Efectivo,Ana Muñoz
+22-08-2024,13:22,Local Centro,Caja 3,789070,Boleta,66.666.666-6,Cliente General,SKU7678,Crema Corporal,Cuidado Personal,3,"4.220,00",0,"12.660,00","2.405,40","15.065,40",Crédito Mastercard,Luis Díaz
+22-10-2024,10:04,Local Costanera,Caja 2,060898,Boleta,66.666.666-6,Cliente General,SKU1332,Yogurt Griego,Lácteos,2,"3.608,00",10,"6.494,40","1.233,94","7.728,34",Transferencia,Juan Pérez
+22-11-2024,14:46,Local Mall Plaza,Caja 4,913286,Boleta,66.666.666-6,Cliente General,SKU7029,Toallas Húmedas,Cuidado Personal,3,"7.302,00",0,"21.906,00","4.162,14","26.068,14",Débito,Carlos Silva
+23-01-2024,13:34,Tienda Norte,Caja 3,915437,Boleta,66.666.666-6,Cliente General,SKU6518,Yogurt Griego,Lácteos,5,"3.685,00",10,"16.582,50","3.150,68","19.733,17",Crédito Mastercard,Juan Pérez
+23-02-2024,13:30,Local Costanera,Caja 4,745960,Boleta,66.666.666-6,Cliente General,SKU4900,Toallas Húmedas,Cuidado Personal,3,"1.533,00",0,"4.599,00","873,81","5.472,81",Crédito Visa,María González
+23-04-2024,09:07,Kiosco Estación,Caja 2,968620,Boleta,66.666.666-6,Cliente General,SKU8878,Bolsas de Basura,Limpieza,1,"1.795,00",0,"1.795,00","341,05","2.136,05",Crédito Visa,Ana Muñoz
+23-04-2024,20:10,Tienda Sur,Caja 4,940278,Boleta,66.666.666-6,Cliente General,SKU7301,Yogurt Natural,Lácteos,3,"2.778,00",0,"8.334,00","1.583,46","9.917,46",Efectivo,Ana Muñoz
+23-05-2024,20:17,Tienda Norte,Caja 4,739870,Boleta,66.666.666-6,Cliente General,SKU7162,Harina Sin Polvos,Alimentos,3,"1.583,00",0,"4.749,00","902,31","5.651,31",Transferencia,Luis Díaz
+23-05-2024,20:04,Kiosco Estación,Caja 2,973670,Boleta,66.666.666-6,Cliente General,SKU4424,Legumbres Mix,Alimentos,3,"3.383,00",0,"10.149,00","1.928,31","12.077,31",Transferencia,Juan Pérez
+23-06-2024,21:49,Tienda Sur,Caja 1,081939,Factura,52.773.918-7,Diego Muñoz Martínez,SKU6104,Lavalozas 750ml,Limpieza,5,"4.542,00",5,"21.574,50","4.099,15","25.673,65",Crédito Mastercard,Carlos Silva
+23-07-2024,18:24,Local Centro,Caja 4,581881,Boleta,66.666.666-6,Cliente General,SKU5984,Quesillo 500g,Lácteos,3,"2.154,00",5,"6.138,90","1.166,39","7.305,29",Débito,María González
+23-08-2024,15:35,Local Centro,Caja 2,363186,Boleta,66.666.666-6,Cliente General,SKU1245,Papel Higiénico x4,Limpieza,4,"3.734,00",0,"14.936,00","2.837,84","17.773,84",Débito,Luis Díaz
+23-09-2024,09:05,Tienda Sur,Caja 2,713539,Boleta,66.666.666-6,Cliente General,SKU8860,Lavalozas 750ml,Limpieza,2,"1.699,00",0,"3.398,00","645,62","4.043,62",Débito,Patricia Rojas
+23-09-2024,13:53,Local Mall Plaza,Caja 2,962944,Boleta,66.666.666-6,Cliente General,SKU4857,Cloro 1L,Limpieza,2,"2.745,00",0,"5.490,00","1.043,10","6.533,10",Crédito Visa,María González
+23-10-2024,17:35,Local Mall Plaza,Caja 2,643749,Boleta,66.666.666-6,Cliente General,SKU8144,Detergente Líquido,Limpieza,3,"5.404,00",5,"15.401,40","2.926,27","18.327,67",Transferencia,Carlos Silva
+23-11-2024,17:34,Local Mall Plaza,Caja 4,244076,Boleta,66.666.666-6,Cliente General,SKU1854,Agua Mineral 1L,Bebidas,1,"6.738,00",0,"6.738,00","1.280,22","8.018,22",Crédito Visa,Luis Díaz
+24-01-2024,19:16,Kiosco Estación,Caja 3,118032,Boleta,66.666.666-6,Cliente General,SKU9902,Shampoo 400ml,Cuidado Personal,4,"6.272,00",0,"25.088,00","4.766,72","29.854,72",Crédito Mastercard,Juan Pérez
+24-01-2024,11:10,Kiosco Estación,Caja 1,539398,Boleta,66.666.666-6,Cliente General,SKU7205,Cloro 1L,Limpieza,5,"1.121,00",0,"5.605,00","1.064,95","6.669,95",Débito,Patricia Rojas
+24-02-2024,09:26,Local Centro,Caja 4,129232,Boleta,66.666.666-6,Cliente General,SKU2684,Toallas Húmedas,Cuidado Personal,4,"11.066,00",0,"44.264,00","8.410,16","52.674,16",Efectivo,María González
+24-03-2024,11:13,Local Centro,Caja 2,696662,Boleta,66.666.666-6,Cliente General,SKU8570,Crema Corporal,Cuidado Personal,4,"7.126,00",0,"28.504,00","5.415,76","33.919,76",Crédito Mastercard,Carlos Silva
+24-06-2024,12:58,Kiosco Estación,Caja 2,567992,Boleta,66.666.666-6,Cliente General,SKU4159,Lavalozas 750ml,Limpieza,5,"5.771,00",0,"28.855,00","5.482,45","34.337,45",Crédito Mastercard,María González
+24-07-2024,10:43,Kiosco Estación,Caja 3,014678,Boleta,66.666.666-6,Cliente General,SKU9524,Leche Descremada,Lácteos,4,"3.733,00",0,"14.932,00","2.837,08","17.769,08",Crédito Mastercard,Ana Muñoz
+24-08-2024,11:48,Tienda Sur,Caja 3,239485,Boleta,66.666.666-6,Cliente General,SKU3037,Pasta Dental,Cuidado Personal,5,"3.843,00",10,"17.293,50","3.285,76","20.579,26",Débito,María González
+24-09-2024,15:27,Tienda Norte,Caja 2,382727,Boleta,66.666.666-6,Cliente General,SKU9281,Toallas Húmedas,Cuidado Personal,4,"7.943,00",0,"31.772,00","6.036,68","37.808,68",Crédito Visa,Luis Díaz
+24-09-2024,12:20,Local Costanera,Caja 4,677149,Boleta,66.666.666-6,Cliente General,SKU9596,Cerveza Lager,Bebidas,4,"3.888,00",5,"14.774,40","2.807,14","17.581,54",Efectivo,Juan Pérez
+24-09-2024,16:39,Local Centro,Caja 4,270001,Boleta,66.666.666-6,Cliente General,SKU3342,Leche Descremada,Lácteos,2,"2.819,00",10,"5.074,20","964,10","6.038,30",Crédito Visa,María González
+24-11-2024,15:30,Local Centro,Caja 3,001722,Boleta,66.666.666-6,Cliente General,SKU7003,Leche Descremada,Lácteos,1,"1.473,00",10,"1.325,70","251,88","1.577,58",Crédito Mastercard,Patricia Rojas
+25-01-2024,13:25,Tienda Sur,Caja 3,847373,Factura,31.758.445-8,Valentina Garrido Espinoza,SKU3229,Arroz Grado 1,Alimentos,4,"4.543,00",0,"18.172,00","3.452,68","21.624,68",Crédito Mastercard,María González
+25-02-2024,20:54,Tienda Sur,Caja 4,712761,Boleta,66.666.666-6,Cliente General,SKU8088,Pasta Dental,Cuidado Personal,5,"3.278,00",0,"16.390,00","3.114,10","19.504,10",Crédito Mastercard,Juan Pérez
+25-03-2024,09:50,Kiosco Estación,Caja 1,487769,Boleta,66.666.666-6,Cliente General,SKU9687,Shampoo 400ml,Cuidado Personal,1,"10.959,00",0,"10.959,00","2.082,21","13.041,21",Crédito Mastercard,María González
+25-05-2024,15:52,Local Costanera,Caja 1,853179,Factura,13.401.022-3,Pedro Martínez Espinoza,SKU8062,Crema 200ml,Lácteos,1,"2.916,00",0,"2.916,00","554,04","3.470,04",Crédito Visa,Ana Muñoz
+25-05-2024,15:59,Tienda Norte,Caja 1,618827,Factura,25.609.085-6,Patricia Araya Valenzuela,SKU1725,Agua Mineral 1L,Bebidas,3,"2.414,00",0,"7.242,00","1.375,98","8.617,98",Efectivo,Ana Muñoz
+25-06-2024,11:04,Tienda Sur,Caja 2,679249,Boleta,66.666.666-6,Cliente General,SKU1267,Shampoo 400ml,Cuidado Personal,3,"2.297,00",5,"6.546,45","1.243,83","7.790,28",Efectivo,Carlos Silva
+25-06-2024,16:18,Tienda Sur,Caja 3,423739,Boleta,66.666.666-6,Cliente General,SKU9573,Fideos Spaghetti,Alimentos,2,"1.133,00",0,"2.266,00","430,54","2.696,54",Débito,Ana Muñoz
+25-07-2024,21:43,Tienda Norte,Caja 1,087610,Boleta,66.666.666-6,Cliente General,SKU8346,Yogurt Natural,Lácteos,2,"2.160,00",0,"4.320,00","820,80","5.140,80",Crédito Visa,María González
+25-07-2024,21:41,Tienda Sur,Caja 3,783859,Boleta,66.666.666-6,Cliente General,SKU2353,Té Negro,Alimentos,4,"1.246,00",10,"4.485,60","852,26","5.337,86",Transferencia,Ana Muñoz
+25-07-2024,18:57,Tienda Norte,Caja 3,947284,Boleta,66.666.666-6,Cliente General,SKU2491,Detergente Líquido,Limpieza,3,"3.670,00",0,"11.010,00","2.091,90","13.101,90",Débito,Luis Díaz
+25-07-2024,20:37,Tienda Sur,Caja 4,970184,Boleta,66.666.666-6,Cliente General,SKU9643,Néctar Durazno,Bebidas,4,"5.059,00",0,"20.236,00","3.844,84","24.080,84",Crédito Visa,Juan Pérez
+25-08-2024,17:33,Tienda Norte,Caja 2,219182,Boleta,66.666.666-6,Cliente General,SKU9034,Toallas Húmedas,Cuidado Personal,5,"2.095,00",0,"10.475,00","1.990,25","12.465,25",Transferencia,Juan Pérez
+25-09-2024,10:31,Local Costanera,Caja 2,957742,Boleta,66.666.666-6,Cliente General,SKU8352,Cerveza Lager,Bebidas,3,"7.815,00",5,"22.272,75","4.231,82","26.504,57",Crédito Mastercard,Juan Pérez
+25-09-2024,15:37,Kiosco Estación,Caja 3,215383,Boleta,66.666.666-6,Cliente General,SKU1788,Jabón Líquido,Cuidado Personal,5,"11.759,00",0,"58.795,00","11.171,05","69.966,05",Efectivo,Luis Díaz
+25-10-2024,12:13,Local Mall Plaza,Caja 3,659919,Boleta,66.666.666-6,Cliente General,SKU4249,Queso Gauda,Lácteos,3,"1.373,00",0,"4.119,00","782,61","4.901,61",Crédito Mastercard,Carlos Silva
+26-01-2024,19:17,Local Mall Plaza,Caja 4,320927,Boleta,66.666.666-6,Cliente General,SKU7656,Papel Higiénico x4,Limpieza,5,"3.900,00",5,"18.525,00","3.519,75","22.044,75",Crédito Mastercard,Patricia Rojas
+26-02-2024,16:48,Local Centro,Caja 3,866600,Factura,89.149.935-3,Rosa Contreras Soto,SKU1929,Harina Sin Polvos,Alimentos,3,"3.007,00",0,"9.021,00","1.713,99","10.734,99",Débito,Luis Díaz
+26-02-2024,13:37,Local Centro,Caja 1,511174,Boleta,66.666.666-6,Cliente General,SKU8559,Yogurt Griego,Lácteos,4,"2.653,00",0,"10.612,00","2.016,28","12.628,28",Crédito Visa,Luis Díaz
+26-02-2024,21:39,Local Centro,Caja 4,178088,Boleta,66.666.666-6,Cliente General,SKU1044,Yogurt Griego,Lácteos,1,"1.359,00",10,"1.223,10","232,39","1.455,49",Transferencia,María González
+26-02-2024,09:08,Local Centro,Caja 2,051195,Boleta,66.666.666-6,Cliente General,SKU1329,Toallas Húmedas,Cuidado Personal,3,"2.158,00",5,"6.150,30","1.168,56","7.318,86",Crédito Mastercard,Patricia Rojas
+26-03-2024,13:46,Kiosco Estación,Caja 2,725492,Factura,30.880.436-4,Miguel González Torres,SKU8889,Mantequilla,Lácteos,4,"2.688,00",0,"10.752,00","2.042,88","12.794,88",Efectivo,María González
+26-06-2024,14:10,Local Centro,Caja 2,907176,Boleta,66.666.666-6,Cliente General,SKU3520,Quesillo 500g,Lácteos,4,"2.893,00",0,"11.572,00","2.198,68","13.770,68",Transferencia,Luis Díaz
+26-06-2024,16:32,Local Mall Plaza,Caja 3,606564,Boleta,66.666.666-6,Cliente General,SKU5390,Néctar Durazno,Bebidas,4,"4.305,00",5,"16.359,00","3.108,21","19.467,21",Crédito Mastercard,Ana Muñoz
+26-07-2024,18:03,Local Mall Plaza,Caja 3,552648,Boleta,66.666.666-6,Cliente General,SKU6456,Lavalozas 750ml,Limpieza,2,"4.796,00",0,"9.592,00","1.822,48","11.414,48",Efectivo,María González
+26-07-2024,17:39,Tienda Sur,Caja 4,779643,Boleta,66.666.666-6,Cliente General,SKU8362,Queso Gauda,Lácteos,3,"2.008,00",0,"6.024,00","1.144,56","7.168,56",Crédito Visa,Ana Muñoz
+26-07-2024,15:11,Local Costanera,Caja 3,201548,Boleta,66.666.666-6,Cliente General,SKU3519,Lavalozas 750ml,Limpieza,3,"2.581,00",0,"7.743,00","1.471,17","9.214,17",Débito,Luis Díaz
+26-07-2024,12:46,Local Costanera,Caja 4,280864,Boleta,66.666.666-6,Cliente General,SKU7845,Papel Higiénico x4,Limpieza,4,"2.976,00",0,"11.904,00","2.261,76","14.165,76",Efectivo,María González
+26-08-2024,12:27,Kiosco Estación,Caja 1,545059,Factura,77.008.344-3,Juan Valenzuela Espinoza,SKU7892,Jabón Líquido,Cuidado Personal,4,"5.173,00",0,"20.692,00","3.931,48","24.623,48",Débito,Luis Díaz
+26-08-2024,09:10,Local Costanera,Caja 4,963528,Boleta,66.666.666-6,Cliente General,SKU2708,Shampoo 400ml,Cuidado Personal,4,"4.745,00",0,"18.980,00","3.606,20","22.586,20",Crédito Visa,Luis Díaz
+26-10-2024,10:05,Local Centro,Caja 2,192858,Boleta,66.666.666-6,Cliente General,SKU5089,Yogurt Griego,Lácteos,5,"3.003,00",0,"15.015,00","2.852,85","17.867,85",Efectivo,María González
+27-01-2024,15:41,Kiosco Estación,Caja 2,883858,Boleta,66.666.666-6,Cliente General,SKU8217,Desodorante,Cuidado Personal,1,"4.224,00",10,"3.801,60","722,30","4.523,90",Efectivo,María González
+27-03-2024,11:50,Tienda Sur,Caja 4,555225,Boleta,66.666.666-6,Cliente General,SKU5527,Jugo Naranja 1L,Bebidas,4,"1.207,00",0,"4.828,00","917,32","5.745,32",Transferencia,Luis Díaz
+27-03-2024,15:17,Local Mall Plaza,Caja 4,681950,Boleta,66.666.666-6,Cliente General,SKU9714,Agua Mineral 1L,Bebidas,4,"4.039,00",0,"16.156,00","3.069,64","19.225,64",Débito,Patricia Rojas
+27-04-2024,16:09,Kiosco Estación,Caja 2,390170,Boleta,66.666.666-6,Cliente General,SKU2833,Detergente Líquido,Limpieza,3,"3.382,00",5,"9.638,70","1.831,35","11.470,05",Crédito Mastercard,Carlos Silva
+27-05-2024,12:22,Local Centro,Caja 3,672205,Boleta,66.666.666-6,Cliente General,SKU3065,Desinfectante,Limpieza,4,"1.712,00",0,"6.848,00","1.301,12","8.149,12",Crédito Visa,Luis Díaz
+27-07-2024,13:58,Local Mall Plaza,Caja 2,005698,Factura,65.626.540-K,Claudia Contreras Vera,SKU9588,Leche Entera 1L,Alimentos,4,"3.805,00",0,"15.220,00","2.891,80","18.111,80",Transferencia,Ana Muñoz
+27-07-2024,11:19,Kiosco Estación,Caja 1,271849,Boleta,66.666.666-6,Cliente General,SKU3586,Jabón Líquido,Cuidado Personal,1,"7.182,00",0,"7.182,00","1.364,58","8.546,58",Crédito Visa,Carlos Silva
+27-09-2024,10:56,Local Costanera,Caja 3,013269,Boleta,66.666.666-6,Cliente General,SKU6272,Desodorante,Cuidado Personal,1,"5.953,00",0,"5.953,00","1.131,07","7.084,07",Débito,Juan Pérez
+27-09-2024,14:37,Local Costanera,Caja 2,477861,Boleta,66.666.666-6,Cliente General,SKU4775,Leche Descremada,Lácteos,4,"1.934,00",5,"7.349,20","1.396,35","8.745,55",Crédito Mastercard,Juan Pérez
+27-10-2024,09:18,Tienda Sur,Caja 4,756675,Factura,62.799.616-0,Claudia Díaz García,SKU6508,Crema Corporal,Cuidado Personal,3,"2.976,00",0,"8.928,00","1.696,32","10.624,32",Efectivo,Juan Pérez
+27-10-2024,11:16,Local Costanera,Caja 4,991100,Factura,69.748.851-0,Miguel García Torres,SKU1732,Néctar Durazno,Bebidas,4,"3.036,00",0,"12.144,00","2.307,36","14.451,36",Débito,Ana Muñoz
+27-11-2024,20:55,Tienda Sur,Caja 4,905343,Boleta,66.666.666-6,Cliente General,SKU9855,Vino Tinto Reserva,Bebidas,1,"6.481,00",0,"6.481,00","1.231,39","7.712,39",Transferencia,Carlos Silva
+27-11-2024,21:26,Tienda Sur,Caja 2,426175,Boleta,66.666.666-6,Cliente General,SKU8196,Queso Gauda,Lácteos,1,"2.585,00",0,"2.585,00","491,15","3.076,15",Crédito Visa,Ana Muñoz
+27-11-2024,10:34,Tienda Norte,Caja 2,796578,Boleta,66.666.666-6,Cliente General,SKU5964,Bolsas de Basura,Limpieza,1,"2.455,00",10,"2.209,50","419,81","2.629,30",Débito,Luis Díaz
+28-01-2024,19:30,Tienda Sur,Caja 2,282695,Factura,74.343.960-0,Ricardo Garrido Núñez,SKU3820,Papel Higiénico x4,Limpieza,4,"3.182,00",0,"12.728,00","2.418,32","15.146,32",Crédito Mastercard,María González
+28-01-2024,09:27,Local Centro,Caja 3,822654,Factura,78.713.074-7,Ricardo Torres Araya,SKU2513,Agua Mineral 1L,Bebidas,1,"2.563,00",0,"2.563,00","486,97","3.049,97",Crédito Mastercard,Ana Muñoz
+28-01-2024,16:08,Local Mall Plaza,Caja 3,466420,Boleta,66.666.666-6,Cliente General,SKU2470,Shampoo 400ml,Cuidado Personal,3,"5.849,00",5,"16.669,65","3.167,23","19.836,88",Transferencia,Carlos Silva
+28-02-2024,11:19,Local Centro,Caja 2,331558,Boleta,66.666.666-6,Cliente General,SKU7108,Desinfectante,Limpieza,4,"3.294,00",0,"13.176,00","2.503,44","15.679,44",Crédito Visa,Patricia Rojas
+28-02-2024,20:53,Kiosco Estación,Caja 3,821464,Boleta,66.666.666-6,Cliente General,SKU6412,Shampoo 400ml,Cuidado Personal,4,"3.026,00",10,"10.893,60","2.069,78","12.963,38",Efectivo,Ana Muñoz
+28-03-2024,10:14,Tienda Norte,Caja 1,139736,Boleta,66.666.666-6,Cliente General,SKU5645,Jabón Líquido,Cuidado Personal,1,"7.024,00",0,"7.024,00","1.334,56","8.358,56",Crédito Mastercard,Carlos Silva
+28-03-2024,11:35,Kiosco Estación,Caja 3,443516,Factura,11.525.901-6,Felipe Hernández Silva,SKU2099,Shampoo 400ml,Cuidado Personal,2,"5.906,00",5,"11.221,40","2.132,07","13.353,47",Crédito Visa,Patricia Rojas
+28-03-2024,20:13,Local Costanera,Caja 1,564161,Boleta,66.666.666-6,Cliente General,SKU3300,Pisco Especial,Bebidas,3,"7.408,00",5,"21.112,80","4.011,43","25.124,23",Crédito Mastercard,Ana Muñoz
+28-05-2024,09:16,Tienda Norte,Caja 4,133255,Boleta,66.666.666-6,Cliente General,SKU3132,Crema Corporal,Cuidado Personal,3,"8.854,00",10,"23.905,80","4.542,10","28.447,90",Débito,María González
+28-05-2024,19:06,Local Costanera,Caja 2,171190,Boleta,66.666.666-6,Cliente General,SKU8817,Cerveza Lager,Bebidas,3,"6.028,00",0,"18.084,00","3.435,96","21.519,96",Crédito Visa,Luis Díaz
+28-05-2024,17:21,Local Costanera,Caja 2,606568,Boleta,66.666.666-6,Cliente General,SKU2416,Crema 200ml,Lácteos,5,"2.424,00",0,"12.120,00","2.302,80","14.422,80",Efectivo,Luis Díaz
+28-06-2024,21:55,Local Mall Plaza,Caja 1,467603,Boleta,66.666.666-6,Cliente General,SKU8998,Leche Entera 1L,Alimentos,4,"3.166,00",0,"12.664,00","2.406,16","15.070,16",Crédito Mastercard,Patricia Rojas
+28-07-2024,09:47,Local Centro,Caja 2,761619,Boleta,66.666.666-6,Cliente General,SKU9747,Mermelada Frutilla,Alimentos,3,"1.952,00",5,"5.563,20","1.057,01","6.620,21",Crédito Mastercard,María González
+28-07-2024,11:49,Local Costanera,Caja 1,067670,Factura,85.146.995-8,Ricardo Espinoza Jara,SKU2633,Café Instantáneo,Alimentos,4,"1.761,00",0,"7.044,00","1.338,36","8.382,36",Crédito Mastercard,Carlos Silva
+28-08-2024,20:28,Tienda Norte,Caja 1,902830,Boleta,66.666.666-6,Cliente General,SKU6666,Jugo Naranja 1L,Bebidas,4,"5.437,00",10,"19.573,20","3.718,91","23.292,11",Transferencia,Patricia Rojas
+28-08-2024,13:49,Local Centro,Caja 1,254897,Boleta,66.666.666-6,Cliente General,SKU7051,Mermelada Frutilla,Alimentos,5,"2.342,00",0,"11.710,00","2.224,90","13.934,90",Transferencia,Patricia Rojas
+28-09-2024,20:01,Kiosco Estación,Caja 2,961307,Boleta,66.666.666-6,Cliente General,SKU2557,Detergente Líquido,Limpieza,2,"4.575,00",0,"9.150,00","1.738,50","10.888,50",Crédito Visa,María González
+28-09-2024,13:45,Tienda Norte,Caja 1,523884,Boleta,66.666.666-6,Cliente General,SKU8897,Mermelada Frutilla,Alimentos,4,"1.653,00",0,"6.612,00","1.256,28","7.868,28",Crédito Visa,María González
+28-10-2024,21:05,Tienda Norte,Caja 3,395702,Boleta,66.666.666-6,Cliente General,SKU3859,Toallas de Papel,Limpieza,4,"2.675,00",0,"10.700,00","2.033,00","12.733,00",Transferencia,Ana Muñoz
+28-10-2024,14:55,Local Costanera,Caja 1,222290,Factura,86.166.624-7,Macarena Valenzuela Hernández,SKU2547,Coca-Cola 1.5L,Bebidas,5,"4.813,00",0,"24.065,00","4.572,35","28.637,35",Crédito Visa,María González
+28-11-2024,18:50,Tienda Norte,Caja 1,072439,Boleta,66.666.666-6,Cliente General,SKU4188,Crema 200ml,Lácteos,3,"1.427,00",10,"3.852,90","732,05","4.584,95",Crédito Mastercard,Juan Pérez
+29-01-2024,09:57,Tienda Sur,Caja 3,241882,Boleta,66.666.666-6,Cliente General,SKU3951,Arroz Grado 1,Alimentos,2,"2.940,00",0,"5.880,00","1.117,20","6.997,20",Transferencia,Ana Muñoz
+29-02-2024,17:42,Tienda Norte,Caja 3,478494,Boleta,66.666.666-6,Cliente General,SKU7051,Toallas Húmedas,Cuidado Personal,5,"3.730,00",10,"16.785,00","3.189,15","19.974,15",Efectivo,María González
+29-02-2024,10:52,Kiosco Estación,Caja 3,400290,Boleta,66.666.666-6,Cliente General,SKU2424,Quesillo 500g,Lácteos,1,"1.735,00",0,"1.735,00","329,65","2.064,65",Crédito Mastercard,Patricia Rojas
+29-04-2024,18:07,Local Centro,Caja 4,474564,Boleta,66.666.666-6,Cliente General,SKU4207,Mantequilla,Lácteos,1,"3.041,00",10,"2.736,90","520,01","3.256,91",Crédito Mastercard,Juan Pérez
+29-08-2024,21:45,Local Centro,Caja 4,476206,Boleta,66.666.666-6,Cliente General,SKU7763,Atún en Agua,Alimentos,5,"1.622,00",5,"7.704,50","1.463,86","9.168,35",Débito,Luis Díaz
+29-08-2024,11:08,Local Costanera,Caja 1,155148,Factura,31.907.920-3,Miguel Reyes Hernández,SKU2669,Leche Descremada,Lácteos,5,"3.673,00",10,"16.528,50","3.140,41","19.668,92",Crédito Visa,Carlos Silva
+29-08-2024,16:35,Tienda Norte,Caja 4,208539,Factura,36.030.135-4,Martín Soto Soto,SKU3397,Queso Gauda,Lácteos,4,"1.787,00",0,"7.148,00","1.358,12","8.506,12",Transferencia,Carlos Silva
+29-08-2024,15:27,Local Centro,Caja 4,284218,Factura,58.107.057-8,Rosa Contreras Espinoza,SKU9594,Vino Tinto Reserva,Bebidas,4,"2.555,00",0,"10.220,00","1.941,80","12.161,80",Transferencia,Luis Díaz
+29-09-2024,12:31,Local Costanera,Caja 3,271134,Factura,83.779.387-4,Martín García Araya,SKU6446,Coca-Cola 1.5L,Bebidas,4,"2.497,00",0,"9.988,00","1.897,72","11.885,72",Crédito Mastercard,María González
+29-09-2024,20:16,Local Centro,Caja 3,686012,Factura,86.526.713-4,Macarena García Sepúlveda,SKU6934,Atún en Agua,Alimentos,4,"1.202,00",0,"4.808,00","913,52","5.721,52",Crédito Visa,Patricia Rojas
+29-10-2024,12:55,Kiosco Estación,Caja 1,612218,Boleta,66.666.666-6,Cliente General,SKU5258,Detergente Líquido,Limpieza,5,"2.592,00",0,"12.960,00","2.462,40","15.422,40",Crédito Mastercard,Ana Muñoz
+29-11-2024,09:33,Local Costanera,Caja 4,723520,Factura,55.714.509-5,Javiera Silva Díaz,SKU7684,Lavalozas 750ml,Limpieza,2,"5.924,00",5,"11.255,60","2.138,56","13.394,16",Crédito Visa,María González
+29-11-2024,09:16,Local Centro,Caja 2,654932,Boleta,66.666.666-6,Cliente General,SKU5566,Pan Marraqueta,Alimentos,5,"4.505,00",10,"20.272,50","3.851,78","24.124,28",Transferencia,Luis Díaz
+29-11-2024,16:46,Kiosco Estación,Caja 4,305912,Factura,67.400.832-5,Diego González Sepúlveda,SKU2790,Aceite Vegetal,Alimentos,1,"3.911,00",5,"3.715,45","705,94","4.421,39",Débito,Juan Pérez
+29-11-2024,17:03,Local Mall Plaza,Caja 1,814101,Boleta,66.666.666-6,Cliente General,SKU7602,Leche Descremada,Lácteos,4,"3.743,00",0,"14.972,00","2.844,68","17.816,68",Débito,Luis Díaz
+30-01-2024,10:02,Tienda Sur,Caja 4,585192,Boleta,66.666.666-6,Cliente General,SKU7219,Crema Corporal,Cuidado Personal,5,"2.801,00",0,"14.005,00","2.660,95","16.665,95",Efectivo,Juan Pérez
+30-03-2024,09:59,Local Centro,Caja 4,009581,Boleta,66.666.666-6,Cliente General,SKU2900,Toallas de Papel,Limpieza,2,"5.303,00",0,"10.606,00","2.015,14","12.621,14",Efectivo,Luis Díaz
+30-03-2024,14:02,Local Centro,Caja 4,942530,Boleta,66.666.666-6,Cliente General,SKU1861,Bebida Energética,Bebidas,1,"3.354,00",0,"3.354,00","637,26","3.991,26",Débito,Juan Pérez
+30-04-2024,09:23,Tienda Sur,Caja 1,781387,Factura,98.398.815-6,Macarena López Hernández,SKU2401,Galletas Surtidas,Alimentos,1,"1.455,00",0,"1.455,00","276,45","1.731,45",Crédito Visa,Juan Pérez
+30-04-2024,11:35,Tienda Sur,Caja 2,536128,Boleta,66.666.666-6,Cliente General,SKU9008,Cloro 1L,Limpieza,2,"4.623,00",0,"9.246,00","1.756,74","11.002,74",Crédito Visa,Luis Díaz
+30-04-2024,17:48,Local Mall Plaza,Caja 2,572806,Factura,95.517.079-2,Pedro Garrido Bravo,SKU1288,Cerveza Lager,Bebidas,1,"1.472,00",0,"1.472,00","279,68","1.751,68",Crédito Mastercard,María González
+30-05-2024,18:56,Tienda Norte,Caja 2,902964,Boleta,66.666.666-6,Cliente General,SKU7765,Bebida Energética,Bebidas,4,"4.597,00",0,"18.388,00","3.493,72","21.881,72",Efectivo,Carlos Silva
+30-06-2024,09:58,Local Centro,Caja 2,344566,Factura,26.461.958-0,Claudia Contreras Silva,SKU6424,Desodorante,Cuidado Personal,1,"7.700,00",0,"7.700,00","1.463,00","9.163,00",Crédito Visa,María González
+30-07-2024,10:34,Tienda Sur,Caja 2,417274,Factura,83.681.574-2,Francisca Muñoz Morales,SKU3969,Esponjas Pack,Limpieza,3,"1.409,00",0,"4.227,00","803,13","5.030,13",Crédito Visa,Carlos Silva
+30-07-2024,09:23,Kiosco Estación,Caja 2,852288,Boleta,66.666.666-6,Cliente General,SKU1796,Pasta Dental,Cuidado Personal,1,"4.835,00",0,"4.835,00","918,65","5.753,65",Efectivo,Ana Muñoz
+30-07-2024,20:46,Local Centro,Caja 1,998292,Boleta,66.666.666-6,Cliente General,SKU5277,Café Instantáneo,Alimentos,4,"2.649,00",0,"10.596,00","2.013,24","12.609,24",Débito,Ana Muñoz
+30-07-2024,21:04,Tienda Norte,Caja 2,147348,Boleta,66.666.666-6,Cliente General,SKU8430,Cerveza Lager,Bebidas,2,"4.705,00",0,"9.410,00","1.787,90","11.197,90",Débito,María González
+30-11-2024,14:26,Local Costanera,Caja 4,832219,Boleta,66.666.666-6,Cliente General,SKU3928,Néctar Durazno,Bebidas,5,"7.847,00",0,"39.235,00","7.454,65","46.689,65",Crédito Mastercard,Juan Pérez
+31-01-2024,21:13,Kiosco Estación,Caja 4,590829,Boleta,66.666.666-6,Cliente General,SKU5096,Crema Corporal,Cuidado Personal,5,"9.691,00",0,"48.455,00","9.206,45","57.661,45",Crédito Visa,Luis Díaz
+31-01-2024,17:43,Local Mall Plaza,Caja 1,655314,Boleta,66.666.666-6,Cliente General,SKU6336,Papel Higiénico x4,Limpieza,1,"3.847,00",0,"3.847,00","730,93","4.577,93",Transferencia,Carlos Silva
+31-03-2024,14:49,Kiosco Estación,Caja 4,248836,Boleta,66.666.666-6,Cliente General,SKU9065,Pañales Talla M,Cuidado Personal,3,"8.124,00",0,"24.372,00","4.630,68","29.002,68",Crédito Visa,María González
+31-07-2024,19:04,Tienda Sur,Caja 2,468615,Factura,57.817.674-8,Carlos Rojas Hernández,SKU8021,Esponjas Pack,Limpieza,4,"3.807,00",0,"15.228,00","2.893,32","18.121,32",Débito,Ana Muñoz
+31-08-2024,19:45,Tienda Sur,Caja 3,550728,Boleta,66.666.666-6,Cliente General,SKU2402,Desinfectante,Limpieza,4,"4.387,00",0,"17.548,00","3.334,12","20.882,12",Efectivo,Patricia Rojas
+31-10-2024,17:18,Tienda Norte,Caja 1,302248,Factura,82.696.897-4,Javiera Tapia Contreras,SKU5662,Arroz Grado 1,Alimentos,1,"3.498,00",0,"3.498,00","664,62","4.162,62",Efectivo,María González
+31-10-2024,20:20,Tienda Norte,Caja 1,924309,Factura,96.435.610-6,Jorge Silva Garrido,SKU9638,Agua Mineral 1L,Bebidas,4,"6.757,00",0,"27.028,00","5.135,32","32.163,32",Efectivo,Carlos Silva

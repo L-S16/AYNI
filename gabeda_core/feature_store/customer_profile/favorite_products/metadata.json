@@ -1,0 +1,11 @@
+{
+  "feature_name": "favorite_products",
+  "model_name": "customer_profile",
+  "is_common": false,
+  "args": [
+    "product_id",
+    "quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

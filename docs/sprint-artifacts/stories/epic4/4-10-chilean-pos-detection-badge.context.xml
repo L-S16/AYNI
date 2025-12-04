@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context Document
+  Generated: 2025-12-03
+  Story: 4-10-chilean-pos-detection-badge
+  Epic: 4 - CSV Data Pipeline
+-->
+
+<story-context story_key="4-10-chilean-pos-detection-badge" version="1.0">
+
+  <metadata>
+    <title>Chilean POS Detection Badge</title>
+    <epic>4</epic>
+    <status>DRAFTED</status>
+    <created_at>2025-12-03</created_at>
+    <story_path>docs/sprint-artifacts/stories/epic4/4-10-chilean-pos-detection-badge.md</story_path>
+  </metadata>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 1: STORY SUMMARY & ACCEPTANCE CRITERIA               -->
+  <!-- ============================================================ -->
+  <story_summary>
+    <goal>
+      Implement a "POS Chileno Verificado" badge in the upload history table that shows when
+      a Chilean POS system is detected during CSV upload.
+    </goal>
+
+    <acceptance_criteria>
+      <criterion id="AC1">Chilean POS detection badge shows for known POS systems (Defontana, Buk, Nubox, Siigo)</criterion>
+      <criterion id="AC2">Badge displays with tooltip showing detected system name</criterion>
+      <criterion id="AC3">Upload history table includes a "Sistema" column with badge</criterion>
+      <criterion id="AC4">Non-Chilean uploads show dash (-) instead of badge</criterion>
+      <criterion id="AC5">Badge persisted in uploads table for historical accuracy</criterion>
+      <criterion id="AC6">Upload detail modal shows detected system if applicable</criterion>
+    </acceptance_criteria>
+
+    <out_of_scope>
+      <item>Adding new POS systems to detection logic (existing from Story 4.2)</item>
+      <item>Changing POS detection algorithm confidence thresholds</item>
+      <item>Filter by POS system in upload history (future enhancement)</item>
+    </out_of_scope>
+  </story_summary>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 2: TECHNICAL CONTEXT - EXISTING CODE                 -->
+  <!-- ============================================================ -->
+  <existing_code>
+    <description>
+      POS detection is already fully implemented in Story 4.2. This story adds visual
+      representation (badge) to the Upload History page and persists the detected system.
+    </description>
+
+    <backend>
+      <file path="backend/app/services/pos_detector.py" purpose="POS detection logic">
+        <summary>
+          ChileanPOSDetector class that detects Chilean POS systems from CSV headers.
+          Supports: Defontana, Buk, Nubox, Siigo, and generic_chilean.
+          Returns POSDetectionResult with system name, confidence level, and badge_eligible flag.
+        </summary>
+        <key_class>ChileanPOSDetector</key_class>
+        <key_method>detect(headers: list[str], sample_rows: list[dict]) -> POSDetectionResult</key_method>
+        <patterns>
+          CHILEAN_POS_PATTERNS dictionary defines keyword patterns for each POS system:
+          - defontana: ["fecha venta", "total neto", "rut cliente", "folio", "sucursal"]
+          - buk: ["fecha_transaccion", "monto_total", "rut_trabajador"]
+          - nubox: ["FECHA", "MONTO", "DOCUMENTO", "RUT"]
+          - siigo: ["fecha_documento", "valor_total", "nit"]
+        </patterns>
+      </file>
+
+      <file path="backend/app/schemas/data.py" purpose="Pydantic schemas">
+        <summary>
+          Contains FormatDetectionResult schema with detected_pos_system and pos_badge_eligible fields.
+          Already returned in UploadPreviewResponse from /api/v1/data/preview endpoint.
+        </summary>
+        <key_fields>
+          - detected_pos_system: str | None (e.g., "defontana", "buk", "generic_chilean")
+          - pos_badge_eligible: bool (True for verified POS systems)
+          - ConfidenceLevel enum: HIGH, MEDIUM, LOW
+        </key_fields>
+      </file>
+
+      <file path="backend/app/models.py" purpose="SQLModel database models">
+        <summary>
+          Upload model stores upload metadata. NEEDS MODIFICATION to add detected_pos_system field.
+        </summary>
+        <needs_modification>true</needs_modification>
+        <required_change>
+          Add detected_pos_system: str | None = Field(default=None) to Upload model
+        </required_change>
+      </file>
+    </backend>
+
+    <frontend>
+      <file path="frontend/src/components/upload/FormatDetectionDisplay.tsx" purpose="Badge component">
+        <summary>
+          Already implements the "POS Chileno Verificado" badge display during upload flow.
+          This is the reference design for the badge styling.
+        </summary>
+        <badge_design>
+          - bg-gradient-to-r from-green-50 to-emerald-50
+          - border-2 border-green-500 rounded-lg
+          - Green checkmark icon with "POS Chileno Verificado" text
+          - Shows detected system name: "Sistema detectado: {system}"
+        </badge_design>
+      </file>
+
+      <file path="frontend/src/pages/UploadHistory.tsx" purpose="Upload history page">
+        <summary>
+          Table displaying upload history with status, quality score, date range.
+          NEEDS MODIFICATION to add "Sistema" column with POS badge.
+        </summary>
+        <needs_modification>true</needs_modification>
+        <existing_columns>
+          - Archivo (filename)
+          - Estado (status)
+          - Calidad (quality score)
+          - Filas (row count)
+          - Modo (replace/append)
+          - Rango de Datos (date range)
+          - Fecha (upload date)
+          - Acciones (delete, download, details)
+        </existing_columns>
+      </file>
+
+      <file path="frontend/src/components/upload/UploadDetailModal.tsx" purpose="Detail modal">
+        <summary>
+          Modal showing detailed upload information when clicking on an upload.
+          NEEDS MODIFICATION to show detected POS system.
+        </summary>
+        <needs_modification>true</needs_modification>
+      </file>
+
+      <file path="frontend/src/types/column-mapping.ts" purpose="TypeScript types">
+        <summary>
+          Contains FormatDetectionResult type definition. Types are already correctly defined.
+        </summary>
+      </file>
+    </frontend>
+  </existing_code>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 3: API CONTRACTS                                     -->
+  <!-- ============================================================ -->
+  <api_contracts>
+    <existing_endpoints>
+      <endpoint method="GET" path="/api/v1/data/uploads" purpose="List uploads">
+        <response_fields>
+          Currently returns: id, filename, status, quality_score, rows_total, rows_processed,
+          mode, data_date_start, data_date_end, created_at, error_log
+        </response_fields>
+        <needs_modification>true</needs_modification>
+        <required_change>Add detected_pos_system field to response</required_change>
+      </endpoint>
+
+      <endpoint method="GET" path="/api/v1/data/uploads/{id}" purpose="Get upload details">
+        <needs_modification>true</needs_modification>
+        <required_change>Add detected_pos_system field to response</required_change>
+      </endpoint>
+
+      <endpoint method="POST" path="/api/v1/data/preview" purpose="Preview CSV">
+        <response_fields>
+          Already returns format_detection with detected_pos_system and pos_badge_eligible
+        </response_fields>
+        <needs_modification>false</needs_modification>
+      </endpoint>
+
+      <endpoint method="POST" path="/api/v1/data/upload" purpose="Upload CSV">
+        <needs_modification>true</needs_modification>
+        <required_change>
+          Store detected_pos_system from format_detection in Upload record during processing
+        </required_change>
+      </endpoint>
+    </existing_endpoints>
+  </api_contracts>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 4: DATABASE CHANGES                                  -->
+  <!-- ============================================================ -->
+  <database>
+    <model name="Upload" table="uploads">
+      <existing_columns>
+        id, company_id, location_id, filename, original_filename, status, quality_score,
+        completeness_score, rows_total, rows_processed, rows_rejected, mode,
+        data_date_start, data_date_end, error_log, task_id, mapping_config, format_config,
+        created_at, updated_at
+      </existing_columns>
+      <new_column>
+        <name>detected_pos_system</name>
+        <type>VARCHAR(50)</type>
+        <nullable>true</nullable>
+        <default>null</default>
+        <description>Chilean POS system detected during upload (defontana, buk, nubox, siigo, generic_chilean, or null)</description>
+      </new_column>
+    </model>
+
+    <migration>
+      <filename>add_detected_pos_system_to_uploads.py</filename>
+      <operations>
+        - ADD COLUMN detected_pos_system VARCHAR(50) DEFAULT NULL
+        - No data migration needed (new uploads only)
+        - Historical uploads will show null (displayed as dash in UI)
+      </operations>
+    </migration>
+  </database>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 5: IMPLEMENTATION TASKS                              -->
+  <!-- ============================================================ -->
+  <implementation_tasks>
+    <task id="1" priority="1" category="backend">
+      <title>Add detected_pos_system field to Upload model</title>
+      <file>backend/app/models.py</file>
+      <description>
+        Add detected_pos_system: str | None = Field(default=None) to Upload model.
+        This stores the POS system detected during preview for historical reference.
+      </description>
+      <acceptance>Field added and model validated</acceptance>
+    </task>
+
+    <task id="2" priority="2" category="backend">
+      <title>Create database migration</title>
+      <file>backend/app/alembic/versions/[timestamp]_add_detected_pos_system_to_uploads.py</file>
+      <description>
+        Generate Alembic migration to add detected_pos_system column to uploads table.
+        Column should be VARCHAR(50), nullable, default null.
+      </description>
+      <command>alembic revision --autogenerate -m "add_detected_pos_system_to_uploads"</command>
+      <acceptance>Migration file created and can be applied/reverted cleanly</acceptance>
+    </task>
+
+    <task id="3" priority="3" category="backend">
+      <title>Update upload endpoint to store detected_pos_system</title>
+      <file>backend/app/api/routes/data.py</file>
+      <description>
+        Modify POST /upload endpoint to accept detected_pos_system from frontend
+        and store it in the Upload record. The value comes from the preview response's
+        format_detection.detected_pos_system.
+      </description>
+      <acceptance>Upload record includes detected_pos_system when provided</acceptance>
+    </task>
+
+    <task id="4" priority="4" category="backend">
+      <title>Update upload list/detail responses</title>
+      <file>backend/app/schemas/data.py</file>
+      <file>backend/app/api/routes/data.py</file>
+      <description>
+        Add detected_pos_system field to UploadListItem and UploadDetail schemas.
+        Update list_uploads and get_upload endpoints to return this field.
+      </description>
+      <acceptance>GET /uploads and GET /uploads/{id} return detected_pos_system</acceptance>
+    </task>
+
+    <task id="5" priority="5" category="frontend">
+      <title>Update TypeScript types for upload</title>
+      <file>frontend/src/types/upload.ts</file>
+      <description>
+        Add detected_pos_system?: string | null field to UploadListItem type
+        and any related upload response types.
+      </description>
+      <acceptance>Types match backend response schema</acceptance>
+    </task>
+
+    <task id="6" priority="6" category="frontend">
+      <title>Create POSBadge component</title>
+      <file>frontend/src/components/upload/POSBadge.tsx</file>
+      <description>
+        Create reusable POSBadge component based on FormatDetectionDisplay badge design.
+        Props: detected_pos_system: string | null
+        Shows badge with tooltip for known systems, dash for null.
+      </description>
+      <acceptance>Badge matches existing design, shows tooltip with system name</acceptance>
+    </task>
+
+    <task id="7" priority="7" category="frontend">
+      <title>Add Sistema column to UploadHistory table</title>
+      <file>frontend/src/pages/UploadHistory.tsx</file>
+      <description>
+        Add "Sistema" column between "Modo" and "Rango de Datos".
+        Render POSBadge component with detected_pos_system.
+        Column header: "Sistema" or "POS"
+      </description>
+      <acceptance>Column shows badges for Chilean POS, dash for others</acceptance>
+    </task>
+
+    <task id="8" priority="8" category="frontend">
+      <title>Add POS system to UploadDetailModal</title>
+      <file>frontend/src/components/upload/UploadDetailModal.tsx</file>
+      <description>
+        Add section showing detected POS system in the modal detail view.
+        Use POSBadge component if system detected, hide section if null.
+      </description>
+      <acceptance>Detail modal shows detected system when applicable</acceptance>
+    </task>
+
+    <task id="9" priority="9" category="frontend">
+      <title>Pass detected_pos_system during upload</title>
+      <file>frontend/src/pages/Upload.tsx</file>
+      <file>frontend/src/api/data.ts</file>
+      <description>
+        Update upload flow to include detected_pos_system from preview response
+        in the upload request body. Update UploadCreateRequest type.
+      </description>
+      <acceptance>Uploads include POS system from preview</acceptance>
+    </task>
+
+    <task id="10" priority="10" category="testing">
+      <title>Write backend tests</title>
+      <file>backend/tests/api/test_upload_pos_badge.py</file>
+      <description>
+        Test that:
+        1. Upload with detected_pos_system stores it correctly
+        2. List uploads returns detected_pos_system
+        3. Upload detail returns detected_pos_system
+        4. Upload without POS stores null
+      </description>
+      <acceptance>All tests pass, covers key scenarios</acceptance>
+    </task>
+
+    <task id="11" priority="11" category="testing">
+      <title>Write frontend tests</title>
+      <file>frontend/src/components/upload/__tests__/POSBadge.test.tsx</file>
+      <description>
+        Test POSBadge component:
+        1. Shows badge for "defontana"
+        2. Shows badge for "buk"
+        3. Shows dash for null
+        4. Shows dash for undefined
+        5. Tooltip shows system name
+      </description>
+      <acceptance>Component tests pass</acceptance>
+    </task>
+  </implementation_tasks>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 6: TESTING REQUIREMENTS                              -->
+  <!-- ============================================================ -->
+  <testing>
+    <priority_level>HIGH</priority_level>
+    <rationale>
+      Core user workflow feature (upload history visibility).
+      Per Testing Priority Matrix: "High priority includes CSV upload and parsing,
+      Column mapping validation, Dashboard data loading."
+    </rationale>
+
+    <backend_tests>
+      <test_file>backend/tests/api/test_upload_pos_badge.py</test_file>
+      <test_cases>
+        <case>test_upload_stores_detected_pos_system</case>
+        <case>test_upload_without_pos_stores_null</case>
+        <case>test_list_uploads_returns_pos_system</case>
+        <case>test_upload_detail_returns_pos_system</case>
+      </test_cases>
+      <coverage_target>80%</coverage_target>
+    </backend_tests>
+
+    <frontend_tests>
+      <test_file>frontend/src/components/upload/__tests__/POSBadge.test.tsx</test_file>
+      <test_cases>
+        <case>renders badge for defontana</case>
+        <case>renders badge for buk</case>
+        <case>renders badge for nubox</case>
+        <case>renders badge for siigo</case>
+        <case>renders dash for null</case>
+        <case>renders dash for generic_chilean (not badge_eligible)</case>
+        <case>tooltip shows correct system name</case>
+      </test_cases>
+    </frontend_tests>
+
+    <e2e_tests>
+      <optional>true</optional>
+      <reason>
+        E2E testing is optional for this story since it's a display-only feature.
+        Can be verified manually in 2 minutes.
+      </reason>
+    </e2e_tests>
+
+    <existing_test_patterns>
+      <reference path="backend/tests/services/test_pos_detector.py">
+        Test pattern for POS detection - simple pytest class structure.
+        Tests each POS system detection independently.
+      </reference>
+      <reference path="frontend/src/components/upload/__tests__/ProcessingStatus.test.tsx">
+        Vitest + React Testing Library pattern for upload components.
+      </reference>
+    </existing_test_patterns>
+  </testing>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 7: DEPENDENCIES & FRAMEWORKS                         -->
+  <!-- ============================================================ -->
+  <dependencies>
+    <backend>
+      <no_new_dependencies>true</no_new_dependencies>
+      <existing>
+        - FastAPI (routing, dependency injection)
+        - SQLModel/SQLAlchemy (ORM)
+        - Alembic (migrations)
+        - Pydantic (schemas)
+      </existing>
+    </backend>
+
+    <frontend>
+      <no_new_dependencies>true</no_new_dependencies>
+      <existing>
+        - React 19
+        - TypeScript
+        - TailwindCSS (styling)
+        - lucide-react (icons)
+        - @tanstack/react-query (data fetching)
+        - react-hot-toast (notifications)
+      </existing>
+    </frontend>
+  </dependencies>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 8: UI/UX DESIGN REFERENCE                            -->
+  <!-- ============================================================ -->
+  <ui_design>
+    <badge_styling>
+      <description>
+        Reuse existing badge design from FormatDetectionDisplay.tsx.
+        Compact version for table cell, full version for modal.
+      </description>
+      <compact_badge>
+        <container>bg-gradient-to-r from-green-50 to-emerald-50 border border-green-400 rounded-full px-2 py-0.5</container>
+        <icon>w-4 h-4 text-green-600 checkmark</icon>
+        <text>text-xs font-medium text-green-800</text>
+        <content>POS Verified or system name</content>
+        <tooltip>Sistema detectado: {system}</tooltip>
+      </compact_badge>
+      <null_display>
+        <content>— (em dash)</content>
+        <style>text-gray-400</style>
+      </null_display>
+    </badge_styling>
+
+    <column_placement>
+      <before>Modo</before>
+      <new_column>Sistema</new_column>
+      <after>Rango de Datos</after>
+      <width>w-24 (narrow, badge only)</width>
+    </column_placement>
+  </ui_design>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 9: CONSTRAINTS & ARCHITECTURAL NOTES                 -->
+  <!-- ============================================================ -->
+  <constraints>
+    <pattern name="API Response Format">
+      All API responses wrapped in {"status": "success", "data": {...}}.
+      Error responses: {"status": "error", "message": "...", "errors": [...]}
+    </pattern>
+
+    <pattern name="RLS Enforcement">
+      All database queries automatically filtered by company_id via PostgreSQL RLS.
+      Uploads table has RLS policy on company_id.
+    </pattern>
+
+    <pattern name="Spanish UI">
+      All user-facing text in Spanish (Chilean Spanish).
+      Column headers: "Sistema", "Estado", "Calidad", etc.
+    </pattern>
+
+    <pattern name="TypeScript Strict">
+      Frontend uses strict TypeScript. All types must be defined.
+      No any types, proper null handling required.
+    </pattern>
+
+    <pattern name="Component Testing">
+      Use Vitest + React Testing Library for component tests.
+      Tests co-located with components in __tests__ folders.
+    </pattern>
+  </constraints>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 10: IMPLEMENTATION NOTES FOR DEVELOPER               -->
+  <!-- ============================================================ -->
+  <developer_notes>
+    <note priority="high">
+      The POS detection logic is ALREADY IMPLEMENTED (Story 4.2). This story is purely
+      about displaying the detected system in the upload history UI and persisting
+      the value in the database.
+    </note>
+
+    <note priority="medium">
+      The badge design already exists in FormatDetectionDisplay.tsx - extract it into
+      a reusable POSBadge component that can be used in both the upload flow and
+      the history table.
+    </note>
+
+    <note priority="medium">
+      Historical uploads (before this story) will have detected_pos_system = null.
+      The UI should handle this gracefully by showing a dash.
+    </note>
+
+    <note priority="low">
+      The generic_chilean detection (from number format patterns) should NOT show
+      the badge in the table because pos_badge_eligible = false. Only show badges
+      for verified POS systems (defontana, buk, nubox, siigo).
+    </note>
+
+    <workflow>
+      1. Backend: Add model field + migration
+      2. Backend: Update API endpoints
+      3. Frontend: Update types
+      4. Frontend: Create POSBadge component
+      5. Frontend: Integrate into UploadHistory and UploadDetailModal
+      6. Frontend: Pass detected_pos_system during upload
+      7. Testing: Write tests for both layers
+    </workflow>
+  </developer_notes>
+
+</story-context>

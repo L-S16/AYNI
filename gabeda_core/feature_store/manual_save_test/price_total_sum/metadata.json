@@ -1,0 +1,10 @@
+{
+  "feature_name": "price_total_sum",
+  "model_name": "manual_save_test",
+  "is_common": false,
+  "args": [
+    "price_total"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

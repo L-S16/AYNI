@@ -1,0 +1,10 @@
+{
+  "feature_name": "month",
+  "model_name": "daily",
+  "is_common": false,
+  "args": [
+    "dt_month"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

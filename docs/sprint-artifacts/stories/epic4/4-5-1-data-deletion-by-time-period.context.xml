@@ -1,0 +1,152 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>5.1</storyId>
+    <title>Data Deletion by Time Period</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-28</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-5-1-data-deletion-by-time-period.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>business owner or admin</asA>
+    <iWant>delete all transaction data for a specific month or single day at a specific location</iWant>
+    <soThat>I can correct data entry mistakes or remove test data without affecting other periods</soThat>
+    <tasks>
+      <task id="1" ac="7">Create audit_logs table migration with RLS</task>
+      <task id="2" ac="7">Create AuditLog model and service</task>
+      <task id="3" ac="3">Create deletion preview endpoint GET /api/v1/data/transactions/preview-delete</task>
+      <task id="4" ac="5,6,7">Create deletion endpoint DELETE /api/v1/data/transactions</task>
+      <task id="5" ac="3,5">Create Pydantic schemas for deletion operations</task>
+      <task id="6" ac="all">Create TypeScript types and API functions</task>
+      <task id="7" ac="1,2,3,4,5,6">Create DeleteDataModal frontend component</task>
+      <task id="8" ac="2">Add available months/days endpoint</task>
+      <task id="9" ac="1">Integrate DeleteDataModal into Location Settings</task>
+      <task id="10" ac="all">Write backend tests (7 tests)</task>
+      <task id="11" ac="all">Write frontend tests (6 tests)</task>
+      <task id="12" ac="critical">Write E2E tests (2 tests)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">Delete Data option visible only to owner/admin via RBAC, not visible to viewers</criterion>
+    <criterion id="2">Modal with location selector, period type (Mes completo/Día específico), month/day pickers with data availability</criterion>
+    <criterion id="3">Preview shows transaction count, date range, breakdown, warning "Esta acción no se puede deshacer"</criterion>
+    <criterion id="4">Two-step confirmation: question dialog + type location name exactly</criterion>
+    <criterion id="5">Progress indicator, HARD delete, aggregate deletion, rollback on error</criterion>
+    <criterion id="6">Redirect after success, lazy aggregation recalculation, upload history preserved</criterion>
+    <criterion id="7">Audit log entry with action, user_id, company_id, location_id, JSONB details</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md" title="Epic 4 Technical Specification" section="Data Models and Contracts" snippet="Transactions table schema, aggregates tables (aggregates_hourly through aggregates_yearly), Upload model, RLS policies on all tables. Reference for deletion cascade behavior." />
+      <doc path="docs/sprint-artifacts/stories/epic4/4-5-transactions-table-data-import.md" title="Story 4-5: Transactions Table Data Import" section="Code Review" snippet="CRITICAL: RLS context not set in Celery task. HIGH: Demo company block missing. These findings MUST be addressed in 4-5-1." />
+      <doc path="docs/devops/testing/TESTING_PRIORITY_MATRIX.md" title="Testing Priority Matrix" section="Epic 4 Testing Priorities" snippet="CRITICAL: RLS isolation, aggregation math. HIGH: RBAC enforcement, transaction atomicity. MEDIUM: Preview accuracy, aggregates deletion." />
+      <doc path="docs/sprint-artifacts/stories/epic3/3-5-company-settings-management.md" title="Story 3-5: Company Settings" section="RBAC Implementation" snippet="check_company_role pattern for per-company role enforcement. Use this pattern for owner/admin role checks." />
+    </docs>
+    <code>
+      <artifact path="backend/app/models.py" kind="model" symbol="Transaction" lines="329-376" reason="Transaction model with UNIQUE constraint and RLS. Target for DELETE operations." />
+      <artifact path="backend/app/models.py" kind="model" symbol="Upload" lines="262-326" reason="Upload model tracking file lifecycle. Audit trail preserved after deletion." />
+      <artifact path="backend/app/models.py" kind="enum" symbol="UserRole" lines="383-389" reason="OWNER, MANAGER, ANALYST, VIEWER roles for RBAC checks." />
+      <artifact path="backend/app/api/routes/data.py" kind="controller" symbol="router" lines="1-1635" reason="Data upload endpoints. Pattern for RLS context, company access, validation, rate limiting." />
+      <artifact path="backend/app/api/deps.py" kind="dependency" symbol="set_tenant_context" lines="69-82" reason="CRITICAL: Must call before any DB query to set RLS context." />
+      <artifact path="backend/app/api/deps.py" kind="dependency" symbol="check_company_role" lines="227-269" reason="Helper for per-company RBAC enforcement. Use for owner/admin checks." />
+      <artifact path="backend/app/core/permissions.py" kind="documentation" symbol="RBAC Matrix" lines="1-145" reason="Permission matrix documenting owner/manager/analyst/viewer capabilities." />
+      <artifact path="backend/app/schemas/data.py" kind="schema" symbol="UploadMode, UploadStatus" reason="Enum patterns for request/response schemas. Follow same pattern for PeriodType." />
+      <artifact path="backend/app/services/demo_company.py" kind="service" symbol="demo_company" reason="Demo company blocking pattern. Must block deletion for demo companies." />
+      <artifact path="backend/app/workers/tasks.py" kind="celery" symbol="process_csv_task" reason="Celery task pattern with Redis progress tracking. Reference for potential async deletion." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="fastapi" version=">=0.114.2" />
+        <package name="sqlmodel" version=">=0.0.21" />
+        <package name="alembic" version=">=1.12.1" />
+        <package name="celery" version="5.5.3" />
+        <package name="redis" version=">=5.0.0" />
+        <package name="pydantic" version=">=2.0" />
+      </python>
+      <typescript>
+        <package name="react" version="19.2.0" />
+        <package name="@tanstack/react-query" version="5.90.7" />
+        <package name="react-hook-form" version="7.66.1" />
+        <package name="zod" version="4.1.12" />
+        <package name="date-fns" version="4.1.0" />
+        <package name="react-hot-toast" version="2.6.0" />
+      </typescript>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="security">RLS context MUST be set before ANY database query using set_tenant_context(session, tenant_id)</constraint>
+    <constraint type="security">JWT token tenant_id claim is the ONLY source for RLS context</constraint>
+    <constraint type="security">Demo companies (is_demo=TRUE) MUST be blocked from deletion</constraint>
+    <constraint type="rbac">Only owner and admin roles can access deletion functionality</constraint>
+    <constraint type="pattern">Use check_company_role helper from deps.py for RBAC enforcement</constraint>
+    <constraint type="transaction">Deletion MUST be wrapped in database transaction (all-or-nothing)</constraint>
+    <constraint type="audit">Audit log INSERT must be in same transaction as DELETE</constraint>
+    <constraint type="cascade">Aggregates for affected periods must be deleted (lazy recalculation on dashboard)</constraint>
+    <constraint type="response">API responses must follow wrapped format: {status, data, message}</constraint>
+    <constraint type="i18n">All user-facing text must be in Spanish (Chilean market)</constraint>
+    <constraint type="rate-limit">Rate limiting: 10/min preview, 5/hour deletion</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="GET /api/v1/data/transactions/preview-delete" kind="REST endpoint">
+      <signature>GET /api/v1/data/transactions/preview-delete?location_id={int}&amp;period_type={month|day}&amp;year={int}&amp;month={int}&amp;day={int?}</signature>
+      <response>{status, data: {transaction_count, date_range, breakdown_by_day}, message}</response>
+      <path>backend/app/api/routes/data.py</path>
+    </interface>
+    <interface name="DELETE /api/v1/data/transactions" kind="REST endpoint">
+      <signature>DELETE /api/v1/data/transactions body: {location_id, period_type, year, month, day?}</signature>
+      <response>{status, data: {deleted_count, message}, message}</response>
+      <path>backend/app/api/routes/data.py</path>
+    </interface>
+    <interface name="GET /api/v1/data/transactions/available-periods" kind="REST endpoint">
+      <signature>GET /api/v1/data/transactions/available-periods?location_id={int}&amp;period_type={month|day}</signature>
+      <response>{status, data: {periods: string[]}, message}</response>
+      <path>backend/app/api/routes/data.py</path>
+    </interface>
+    <interface name="check_company_role" kind="function">
+      <signature>async def check_company_role(session, user_id, company_id, allowed_roles: list[str]) -> None</signature>
+      <path>backend/app/api/deps.py:227-269</path>
+    </interface>
+    <interface name="set_tenant_context" kind="function">
+      <signature>async def set_tenant_context(session: AsyncSession, tenant_id: int) -> None</signature>
+      <path>backend/app/api/deps.py:69-82</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Backend: pytest with pytest-asyncio for async tests. Use fixtures from tests/conftest.py and tests/workers/conftest.py.
+      Frontend: Vitest with React Testing Library. Follow patterns in src/components/upload/__tests__/.
+      E2E: Playwright for critical paths. Tests in frontend/e2e/.
+      Priority: CRITICAL tests (RLS, RBAC, audit) require 100% coverage. HIGH tests (atomicity, date range) require 80%.
+      Pattern: Use sync test fixtures for Celery/database tests from tests/workers/conftest.py.
+    </standards>
+    <locations>
+      <location>backend/tests/api/test_data_deletion.py (NEW - 7 tests)</location>
+      <location>backend/tests/services/test_audit_service.py (NEW - 2 tests)</location>
+      <location>frontend/src/components/data/__tests__/DeleteDataModal.test.tsx (NEW - 6 tests)</location>
+      <location>frontend/e2e/data-deletion.spec.ts (NEW - 2 E2E tests)</location>
+    </locations>
+    <ideas>
+      <idea ac="7" priority="CRITICAL">test_audit_log_created_on_successful_deletion - Verify audit_logs entry exists with correct JSONB details</idea>
+      <idea ac="5" priority="CRITICAL">test_rls_prevents_cross_company_deletion - User A cannot delete User B's transactions</idea>
+      <idea ac="1" priority="CRITICAL">test_rbac_owner_can_delete - Owner role has access to deletion endpoints</idea>
+      <idea ac="1" priority="CRITICAL">test_rbac_viewer_cannot_delete - Viewer role returns 403 Forbidden</idea>
+      <idea ac="5" priority="HIGH">test_deletion_rollback_on_error - Partial deletion rolls back entire transaction</idea>
+      <idea ac="5" priority="HIGH">test_delete_transactions_by_month - Correct date range selected, only target transactions deleted</idea>
+      <idea ac="5" priority="HIGH">test_delete_transactions_by_day - Single day deletion works correctly</idea>
+      <idea ac="6" priority="HIGH">test_aggregates_deleted_for_affected_periods - Aggregates cleared for recalculation</idea>
+      <idea ac="3" priority="MEDIUM">test_preview_returns_accurate_count - Preview count matches actual deletion</idea>
+      <idea ac="2" priority="MEDIUM">test_available_months_only_with_data - Only months with transactions returned</idea>
+      <idea ac="4" priority="MEDIUM">test_confirm_button_disabled_until_name_typed - UI validation for confirmation</idea>
+      <idea ac="5" priority="MEDIUM">test_demo_company_blocked_from_deletion - Demo companies return 400 error</idea>
+      <idea ac="all" priority="HIGH">E2E: test_owner_complete_deletion_flow - Select month → preview → confirm → verify deleted</idea>
+      <idea ac="1" priority="HIGH">E2E: test_viewer_cannot_see_delete_option - Delete button not rendered for viewer role</idea>
+    </ideas>
+  </tests>
+</story-context>

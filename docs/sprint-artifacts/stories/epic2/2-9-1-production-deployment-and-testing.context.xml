@@ -1,0 +1,359 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2.9</epicId>
+    <storyId>1</storyId>
+    <title>Production Deployment &amp; Testing</title>
+    <status>ready-for-dev</status>
+    <generatedAt>2025-11-17</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/2-9-1-production-deployment-and-testing.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>to deploy all changes from Story 2.9 to production (Railway + Render) and verify functionality with production constraints</iWant>
+    <soThat>the email provider consolidation and database cleanup capabilities are available in production</soThat>
+    <tasks>- Deploy backend to Railway with correct environment variables
+- Deploy frontend to Render pointing to Railway backend
+- Execute production smoke tests with single test user (brownbullforest@gmail.com)
+- Validate email provider configuration (SendGrid) in logs
+- Review database cleanup scripts (local-only, do not run in production)
+- Document rollback procedures for both Railway and Render
+- Monitor production logs for errors post-deployment</tasks>
+  </story>
+
+  <acceptanceCriteria>### AC#1: Railway Backend Deployment
+- Deployment succeeds without errors
+- Health check endpoint responds: GET /api/v1/health returns 200
+- Environment variables correctly configured (EMAIL_PROVIDER=sendgrid, SENDGRID_API_KEY set, etc.)
+- Deployment logs show: No Resend import errors, SendGrid initialized, migrations applied
+
+### AC#2: Render Frontend Deployment
+- Deployment succeeds without build errors
+- Frontend accessible at production URL
+- VITE_API_URL points to Railway backend
+- Authentication flow works (login/register pages load)
+
+### AC#3: Production Smoke Tests with Test User
+- Test 1: User Login - Dashboard loads, profile shows correct email
+- Test 2: API Health &amp; Connectivity - Health endpoint returns 200, /users/me returns data
+- Test 3: RBAC &amp; Tenant Isolation - SuperAdmin access verified, tenant ID set correctly
+- Test 4: Email Provider Configuration - SendGrid active in logs, no Resend errors
+
+### AC#4: Database Cleanup Scripts Validation
+- Scripts available in scripts/ directory
+- Documentation updated in README
+- DO NOT run cleanup scripts in production (document restriction)
+- Document Railway database backup procedure
+
+### AC#5: Rollback Plan &amp; Monitoring
+- Rollback procedures documented for Railway and Render
+- Railway logs reviewed for errors
+- Sentry monitoring configured (if available)
+- Log access procedures documented</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>.bmad-ephemeral/stories/2-9-database-cleanup-and-email-provider-consolidation.md</path>
+        <title>Story 2.9: Database Cleanup &amp; Email Provider Consolidation</title>
+        <section>Completion Notes &amp; Implementation</section>
+        <snippet>EMAIL_PROVIDER implemented as Literal['console', 'sendgrid']. Console mode prints clickable links for local testing. SendGrid requires SENDGRID_API_KEY + EMAILS_FROM_EMAIL. Cleanup scripts created with pattern-based deletion and dry-run mode.</snippet>
+      </doc>
+      <doc>
+        <path>docs/DEPLOYMENT.md</path>
+        <title>Deployment Guide</title>
+        <section>Environment Variables - Backend (Railway)</section>
+        <snippet>EMAIL_PROVIDER environment variable documented with values: 'console' (local) or 'sendgrid' (remote). Railway environment variables show only SendGrid configuration. All Brevo/Sendinblue references removed.</snippet>
+      </doc>
+      <doc>
+        <path>docs/deployment/DEPLOYMENT-SUCCESS-CHECKLIST.md</path>
+        <title>Deployment Success Checklist</title>
+        <section>Environment Variables - Railway Backend</section>
+        <snippet>SENDGRID_API_KEY must be set in Railway secrets. EMAILS_FROM_EMAIL=noreply@ayni.cl, EMAILS_FROM_NAME=Ayni. Includes health check verification and log review steps.</snippet>
+      </doc>
+      <doc>
+        <path>docs/deployment/SETUP-BACKEND.md</path>
+        <title>Backend Deployment Setup - Railway</title>
+        <section>Production Deployment Notes</section>
+        <snippet>Railway Backend Environment Variables: EMAIL_PROVIDER='sendgrid', SENDGRID_API_KEY from Railway dashboard. Complete setup includes database, Redis, and health monitoring configuration.</snippet>
+      </doc>
+      <doc>
+        <path>docs/deployment/SETUP-FRONTEND.md</path>
+        <title>Frontend Deployment Setup - Render</title>
+        <section>Blueprint Configuration</section>
+        <snippet>Render auto-detects render.yaml. VITE_API_URL points to Railway backend URL. VITE_ENVIRONMENT=production. SPA routing configuration included.</snippet>
+      </doc>
+      <doc>
+        <path>backend/.env.example</path>
+        <title>Backend Environment Configuration</title>
+        <section>EMAIL CONFIGURATION (lines 85-120)</section>
+        <snippet>EMAIL_PROVIDER controls email sending: 'console' prints to logs (local), 'sendgrid' uses API (production). SendGrid requires API key from app.sendgrid.com/settings/api_keys. Never commit API key to version control.</snippet>
+      </doc>
+      <doc>
+        <path>run_app.local.md</path>
+        <title>Local Development Setup</title>
+        <section>Database Cleanup Scripts</section>
+        <snippet>Database cleanup scripts available for test data removal. ALWAYS run with --dry-run first. cleanup_test_suite_data.py is safest and most targeted (deletes @example.com emails except brownbullforest@gmail.com). Never run in production.</snippet>
+      </doc>
+      <doc>
+        <path>docs/testing/README.md</path>
+        <title>Testing Documentation</title>
+        <section>Database Cleanup Strategy</section>
+        <snippet>Use cleanup_test_suite_data.py after test runs. Pattern-based deletion targets test suite generated data. Safe to run repeatedly after test execution.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic 2: Authentication &amp; User Management</title>
+        <section>Story 2.9 Technical Notes</section>
+        <snippet>Create cleanup_test_data.py with dry-run mode. Use pattern matching for test emails. Modify utils.py email functions to check EMAIL_PROVIDER. Remove all Brevo imports. Update .env.example and deployment docs.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/core/config.py</path>
+        <kind>configuration</kind>
+        <symbol>Settings.EMAIL_PROVIDER</symbol>
+        <lines>99-137</lines>
+        <reason>Email provider strategy (console vs sendgrid) with validation for production deployment</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/utils.py</path>
+        <kind>service</kind>
+        <symbol>send_email()</symbol>
+        <lines>35-109</lines>
+        <reason>Core email delivery with console/sendgrid abstraction - validates EMAIL_PROVIDER config</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/health.py</path>
+        <kind>endpoint</kind>
+        <symbol>detailed_health()</symbol>
+        <lines>22-85</lines>
+        <reason>Production health check endpoint for Railway - validates database and Redis connectivity</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/main.py</path>
+        <kind>endpoint</kind>
+        <symbol>health()</symbol>
+        <lines>97-100</lines>
+        <reason>Simple health check for Railway load balancer (GET /health)</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>controller</kind>
+        <symbol>register(), verify_email(), request_password_reset()</symbol>
+        <lines>66-227, 455-530, 1014-1127</lines>
+        <reason>Authentication flows using email provider - validates SendGrid integration in production</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/users.py</path>
+        <kind>controller</kind>
+        <symbol>invite_user(), resend_invitation()</symbol>
+        <lines>179-260, 368-424</lines>
+        <reason>User invitation system with async email delivery via Celery</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/workers/celery_app.py</path>
+        <kind>configuration</kind>
+        <symbol>celery_app</symbol>
+        <lines>16-47</lines>
+        <reason>Celery configuration for async email delivery - requires Redis in production</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/workers/tasks.py</path>
+        <kind>task</kind>
+        <symbol>send_invitation_email_task()</symbol>
+        <lines>115-181</lines>
+        <reason>Background task for non-blocking email delivery in production</reason>
+      </artifact>
+      <artifact>
+        <path>scripts/cleanup_test_suite_data.py</path>
+        <kind>script</kind>
+        <symbol>cleanup_test_suite_data()</symbol>
+        <lines>94-174</lines>
+        <reason>Production-safe cleanup script - deletes test data, preserves brownbullforest@gmail.com</reason>
+      </artifact>
+      <artifact>
+        <path>backend/railway.json</path>
+        <kind>config</kind>
+        <symbol>deploy configuration</symbol>
+        <lines>1-10</lines>
+        <reason>Railway deployment config with health check, auto-restart, and migration command</reason>
+      </artifact>
+      <artifact>
+        <path>backend/Procfile</path>
+        <kind>config</kind>
+        <symbol>web, worker processes</symbol>
+        <lines>1-2</lines>
+        <reason>Multi-process deployment (web API + Celery worker) for Railway</reason>
+      </artifact>
+      <artifact>
+        <path>render.yaml</path>
+        <kind>config</kind>
+        <symbol>frontend service</symbol>
+        <lines>1-20</lines>
+        <reason>Render frontend deployment configuration (static site with SPA routing)</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>test-infrastructure</kind>
+        <symbol>async_db, clear_redis()</symbol>
+        <lines>42-55, 58-78</lines>
+        <reason>Test fixtures with UUID-based isolation and Redis cleanup - validates test strategy</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/playwright.config.ts</path>
+        <kind>test-config</kind>
+        <symbol>E2E configuration</symbol>
+        <lines>1-40</lines>
+        <reason>End-to-end test setup for validating production auth flows</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <backend ecosystem="python">
+        <package name="fastapi" version=">=0.114.2,&lt;1.0.0">ASGI web framework</package>
+        <package name="sqlmodel" version="&lt;1.0.0,>=0.0.21">ORM with Pydantic integration</package>
+        <package name="asyncpg" version="&lt;1.0.0,>=0.29.0">Async PostgreSQL driver</package>
+        <package name="alembic" version="&lt;2.0.0,>=1.12.1">Database migrations</package>
+        <package name="pydantic-settings" version="&lt;3.0.0,>=2.2.1">Environment variable management</package>
+        <package name="pyjwt" version="&lt;3.0.0,>=2.8.0">JWT token generation/validation</package>
+        <package name="passlib" version="&lt;2.0.0,>=1.7.4">Password hashing (bcrypt)</package>
+        <package name="celery" version="5.5.3">Background task processing</package>
+        <package name="redis" version=">=5.0.0">Caching and rate limiting</package>
+        <package name="sendgrid" version=">=6.12.5">Email delivery (production)</package>
+        <package name="sentry-sdk" version="&lt;2.0.0,>=1.40.6">Error monitoring</package>
+        <package name="httpx-oauth" version=">=0.16.1">Google OAuth integration</package>
+        <package name="pytest" version="&lt;8.0.0,>=7.4.3">Testing framework</package>
+      </backend>
+      <frontend ecosystem="node">
+        <package name="react" version="^19.2.0">UI framework</package>
+        <package name="react-router-dom" version="^7.9.5">Client-side routing</package>
+        <package name="@tanstack/react-query" version="^5.90.7">Server state management</package>
+        <package name="axios" version="^1.13.2">HTTP client</package>
+        <package name="zustand" version="^5.0.8">Client state management</package>
+        <package name="react-hook-form" version="^7.66.1">Form validation</package>
+        <package name="zod" version="^4.1.12">Schema validation</package>
+        <package name="i18next" version="^25.6.2">Internationalization</package>
+        <package name="@sentry/react" version="^10.25.0">Error monitoring</package>
+        <package name="vite" version="^7.2.2">Build tool</package>
+        <package name="vitest" version="^1.1.0">Unit testing</package>
+        <package name="@playwright/test" version="^1.56.1">E2E testing</package>
+        <package name="tailwindcss" version="^3.4.1">CSS framework</package>
+      </frontend>
+      <infrastructure>
+        <service name="PostgreSQL" version="15+">Primary database (Railway managed)</service>
+        <service name="Redis" version="7.x">Cache and message broker (Railway managed)</service>
+        <service name="Railway">Backend deployment platform</service>
+        <service name="Render">Frontend deployment platform (static CDN)</service>
+        <service name="SendGrid">Email delivery service (production)</service>
+      </infrastructure>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>EMAIL_PROVIDER must be "sendgrid" in production with SENDGRID_API_KEY set (validated at runtime)</constraint>
+    <constraint>Health check endpoint /health must return 200 for Railway load balancer (100s timeout)</constraint>
+    <constraint>Database migrations must run before app startup (included in railway.json startCommand)</constraint>
+    <constraint>Redis required for rate limiting (password reset: 3/hr, verification resend: 1/60s)</constraint>
+    <constraint>Multi-tenancy enforced via tenant_id with RLS - all users belong to a tenant</constraint>
+    <constraint>Email verification required before login (is_verified=False blocks authentication)</constraint>
+    <constraint>Cleanup scripts must use --dry-run first, NEVER run in production (local-only tools)</constraint>
+    <constraint>Production test user: brownbullforest@gmail.com (preserved by all cleanup scripts)</constraint>
+    <constraint>Celery worker required for async email delivery (configured via Procfile)</constraint>
+    <constraint>Frontend must set VITE_API_URL to Railway backend URL for CORS and API connectivity</constraint>
+    <constraint>JWT_SECRET must be 64+ characters and regenerated for production (security requirement)</constraint>
+    <constraint>Rollback procedures: Railway uses previous deployment link, Render uses previous build</constraint>
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>POST /api/v1/auth/register</name>
+      <kind>REST endpoint</kind>
+      <signature>Request: {email, password, full_name} → Response: User object → Sends verification email</signature>
+      <path>backend/app/api/routes/auth.py:66-227</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/auth/login</name>
+      <kind>REST endpoint</kind>
+      <signature>OAuth2 form: {username, password} → Response: {access_token, refresh_token, token_type}</signature>
+      <path>backend/app/api/routes/auth.py:230-351</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/auth/verify-email</name>
+      <kind>REST endpoint</kind>
+      <signature>Query param: token → Response: 200 OK or 410 Expired</signature>
+      <path>backend/app/api/routes/auth.py:455-530</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/auth/reset-password</name>
+      <kind>REST endpoint</kind>
+      <signature>Request: {email} → Response: 200 OK → Sends password reset email (rate-limited 3/hr)</signature>
+      <path>backend/app/api/routes/auth.py:1014-1127</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/users/me</name>
+      <kind>REST endpoint</kind>
+      <signature>Auth: JWT Bearer → Response: User object with tenant_id</signature>
+      <path>backend/app/api/routes/users.py:141-146</path>
+    </interface>
+    <interface>
+      <name>GET /health</name>
+      <kind>REST endpoint</kind>
+      <signature>No auth → Response: {status: "healthy"} 200 OK</signature>
+      <path>backend/app/main.py:97-100</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/health</name>
+      <kind>REST endpoint</kind>
+      <signature>No auth → Response: {services: {database, redis}, latency_ms} 200 or 503</signature>
+      <path>backend/app/api/routes/health.py:22-85</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/users/invite</name>
+      <kind>REST endpoint</kind>
+      <signature>Auth: JWT (OWNER) → Request: {email, role} → Response: Invitation object → Queues async email</signature>
+      <path>backend/app/api/routes/users.py:179-260</path>
+    </interface>
+    <interface>
+      <name>send_email()</name>
+      <kind>function signature</kind>
+      <signature>send_email(email_to: str, subject: str, html_content: str) → None (raises RuntimeError if config invalid)</signature>
+      <path>backend/app/utils.py:35-109</path>
+    </interface>
+    <interface>
+      <name>send_invitation_email_task</name>
+      <kind>Celery task</kind>
+      <signature>@celery_app.task → send_invitation_email_task(invitation_id: str) → AsyncResult</signature>
+      <path>backend/app/workers/tasks.py:115-181</path>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>Backend: pytest with asyncio_mode=auto for async test detection. Test fixtures use UUID-based emails for isolation (@example.com pattern). Redis auto-cleared before each test (autouse fixture) to prevent rate limit collisions. Coverage tracked with pytest-cov (show_missing=true). Frontend: vitest with jsdom environment, 70% coverage threshold. E2E: Playwright with Chromium, 2 retries in CI, HTML reporting. All tests designed for CI/CD with EMAIL_PROVIDER=console (no SendGrid key required).</standards>
+    <locations>
+      <location>backend/tests/api/ - API integration tests</location>
+      <location>backend/tests/utils/ - Email provider tests</location>
+      <location>backend/tests/scripts/ - Cleanup script tests</location>
+      <location>backend/tests/conftest.py - Shared fixtures</location>
+      <location>frontend/src/components/**/__tests__/ - Component unit tests</location>
+      <location>frontend/src/pages/__tests__/ - Page unit tests</location>
+      <location>frontend/e2e/ - Playwright E2E tests</location>
+    </locations>
+    <ideas>
+      <idea ac="AC#1">Test Railway deployment health check by calling GET /health after deployment (expect 200 OK with {status: "healthy"})</idea>
+      <idea ac="AC#1">Verify detailed health endpoint GET /api/v1/health returns database and Redis latency metrics (expect services.database=healthy, services.redis=healthy)</idea>
+      <idea ac="AC#1">Check Railway deployment logs for "Email provider: sendgrid" initialization message (confirms EMAIL_PROVIDER=sendgrid is active)</idea>
+      <idea ac="AC#1">Verify no Resend-related import errors in Railway startup logs (validates dependency removal)</idea>
+      <idea ac="AC#2">Test frontend build on Render completes without TypeScript or build errors (npm run build succeeds)</idea>
+      <idea ac="AC#2">Verify frontend is accessible at production URL and SPA routing works (test / and /login paths)</idea>
+      <idea ac="AC#2">Validate VITE_API_URL environment variable points to Railway backend (check network requests in browser DevTools)</idea>
+      <idea ac="AC#3">Smoke Test 1: Login with brownbullforest@gmail.com/password.123, verify dashboard loads and user profile displays correct email</idea>
+      <idea ac="AC#3">Smoke Test 2: Call GET /api/v1/users/me with auth token, verify returns user data with tenant_id and SuperAdmin role</idea>
+      <idea ac="AC#3">Smoke Test 3: Verify SuperAdmin can access admin endpoints (test RBAC in production)</idea>
+      <idea ac="AC#4">Verify cleanup scripts exist in scripts/ directory (cleanup_test_suite_data.py, cleanup_test_data.py)</idea>
+      <idea ac="AC#4">Document that cleanup scripts must NEVER be run in production (local-only restriction)</idea>
+      <idea ac="AC#4">Test cleanup script locally with --dry-run to validate it preserves brownbullforest@gmail.com</idea>
+      <idea ac="AC#5">Document Railway rollback procedure (use previous deployment link in Railway dashboard)</idea>
+      <idea ac="AC#5">Document Render rollback procedure (redeploy previous build from Render dashboard)</idea>
+      <idea ac="AC#5">Monitor Railway logs for 30 minutes post-deployment to catch email sending errors or rate limiting issues</idea>
+    </ideas>
+  </tests>
+</story-context>

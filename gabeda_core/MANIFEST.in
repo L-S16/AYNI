@@ -1,0 +1,23 @@
+# Include documentation
+include README.md
+include LICENSE
+include CHANGELOG.md
+
+# Include configuration files
+include pyproject.toml
+include setup.py
+include setup.cfg
+
+# Include type stubs
+recursive-include src *.pyi
+include src/gabeda/py.typed
+
+# Include tests (optional - remove if you don't want to package tests)
+recursive-include tests *.py
+recursive-include tests/fixtures *.csv *.xlsx *.json
+
+# Exclude compiled files
+global-exclude __pycache__
+global-exclude *.py[cod]
+global-exclude *.so
+global-exclude .DS_Store

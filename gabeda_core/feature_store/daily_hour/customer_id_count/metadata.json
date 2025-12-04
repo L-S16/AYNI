@@ -1,0 +1,10 @@
+{
+  "feature_name": "customer_id_count",
+  "model_name": "daily_hour",
+  "is_common": false,
+  "args": [
+    "customer_id"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

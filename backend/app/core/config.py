@@ -70,6 +70,13 @@ class Settings(BaseSettings):
     # Rate Limiting Configuration (Story 2.10)
     RATE_LIMIT_ENABLED: bool = True
 
+    # File Upload Configuration (Story 4.5)
+    UPLOAD_DIR: str = "uploads"
+
+    # CSV File Retention Configuration (Story 4.7)
+    # Number of days to keep CSV files after processing before automatic deletion
+    CSV_RETENTION_DAYS: int = 15
+
     # Google OAuth 2.0 Configuration (Story 2.5)
     GOOGLE_OAUTH_CLIENT_ID: str | None = None
     GOOGLE_OAUTH_CLIENT_SECRET: str | None = None

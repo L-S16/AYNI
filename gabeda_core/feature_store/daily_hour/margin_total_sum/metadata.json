@@ -1,0 +1,12 @@
+{
+  "feature_name": "margin_total_sum",
+  "model_name": "daily_hour",
+  "is_common": false,
+  "args": [
+    "margin_total",
+    "margin_total_pct",
+    "margin_total_valid"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

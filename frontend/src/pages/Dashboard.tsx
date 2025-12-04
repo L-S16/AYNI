@@ -9,7 +9,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getDemoStatus } from '../api/demo'
 import { getMyCompany, type Company } from '../api/companies'
 import { getDashboardData, type DashboardData } from '../api/analytics'
-import { showError } from '../utils/toast'
+import { getLocation, type Location } from '../api/locations'
+import { showError, showSuccess } from '../utils/toast'
 import { IndustrySelectionModal } from '../components/demo/IndustrySelectionModal'
 import { DemoBanner } from '../components/demo/DemoBanner'
 import { DemoIndicator } from '../components/demo/DemoIndicator'
@@ -17,6 +18,9 @@ import { Spinner } from '../components/common/Spinner'
 import { CompanySwitcher } from '../components/navigation/CompanySwitcher'
 import { LocationBreakdownPanel } from '../components/dashboard/LocationBreakdownPanel'
 import { DashboardBreadcrumb } from '../components/dashboard/DashboardBreadcrumb'
+import { DeleteDataModal } from '../components/data/DeleteDataModal'
+import { LocationFormModal } from '../components/locations/LocationFormModal'
+import { DeleteLocationModal } from '../components/locations/DeleteLocationModal'
 import { useAuth } from '../hooks/useAuth'
 import { useCompanyStore } from '../store/companyStore'
 
@@ -26,9 +30,15 @@ export default function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [company, setCompany] = useState<Company | null>(null)
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null)
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(null)
   const [showIndustryModal, setShowIndustryModal] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isDashboardLoading, setIsDashboardLoading] = useState(false)
+
+  // Location action modals state
+  const [showDeleteDataModal, setShowDeleteDataModal] = useState(false)
+  const [showEditLocationModal, setShowEditLocationModal] = useState(false)
+  const [showDeleteLocationModal, setShowDeleteLocationModal] = useState(false)
 
   // Get company_id and location_id from URL query params (AC#4)
   const companyIdParam = searchParams.get('company_id')
@@ -55,6 +65,19 @@ export default function Dashboard() {
             setIsDashboardLoading(true)
             const dashboard = await getDashboardData(companyData.id, locationId)
             setDashboardData(dashboard.data)
+
+            // If viewing a specific location, fetch full location details for action modals
+            if (locationId) {
+              try {
+                const locationData = await getLocation(locationId)
+                setSelectedLocation(locationData)
+              } catch (locErr) {
+                console.error('Error loading location details:', locErr)
+                setSelectedLocation(null)
+              }
+            } else {
+              setSelectedLocation(null)
+            }
           } catch (dashErr) {
             console.error('Error loading dashboard data:', dashErr)
             showError('Error al cargar datos del dashboard')
@@ -101,6 +124,35 @@ export default function Dashboard() {
     const params = new URLSearchParams(searchParams)
     params.delete('location_id')
     setSearchParams(params)
+  }
+
+  // Handle successful data deletion
+  const handleDataDeleteSuccess = () => {
+    setShowDeleteDataModal(false)
+    showSuccess('Datos eliminados exitosamente')
+  }
+
+  // Handle successful location edit
+  const handleEditLocationSuccess = async () => {
+    setShowEditLocationModal(false)
+    // Refresh dashboard data to reflect any name changes
+    if (company && locationId) {
+      try {
+        const dashboard = await getDashboardData(company.id, locationId)
+        setDashboardData(dashboard.data)
+        const locationData = await getLocation(locationId)
+        setSelectedLocation(locationData)
+      } catch (err) {
+        console.error('Error refreshing data:', err)
+      }
+    }
+  }
+
+  // Handle successful location deletion
+  const handleDeleteLocationSuccess = () => {
+    setShowDeleteLocationModal(false)
+    // Return to company view since the location no longer exists
+    handleReturnToCompanyView()
   }
 
   if (isLoading) {
@@ -161,9 +213,9 @@ export default function Dashboard() {
                 />
               )}
 
-              {/* View All Locations Button - AC#5 */}
+              {/* View All Locations Button + Location Actions - AC#5 */}
               {dashboardData?.location_id && (
-                <div className="mb-6">
+                <div className="mb-6 flex items-center justify-between flex-wrap gap-4">
                   <button
                     onClick={handleReturnToCompanyView}
                     className="inline-flex items-center px-4 py-2 bg-sky-600 text-white rounded-md hover:bg-sky-700 transition-colors"
@@ -184,6 +236,49 @@ export default function Dashboard() {
                     </svg>
                     Ver Todas las Ubicaciones
                   </button>
+
+                  {/* Location Action Buttons */}
+                  {selectedLocation && !company?.is_demo && (
+                    <div className="flex items-center gap-2">
+                      {/* Delete Data Button */}
+                      <button
+                        onClick={() => setShowDeleteDataModal(true)}
+                        className="inline-flex items-center px-3 py-2 text-sm text-orange-600 bg-orange-50 border border-orange-200 rounded-md hover:bg-orange-100 transition-colors"
+                        title="Eliminar datos de transacciones"
+                      >
+                        <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Eliminar Datos
+                      </button>
+
+                      {/* Edit Location Button */}
+                      <button
+                        onClick={() => setShowEditLocationModal(true)}
+                        className="inline-flex items-center px-3 py-2 text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 transition-colors"
+                        title="Editar ubicación"
+                      >
+                        <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        Modificar
+                      </button>
+
+                      {/* Delete Location Button (only if not primary) */}
+                      {!selectedLocation.is_primary && (
+                        <button
+                          onClick={() => setShowDeleteLocationModal(true)}
+                          className="inline-flex items-center px-3 py-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md hover:bg-red-100 transition-colors"
+                          title="Eliminar ubicación"
+                        >
+                          <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                          Eliminar
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -240,7 +335,7 @@ export default function Dashboard() {
                   </div>
 
                   {/* Quick Actions */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     {/* Upload Data */}
                     <Link
                       to="/upload"
@@ -283,6 +378,34 @@ export default function Dashboard() {
                         {company.is_demo
                           ? 'Requiere empresa real'
                           : 'Importa tus transacciones'}
+                      </p>
+                    </Link>
+
+                    {/* Upload History */}
+                    <Link
+                      to="/uploads"
+                      className="bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow group"
+                    >
+                      <div className="flex items-center mb-4">
+                        <svg
+                          className="w-8 h-8 text-emerald-500 group-hover:text-emerald-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
+                          />
+                        </svg>
+                      </div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                        Historial de Cargas
+                      </h3>
+                      <p className="text-sm text-gray-600">
+                        Ver todas las importaciones
                       </p>
                     </Link>
 
@@ -391,6 +514,34 @@ export default function Dashboard() {
         <IndustrySelectionModal
           onSuccess={handleModalSuccess}
           onClose={handleModalClose}
+        />
+      )}
+
+      {/* Location Action Modals */}
+      {showDeleteDataModal && selectedLocation && (
+        <DeleteDataModal
+          isOpen={true}
+          locationId={selectedLocation.id}
+          locationName={selectedLocation.name}
+          onDeleteSuccess={handleDataDeleteSuccess}
+          onClose={() => setShowDeleteDataModal(false)}
+        />
+      )}
+
+      {showEditLocationModal && selectedLocation && company && (
+        <LocationFormModal
+          companyId={company.id}
+          location={selectedLocation}
+          onSuccess={handleEditLocationSuccess}
+          onClose={() => setShowEditLocationModal(false)}
+        />
+      )}
+
+      {showDeleteLocationModal && selectedLocation && (
+        <DeleteLocationModal
+          location={selectedLocation}
+          onSuccess={handleDeleteLocationSuccess}
+          onClose={() => setShowDeleteLocationModal(false)}
         />
       )}
     </div>

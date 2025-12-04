@@ -1,0 +1,351 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>9</storyId>
+    <title>Saved Mapping Templates</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-03</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-9-saved-mapping-templates.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user who uploads CSV files regularly</asA>
+    <iWant>to save and reuse column mappings as templates</iWant>
+    <soThat>future uploads are faster, more consistent, and I don't have to remap columns every time</soThat>
+    <tasks>
+      <task id="1" title="Backend - Create/update MappingTemplate model and migration">
+        <subtask id="1.1">Review existing mapping_templates table from Story 4-2 (may already exist)</subtask>
+        <subtask id="1.2">Add any missing columns: last_used_at, detected_pos_system in format_config</subtask>
+        <subtask id="1.3">Ensure RLS policy exists on mapping_templates table</subtask>
+        <subtask id="1.4">Create Alembic migration if schema changes needed</subtask>
+        <ac>AC#2, AC#7</ac>
+      </task>
+      <task id="2" title="Backend - Implement MappingTemplateService">
+        <subtask id="2.1">Create MappingTemplateService class in /backend/app/services/mapping_template_service.py</subtask>
+        <subtask id="2.2">Implement list_templates(company_id, location_id=None) method</subtask>
+        <subtask id="2.3">Implement create_template(company_id, template_data) with is_default logic</subtask>
+        <subtask id="2.4">Implement update_template(template_id, template_data) with default toggling</subtask>
+        <subtask id="2.5">Implement delete_template(template_id) with default warning support</subtask>
+        <subtask id="2.6">Implement get_default_template(company_id, location_id) for auto-load</subtask>
+        <subtask id="2.7">Implement update_last_used(template_id) called when template is used</subtask>
+        <ac>AC#2, AC#3, AC#7</ac>
+      </task>
+      <task id="3" title="Backend - Create mapping-templates CRUD endpoints">
+        <subtask id="3.1">Create /backend/app/api/routes/mapping_templates.py router</subtask>
+        <subtask id="3.2">Implement GET /mapping-templates with optional location_id query param</subtask>
+        <subtask id="3.3">Implement POST /mapping-templates with request validation</subtask>
+        <subtask id="3.4">Implement PUT /mapping-templates/{template_id}</subtask>
+        <subtask id="3.5">Implement DELETE /mapping-templates/{template_id} returning 204</subtask>
+        <subtask id="3.6">Add RBAC decorator: read (all roles), write (Owner/Manager only)</subtask>
+        <subtask id="3.7">Register router in main API</subtask>
+        <ac>AC#7</ac>
+      </task>
+      <task id="4" title="Backend - Write unit and integration tests">
+        <subtask id="4.1">Unit tests for MappingTemplateService</subtask>
+        <subtask id="4.2">Integration tests for all CRUD endpoints</subtask>
+        <subtask id="4.3">RLS isolation test: verify company A cannot see company B templates</subtask>
+        <subtask id="4.4">RBAC test: verify Viewer role cannot create/update/delete templates</subtask>
+        <subtask id="4.5">Test is_default toggle logic</subtask>
+        <ac>AC#7</ac>
+      </task>
+      <task id="5" title="Frontend - Create SaveMappingDialog component">
+        <subtask id="5.1">Create /frontend/src/components/upload/SaveMappingDialog.tsx</subtask>
+        <subtask id="5.2">Implement modal with template name input (required validation)</subtask>
+        <subtask id="5.3">Implement "Set as default" checkbox</subtask>
+        <subtask id="5.4">Spanish labels</subtask>
+        <subtask id="5.5">Handle save success/error states</subtask>
+        <subtask id="5.6">Write Vitest component tests</subtask>
+        <ac>AC#1</ac>
+      </task>
+      <task id="6" title="Frontend - Create MappingTemplateSelector component">
+        <subtask id="6.1">Create /frontend/src/components/upload/MappingTemplateSelector.tsx</subtask>
+        <subtask id="6.2">Implement dropdown with template list from API</subtask>
+        <subtask id="6.3">Show "Plantilla cargada: [name]" indicator when auto-loaded</subtask>
+        <subtask id="6.4">Handle template selection change to replace current mappings</subtask>
+        <subtask id="6.5">Write Vitest component tests</subtask>
+        <ac>AC#3, AC#8</ac>
+      </task>
+      <task id="7" title="Frontend - Integrate with ColumnMapper component">
+        <subtask id="7.1">Add "Guardar como plantilla" button to ColumnMapper</subtask>
+        <subtask id="7.2">Open SaveMappingDialog on button click</subtask>
+        <subtask id="7.3">Add MappingTemplateSelector dropdown to ColumnMapper header</subtask>
+        <subtask id="7.4">Implement auto-load of default template when ColumnMapper mounts</subtask>
+        <subtask id="7.5">Pass current mapping state to SaveMappingDialog for saving</subtask>
+        <ac>AC#1, AC#3, AC#8</ac>
+      </task>
+      <task id="8" title="Frontend - Create Settings Templates page">
+        <subtask id="8.1">Create /frontend/src/pages/SettingsTemplates.tsx</subtask>
+        <subtask id="8.2">Create TemplatesList.tsx component</subtask>
+        <subtask id="8.3">Create TemplateEditModal.tsx for editing</subtask>
+        <subtask id="8.4">Create DeleteTemplateModal.tsx with warning</subtask>
+        <subtask id="8.5">Implement Spanish labels and empty state</subtask>
+        <subtask id="8.6">Write Vitest component tests</subtask>
+        <ac>AC#4, AC#5, AC#6</ac>
+      </task>
+      <task id="9" title="Frontend - API client functions">
+        <subtask id="9.1">Add template API functions to /frontend/src/api/templates.ts</subtask>
+        <subtask id="9.2">listMappingTemplates(locationId?)</subtask>
+        <subtask id="9.3">createMappingTemplate(data)</subtask>
+        <subtask id="9.4">updateMappingTemplate(id, data)</subtask>
+        <subtask id="9.5">deleteMappingTemplate(id)</subtask>
+        <subtask id="9.6">Add TypeScript interfaces for MappingTemplate types</subtask>
+        <ac>AC#7</ac>
+      </task>
+      <task id="10" title="E2E Tests">
+        <subtask id="10.1">E2E test: Create template during upload flow</subtask>
+        <subtask id="10.2">E2E test: Auto-load default template on new upload</subtask>
+        <subtask id="10.3">E2E test: Edit template in settings</subtask>
+        <subtask id="10.4">E2E test: Delete template with confirmation</subtask>
+        <subtask id="10.5">E2E test: Template selector changes mappings</subtask>
+        <ac>All ACs</ac>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1" title="Save Template Dialog">
+      <given>I've successfully mapped columns during CSV upload</given>
+      <when>I click "Guardar como plantilla" (Save as Template)</when>
+      <then>I see a dialog with: template name input field (required), "Establecer como predeterminada para esta ubicacion" checkbox, save and cancel buttons</then>
+    </criterion>
+    <criterion id="AC2" title="Template Data Persistence">
+      <given>I save a mapping template</given>
+      <when>The template is stored</when>
+      <then>It contains: company_id, location_id (NULL for company-wide), name, column_mappings (JSON), format_settings (JSON with number_format, date_format, detected_pos_system), is_default flag, last_used_at timestamp</then>
+    </criterion>
+    <criterion id="AC3" title="Auto-Load Default Template">
+      <given>I start a new CSV upload for a location with a default template</given>
+      <when>The column mapping step loads</when>
+      <then>The system auto-loads the default template's mappings and format settings, pre-fills all column assignments, and shows "Plantilla cargada: [name]" indicator</then>
+    </criterion>
+    <criterion id="AC4" title="Templates List in Settings">
+      <given>I navigate to Configuracion - Plantillas de Datos</given>
+      <when>The page loads</when>
+      <then>I see a list of all saved templates showing: template name, associated location, last used date, edit and delete action buttons</then>
+    </criterion>
+    <criterion id="AC5" title="Edit Template">
+      <given>I click "Editar" (Edit) on a template</given>
+      <when>The edit modal opens</when>
+      <then>I can: rename the template, update column mappings, change format settings, toggle is_default status, and save changes</then>
+    </criterion>
+    <criterion id="AC6" title="Delete Template">
+      <given>I click "Eliminar" (Delete) on a template</given>
+      <when>Confirmation appears</when>
+      <then>If template is default, show warning; upon confirmation the template is deleted; default status does not cascade</then>
+    </criterion>
+    <criterion id="AC7" title="API Endpoints">
+      <given>The backend API</given>
+      <when>Called</when>
+      <then>Endpoints work: GET/POST/PUT/DELETE /api/v1/mapping-templates with RLS + RBAC enforcement</then>
+      <endpoints>
+        <endpoint method="GET" path="/api/v1/mapping-templates">List all templates for company (optional location_id filter)</endpoint>
+        <endpoint method="POST" path="/api/v1/mapping-templates">Create new template</endpoint>
+        <endpoint method="PUT" path="/api/v1/mapping-templates/{id}">Update existing template</endpoint>
+        <endpoint method="DELETE" path="/api/v1/mapping-templates/{id}">Delete template (returns 204)</endpoint>
+      </endpoints>
+      <security>RLS (company_id from JWT), RBAC (Owner/Manager for write, all roles for read)</security>
+    </criterion>
+    <criterion id="AC8" title="Template Selection During Upload">
+      <given>I'm on the column mapping step with templates available</given>
+      <when>I want to change templates</when>
+      <then>I see a dropdown "Seleccionar plantilla" with saved templates, selecting one replaces current mappings</then>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc type="tech-spec" path="docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md">
+        Epic 4 Technical Specification - CSV Upload and Data Processing Pipeline
+      </doc>
+      <doc type="architecture" path="docs/architecture.md">
+        System architecture including RLS, multi-tenancy, and RBAC patterns
+      </doc>
+    </docs>
+    <code>
+      <file path="backend/app/models.py" relevance="critical">
+        Contains MappingTemplate SQLModel (lines 125-167) with:
+        - id, company_id, location_id, name
+        - mapping_config (JSONB), format_config (JSONB)
+        - detected_pos_system, is_default, last_used_at
+        - created_at, updated_at
+        MODEL ALREADY EXISTS - no migration needed for basic schema
+      </file>
+      <file path="backend/app/schemas/data.py" relevance="critical">
+        Contains MappingTemplate schemas (lines 183-262):
+        - MappingTemplateCreate, MappingTemplateUpdate
+        - MappingTemplateResponse, MappingTemplateResponseWrapped
+        - MappingTemplateListResponseWrapped
+        SCHEMAS ALREADY EXIST - ready for endpoint implementation
+      </file>
+      <file path="frontend/src/components/upload/ColumnMapper.tsx" relevance="critical">
+        Main column mapping component (1044 lines) with:
+        - Column mapping table with suggestions
+        - Format detection and override (FormatOverride component)
+        - "Guardar como plantilla" checkbox (AC#16 from Story 4.2)
+        - saveAsTemplate and onSaveAsTemplateChange props already exist
+        NEEDS: Integration with SaveMappingDialog and MappingTemplateSelector
+      </file>
+      <file path="frontend/src/types/column-mapping.ts" relevance="high">
+        TypeScript types for column mapping (269 lines):
+        - SystemColumn, ConfidenceLevel, ColumnMapping
+        - ColumnMappingSuggestion, FormatDetectionResult
+        - ValidationResult, ValidationError
+        NEEDS: MappingTemplate interface addition
+      </file>
+      <file path="frontend/src/pages/Settings.tsx" relevance="high">
+        Settings page with tabs: company, locations, data-privacy
+        NEEDS: Add new "Plantillas de Datos" tab for template management
+      </file>
+      <file path="backend/app/api/routes/data.py" relevance="high">
+        Data routes including preview, upload, validate endpoints
+        Template routes should follow similar patterns
+      </file>
+      <file path="backend/app/services/column_mapper.py" relevance="medium">
+        Column mapping service with suggestion logic
+        Reference for service pattern
+      </file>
+    </code>
+    <dependencies>
+      <dependency type="backend">
+        FastAPI router patterns from existing routes (auth.py, companies.py, data.py)
+      </dependency>
+      <dependency type="backend">
+        RBAC decorators from app/core/security.py for role-based access
+      </dependency>
+      <dependency type="frontend">
+        React Query for API state management (useQuery, useMutation)
+      </dependency>
+      <dependency type="frontend">
+        apiClient from src/api/client.ts for HTTP requests
+      </dependency>
+      <dependency type="frontend">
+        Tailwind CSS for styling, consistent with existing components
+      </dependency>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="security">
+      RLS: Templates must be filtered by company_id from JWT token
+    </constraint>
+    <constraint type="security">
+      RBAC: Read access for all roles, write (create/update/delete) for Owner/Manager only
+    </constraint>
+    <constraint type="data">
+      Only one template can be default per location (location_id + is_default=true unique)
+    </constraint>
+    <constraint type="data">
+      Company-wide templates have location_id=NULL
+    </constraint>
+    <constraint type="ui">
+      All labels in Spanish for Chilean market
+    </constraint>
+    <constraint type="consistency">
+      Follow existing patterns from Story 4.2 ColumnMapper component
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface type="api">
+      <endpoint method="GET" path="/api/v1/mapping-templates">
+        <query>location_id (optional) - filter by location</query>
+        <response>MappingTemplateListResponseWrapped</response>
+        <auth>All authenticated roles</auth>
+      </endpoint>
+      <endpoint method="POST" path="/api/v1/mapping-templates">
+        <body>MappingTemplateCreate</body>
+        <response>MappingTemplateResponseWrapped</response>
+        <auth>Owner, Manager</auth>
+      </endpoint>
+      <endpoint method="GET" path="/api/v1/mapping-templates/{id}">
+        <response>MappingTemplateResponseWrapped</response>
+        <auth>All authenticated roles</auth>
+      </endpoint>
+      <endpoint method="PUT" path="/api/v1/mapping-templates/{id}">
+        <body>MappingTemplateUpdate</body>
+        <response>MappingTemplateResponseWrapped</response>
+        <auth>Owner, Manager</auth>
+      </endpoint>
+      <endpoint method="DELETE" path="/api/v1/mapping-templates/{id}">
+        <response>204 No Content</response>
+        <auth>Owner, Manager</auth>
+      </endpoint>
+      <endpoint method="GET" path="/api/v1/mapping-templates/default">
+        <query>location_id (required) - get default for location</query>
+        <response>MappingTemplateResponseWrapped or 404</response>
+        <auth>All authenticated roles</auth>
+      </endpoint>
+    </interface>
+    <interface type="component">
+      <component name="SaveMappingDialog">
+        <props>
+          isOpen: boolean
+          onClose: () => void
+          onSave: (name: string, isDefault: boolean) => Promise&lt;void&gt;
+          currentMapping: ColumnMapping
+          currentFormatConfig: FormatConfig
+          locationId: number
+        </props>
+      </component>
+      <component name="MappingTemplateSelector">
+        <props>
+          locationId: number
+          selectedTemplateId?: number
+          onTemplateSelect: (template: MappingTemplate | null) => void
+          onAutoLoaded?: (templateName: string) => void
+        </props>
+      </component>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Backend: pytest with pytest-asyncio for async tests
+      Frontend: Vitest with @testing-library/react
+      E2E: Playwright with POM pattern
+      Coverage: Minimum 80% for new code
+    </standards>
+    <locations>
+      <backend>backend/tests/api/test_mapping_templates.py</backend>
+      <backend>backend/tests/services/test_mapping_template_service.py</backend>
+      <frontend>frontend/src/components/upload/__tests__/SaveMappingDialog.test.tsx</frontend>
+      <frontend>frontend/src/components/upload/__tests__/MappingTemplateSelector.test.tsx</frontend>
+      <e2e>frontend/e2e/mapping-templates.spec.ts</e2e>
+    </locations>
+    <ideas>
+      <test type="unit">MappingTemplateService.create_template sets is_default correctly</test>
+      <test type="unit">MappingTemplateService.create_template clears other defaults when setting new default</test>
+      <test type="unit">MappingTemplateService.update_last_used updates timestamp</test>
+      <test type="integration">GET /mapping-templates returns only company's templates (RLS)</test>
+      <test type="integration">POST /mapping-templates fails for Viewer role (RBAC)</test>
+      <test type="integration">DELETE /mapping-templates/{id} returns 404 for other company's template</test>
+      <test type="component">SaveMappingDialog validates required name field</test>
+      <test type="component">MappingTemplateSelector auto-loads default template on mount</test>
+      <test type="component">MappingTemplateSelector shows "Plantilla cargada" indicator</test>
+      <test type="e2e">Complete flow: upload CSV, save template, new upload auto-loads template</test>
+      <test type="e2e">Settings: view, edit, delete templates</test>
+    </ideas>
+  </tests>
+
+  <implementation-notes>
+    <note priority="high">
+      MappingTemplate model and schemas ALREADY EXIST in the codebase.
+      Story 4.2 created the foundation - this story adds the full CRUD and UI.
+    </note>
+    <note priority="high">
+      ColumnMapper already has saveAsTemplate checkbox (AC#16 from Story 4.2).
+      Enhance this to open SaveMappingDialog and integrate with backend.
+    </note>
+    <note priority="medium">
+      Settings.tsx has 3 tabs. Add 4th tab "Plantillas de Datos" for template management.
+    </note>
+    <note priority="medium">
+      When setting is_default=true, clear is_default from any other template for same location.
+      Use a single transaction to ensure atomicity.
+    </note>
+    <note priority="low">
+      Consider adding template sharing between locations in future stories.
+    </note>
+  </implementation-notes>
+</story-context>

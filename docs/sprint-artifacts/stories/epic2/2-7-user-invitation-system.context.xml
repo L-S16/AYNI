@@ -1,0 +1,336 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>7</storyId>
+    <title>User Invitation System</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-16</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>.bmad-ephemeral/stories/2-7-user-invitation-system.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>company owner</asA>
+    <iWant>to invite team members to my company</iWant>
+    <soThat>they can collaborate and access company dashboards</soThat>
+    <tasks>
+- Create UserInvitation database model with InvitationStatus enum (PENDING, ACCEPTED, EXPIRED, CANCELLED)
+- Create invitation Pydantic schemas (UserInvitationCreate, UserInvitationRead)
+- Implement POST /api/v1/users/invite endpoint (owner-only, generates token, sends email)
+- Implement email invitation service using Brevo
+- Modify POST /api/v1/auth/register to accept invitation_token and auto-assign company/role
+- Implement GET /api/v1/users/invitations endpoint (list invitations, owner-only)
+- Implement DELETE /api/v1/users/invitations/{id} endpoint (cancel invitation, owner-only)
+- Implement POST /api/v1/users/invitations/{id}/resend endpoint (resend email, reset expiration)
+- Create Celery scheduled task to mark expired invitations (runs daily)
+- Update Company model with invitations relationship
+- Modify frontend Register.tsx to handle invitation_token query parameter
+- Add comprehensive tests for invitation flow, expiration, and RBAC
+</tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. Owner can invite users via email with signup link (7-day expiration)
+2. Invited user can register and is automatically added to company with assigned role
+3. Owner can specify role for invited user (Manager, Analyst, Viewer)
+4. Invitation status is tracked (pending, accepted, expired, cancelled)
+5. Owner can resend or cancel pending invitations
+6. API endpoints: POST /api/users/invite, GET /api/users/invitations, DELETE /api/users/invitations/{id}
+</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>.bmad-ephemeral/stories/tech-spec-epic-2.md</path>
+        <title>Epic 2 Technical Specification</title>
+        <section>Story 2.7: User Invitation System</section>
+        <snippet>
+          Requirements: Owner can invite users via email (FR1.4, FR2.4). Role selection for Manager/Analyst/Viewer.
+          Invitation email with 7-day expiration. Status tracking: pending, accepted, expired, cancelled.
+          Auto-association on acceptance. Database: user_invitations table with email, token, company_id, role, invited_by, status, expires_at.
+        </snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Authentication</section>
+        <snippet>
+          Uses fastapi-users 15.0.1 for user management with JWT tokens. Email service via SendGrid/Resend/SMTP.
+          SQLAlchemy 2.0 with async support. Multi-tenant RLS isolation via tenant_id claims in JWT.
+        </snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Product Requirements - Epics</title>
+        <section>Epic 2 - Authentication and User Management</section>
+        <snippet>
+          FR1.4: User invitations for team member onboarding. FR1.5-1.9: Role-based permissions (Owner, Manager, Analyst, Viewer).
+          NFR2.6-2.10: Auth security with JWT, password hashing (bcrypt cost 12), secure token storage.
+        </snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>require_role</symbol>
+        <lines>183-226</lines>
+        <reason>
+          RBAC decorator factory for role-based access control. MUST use for all invitation endpoints (owner-only access).
+          Pattern: @router.post("/invite", dependencies=[Depends(require_role(UserRole.OWNER))])
+        </reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>User</symbol>
+        <lines>126-149</lines>
+        <reason>
+          User model with UserRole enum (OWNER, MANAGER, ANALYST, VIEWER). Multi-tenant support via tenant_id.
+          Invitation system assigns role to new user based on invitation.role field.
+        </reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>enum</kind>
+        <symbol>UserRole</symbol>
+        <lines>76-83</lines>
+        <reason>
+          Role enumeration for RBAC. Invitation can assign: MANAGER, ANALYST, VIEWER (NOT OWNER - owners created on registration only).
+        </reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>route</kind>
+        <symbol>register</symbol>
+        <lines>63-99</lines>
+        <reason>
+          Registration endpoint that needs modification to accept invitation_token parameter.
+          Must validate token, extract company_id and role, and auto-associate user on acceptance.
+        </reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/utils.py</path>
+        <kind>service</kind>
+        <symbol>send_email</symbol>
+        <lines>35-99</lines>
+        <reason>
+          Email service using SendGrid/Resend/SMTP. REUSE for invitation emails.
+          Supports HTML templates via Jinja2. Need to create invitation email template.
+        </reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/utils.py</path>
+        <kind>service</kind>
+        <symbol>render_email_template</symbol>
+        <lines>27-32</lines>
+        <reason>
+          Template rendering for email HTML. Use for invitation email with company_name, inviter_name, role, signup_url.
+        </reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>Company</symbol>
+        <lines>28-50</lines>
+        <reason>
+          Company model. Need to add invitations relationship: invitations = relationship("UserInvitation", back_populates="company")
+        </reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="fastapi" version=">=0.114.2,&lt;1.0.0"/>
+        <package name="sqlmodel" version=">=0.0.21,&lt;1.0.0"/>
+        <package name="asyncpg" version=">=0.29.0,&lt;1.0.0"/>
+        <package name="pyjwt" version=">=2.8.0,&lt;3.0.0"/>
+        <package name="pydantic" version=">2.0"/>
+        <package name="alembic" version=">=1.12.1,&lt;2.0.0"/>
+        <package name="celery[redis]" version="5.5.3"/>
+        <package name="redis" version=">=5.0.0"/>
+        <package name="emails" version=">=0.6,&lt;1.0"/>
+        <package name="jinja2" version=">=3.1.4,&lt;4.0.0"/>
+      </python>
+      <testing>
+        <package name="pytest" version=">=7.4.3,&lt;8.0.0"/>
+        <package name="pytest-cov" version=">=6.3.0"/>
+        <package name="coverage" version=">=7.4.3,&lt;8.0.0"/>
+      </testing>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      Owner-only endpoints: All invitation management endpoints (invite, list, cancel, resend) MUST use @require_role(UserRole.OWNER) decorator for RBAC enforcement.
+    </constraint>
+    <constraint>
+      Multi-tenant isolation: Invitations are company-scoped. Validate invitation.company_id matches current_user.company_id (or use RLS) to prevent cross-tenant access.
+    </constraint>
+    <constraint>
+      Role restrictions: Invitations can only assign MANAGER, ANALYST, or VIEWER roles. OWNER role is reserved for registration (first user creates tenant).
+    </constraint>
+    <constraint>
+      Token security: Invitation tokens MUST use UUID4 (cryptographically random). Tokens are single-use and expire after 7 days.
+    </constraint>
+    <constraint>
+      Email matching: During registration with invitation_token, the provided email MUST match invitation.email exactly (prevent token hijacking).
+    </constraint>
+    <constraint>
+      Status transitions: Only PENDING invitations can be cancelled or resent. ACCEPTED/EXPIRED invitations are immutable.
+    </constraint>
+    <constraint>
+      Database migration: Use Alembic for creating user_invitations table. Migration must be reversible and preserve RLS policies.
+    </constraint>
+    <constraint>
+      Async patterns: All database operations MUST use AsyncSession (SQLAlchemy async). Follow existing patterns in app/api/routes/auth.py.
+    </constraint>
+    <constraint>
+      Testing coverage: Story 1.9 retrospective requires 70% test coverage. Need unit + integration tests for all invitation flows.
+    </constraint>
+    <constraint>
+      Email service: Reuse existing email infrastructure (utils.py). Queue emails via Celery for async delivery (don't block API response).
+    </constraint>
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>POST /api/v1/users/invite</name>
+      <kind>REST endpoint</kind>
+      <signature>
+        Request: {email: EmailStr, role: "manager" | "analyst" | "viewer"}
+        Response: {id, email, role, status, invited_by_email, expires_at, created_at}
+        Auth: Requires UserRole.OWNER via @require_role decorator
+      </signature>
+      <path>backend/app/api/routes/users.py (to be created or extended)</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/users/invitations</name>
+      <kind>REST endpoint</kind>
+      <signature>
+        Query: ?include_all=true (optional, shows expired/cancelled)
+        Response: [{id, email, role, status, invited_by_email, expires_at, created_at}]
+        Auth: Requires UserRole.OWNER
+      </signature>
+      <path>backend/app/api/routes/users.py</path>
+    </interface>
+    <interface>
+      <name>DELETE /api/v1/users/invitations/{id}</name>
+      <kind>REST endpoint</kind>
+      <signature>
+        Path: invitation_id (int)
+        Response: {status: "success", message: "Invitation cancelled"}
+        Auth: Requires UserRole.OWNER, company ownership validation
+      </signature>
+      <path>backend/app/api/routes/users.py</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/users/invitations/{id}/resend</name>
+      <kind>REST endpoint</kind>
+      <signature>
+        Path: invitation_id (int)
+        Response: {id, email, role, status, expires_at (reset to +7 days)}
+        Auth: Requires UserRole.OWNER
+      </signature>
+      <path>backend/app/api/routes/users.py</path>
+    </interface>
+    <interface>
+      <name>POST /api/v1/auth/register (modified)</name>
+      <kind>REST endpoint</kind>
+      <signature>
+        Query: ?invitation_token={uuid} (optional)
+        Request: {email, password, full_name}
+        Response: User profile with auto-assigned company_id and role from invitation
+        Validation: If token provided, email must match invitation.email
+      </signature>
+      <path>backend/app/api/routes/auth.py</path>
+    </interface>
+    <interface>
+      <name>UserInvitation (SQLModel)</name>
+      <kind>database model</kind>
+      <signature>
+        Fields: id (int PK), email (str), token (str unique), company_id (FK), role (UserRole enum),
+        invited_by (FK User.id), status (InvitationStatus enum), expires_at (datetime), created_at (datetime)
+        Relationships: company, inviter
+      </signature>
+      <path>backend/app/models/user_invitation.py (new file)</path>
+    </interface>
+    <interface>
+      <name>send_invitation_email</name>
+      <kind>function</kind>
+      <signature>
+        Args: to_email (str), inviter_name (str), company_name (str), role (str), signup_url (str)
+        Returns: None (queues email via Celery)
+        Template: backend/app/email-templates/build/invitation.html (new)
+      </signature>
+      <path>backend/app/utils.py (extend existing email functions)</path>
+    </interface>
+    <interface>
+      <name>mark_expired_invitations (Celery task)</name>
+      <kind>scheduled task</kind>
+      <signature>
+        Schedule: Daily at 1 AM UTC (crontab)
+        Logic: UPDATE user_invitations SET status='expired' WHERE status='pending' AND expires_at &lt; now()
+        Returns: {expired_count: int}
+      </signature>
+      <path>backend/app/workers/tasks.py (extend)</path>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>
+      Testing framework: pytest with pytest-asyncio for async tests. 70% coverage requirement (from Epic 1 retrospective).
+      Use FastAPI TestClient for API endpoint testing. Mock email services to avoid sending real emails in tests.
+      Follow existing patterns in backend/tests/conftest.py for fixtures (async_db, client, superuser_token_headers).
+      Integration tests for full invitation flow (create → email → register → accept). Unit tests for model validation, status transitions, expiration logic.
+    </standards>
+    <locations>
+      - backend/tests/api/routes/test_users.py (invitation endpoint tests)
+      - backend/tests/api/test_auth.py (registration with invitation tests)
+      - backend/tests/models/test_user_invitation.py (model and validation tests)
+      - backend/tests/workers/test_tasks.py (Celery expiration task tests)
+      - backend/tests/services/test_email.py (invitation email tests with mocks)
+    </locations>
+    <ideas>
+      <test ac="1" priority="high">
+        Test owner can create invitation with valid email and role (Manager/Analyst/Viewer). Verify invitation record created with UUID token, 7-day expiration, PENDING status.
+      </test>
+      <test ac="1" priority="high">
+        Test invitation creation fails for duplicate email (user already exists in company). Expect 409 Conflict.
+      </test>
+      <test ac="1" priority="high">
+        Test non-owner user cannot create invitations. Expect 403 Forbidden (RBAC enforcement via @require_role).
+      </test>
+      <test ac="2" priority="high">
+        Test invited user can register with invitation_token. Verify user.company_id and user.role set from invitation. Invitation status → ACCEPTED.
+      </test>
+      <test ac="2" priority="high">
+        Test registration with invitation fails if email doesn't match invitation.email. Expect 400 Bad Request.
+      </test>
+      <test ac="2" priority="high">
+        Test registration with expired invitation token fails. Expect 410 Gone with error message.
+      </test>
+      <test ac="3" priority="medium">
+        Test owner can list pending invitations for their company only (multi-tenant isolation). Verify no cross-tenant leakage.
+      </test>
+      <test ac="4" priority="medium">
+        Test Celery task marks invitations as EXPIRED when expires_at &lt; now(). Run task manually in test, verify status updated.
+      </test>
+      <test ac="5" priority="medium">
+        Test owner can cancel PENDING invitation. Status → CANCELLED. Cannot cancel ACCEPTED/EXPIRED invitations (expect 400).
+      </test>
+      <test ac="5" priority="medium">
+        Test owner can resend PENDING invitation. Verify expires_at reset to +7 days from now. Email sent again.
+      </test>
+      <test ac="6" priority="high">
+        Test all API endpoints exist and return correct schemas: POST /invite, GET /invitations, DELETE /invitations/{id}, POST /invitations/{id}/resend.
+      </test>
+      <test ac="1" priority="medium">
+        Test invitation email contains correct content: inviter name, company name, role, signup link with token, expiration notice.
+      </test>
+      <test priority="high" security="true">
+        Test invitation token is cryptographically random (UUID4). Verify no predictable patterns or sequential IDs.
+      </test>
+      <test priority="high" security="true">
+        Test cross-tenant isolation: Owner from Company A cannot cancel/resend invitation from Company B. Expect 403 Forbidden.
+      </test>
+    </ideas>
+  </tests>
+</story-context>

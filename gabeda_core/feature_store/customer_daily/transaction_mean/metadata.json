@@ -1,0 +1,11 @@
+{
+  "feature_name": "transaction_mean",
+  "model_name": "customer_daily",
+  "is_common": false,
+  "args": [
+    "price_total_sum",
+    "trans_id_count"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

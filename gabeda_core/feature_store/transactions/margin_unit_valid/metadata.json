@@ -1,0 +1,12 @@
+{
+  "feature_name": "margin_unit_valid",
+  "model_name": "transactions",
+  "is_common": false,
+  "args": [
+    "margin_unit_pct",
+    "in_cost_unit",
+    "in_price_unit"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

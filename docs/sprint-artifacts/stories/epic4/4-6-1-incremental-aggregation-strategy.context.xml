@@ -1,0 +1,636 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 4-6-1 Incremental Aggregation Strategy
+  Generated: 2025-12-01
+  Parent Story: 4.6 Multi-Temporal Aggregation Pipeline (The Moat)
+  Epic: 4 - Data Pipeline
+-->
+<story-context story-key="4-6-1-incremental-aggregation-strategy" generated="2025-12-01">
+
+  <!-- ============================================================
+       SECTION 1: STORY SUMMARY
+       ============================================================ -->
+  <story-summary>
+    <title>Incremental Aggregation Strategy</title>
+    <epic>Epic 4: Data Pipeline</epic>
+    <parent-story>4.6 Multi-Temporal Aggregation Pipeline (The Moat)</parent-story>
+    <status>draft</status>
+
+    <user-story>
+      <as-a>system</as-a>
+      <i-want>to efficiently detect and re-aggregate only affected date ranges when new data is uploaded</i-want>
+      <so-that>aggregation performance scales with the size of new data, not total historical data, and users see updated dashboards within seconds of upload completion</so-that>
+    </user-story>
+
+    <acceptance-criteria>
+      <ac id="1" title="Affected Date Range Detection">
+        Given new transactions uploaded for a company/location, When aggregation triggers, Then system identifies MIN(transaction_dt) and MAX(transaction_dt) from new records and expands range by 1 period at each boundary for growth % recalculation.
+      </ac>
+      <ac id="2" title="UPSERT Pattern Implementation">
+        Given affected date ranges identified, When aggregating, Then use PostgreSQL INSERT ... ON CONFLICT (company_id, location_id, date) DO UPDATE SET ... pattern for all 6 aggregate tables, preserving historical data outside affected ranges.
+      </ac>
+      <ac id="3" title="Dependency Cascade">
+        Given daily aggregates recalculated for date range, When higher-level rollups needed, Then system cascades to recalculate affected weekly from daily, monthly from daily, quarterly from monthly, and yearly from monthly within the affected periods only.
+      </ac>
+      <ac id="4" title="Delta Tracking">
+        Given uploads table exists, Then track last_aggregated_at timestamp per upload, so system can identify truly new transactions since last aggregation run.
+      </ac>
+      <ac id="5" title="Performance Target">
+        Given 100K new transactions uploaded to 1M existing transactions, When incremental aggregation runs, Then completes within 30 seconds (not 5 minutes for full recalc).
+      </ac>
+      <ac id="6" title="Data Consistency">
+        Given incremental update to daily aggregates, When quarterly aggregate spans that day, Then quarterly value equals SUM of all monthly values which equals SUM of all daily values within that quarter - mathematical consistency across all dimensions.
+      </ac>
+    </acceptance-criteria>
+
+    <task-breakdown>
+      <task id="1" title="Create identify_affected_date_ranges() method">
+        <description>Query new transactions to find MIN/MAX dates, expand range by 1 period boundary</description>
+        <acceptance-criteria>AC#1</acceptance-criteria>
+        <subtasks>
+          <subtask id="1.1">Create method signature: identify_affected_date_ranges(company_id, location_id, upload_id) -> DateRange</subtask>
+          <subtask id="1.2">Query transactions WHERE upload_id = ? to get MIN(transaction_dt), MAX(transaction_dt)</subtask>
+          <subtask id="1.3">Expand range: start_date - 1 day, end_date + 1 day (for growth % calculation)</subtask>
+          <subtask id="1.4">Return DateRange namedtuple with (start_date, end_date, affected_weeks, affected_months, affected_quarters, affected_years)</subtask>
+        </subtasks>
+      </task>
+      <task id="2" title="Implement UPSERT logic for each aggregate table">
+        <description>Use PostgreSQL ON CONFLICT for each of the 6 aggregate tables</description>
+        <acceptance-criteria>AC#2</acceptance-criteria>
+        <subtasks>
+          <subtask id="2.1">Create _upsert_hourly_aggregates(company_id, location_id, date_range) method</subtask>
+          <subtask id="2.2">Create _upsert_daily_aggregates(company_id, location_id, date_range) method</subtask>
+          <subtask id="2.3">Create _upsert_weekly_aggregates(company_id, location_id, affected_weeks) method</subtask>
+          <subtask id="2.4">Create _upsert_monthly_aggregates(company_id, location_id, affected_months) method</subtask>
+          <subtask id="2.5">Create _upsert_quarterly_aggregates(company_id, location_id, affected_quarters) method</subtask>
+          <subtask id="2.6">Create _upsert_yearly_aggregates(company_id, location_id, affected_years) method</subtask>
+        </subtasks>
+      </task>
+      <task id="3" title="Implement dependency cascade logic">
+        <description>Ensure higher-level aggregates are recalculated when lower-level changes</description>
+        <acceptance-criteria>AC#3</acceptance-criteria>
+        <subtasks>
+          <subtask id="3.1">Create run_incremental_aggregation(company_id, location_id, upload_id) orchestrator method</subtask>
+          <subtask id="3.2">Sequence: hourly -> daily -> weekly from daily -> monthly from daily -> quarterly from monthly -> yearly from monthly</subtask>
+          <subtask id="3.3">Pass only affected periods to each level (not full recalc)</subtask>
+        </subtasks>
+      </task>
+      <task id="4" title="Add delta tracking to uploads table">
+        <description>Track last_aggregated_at for incremental detection</description>
+        <acceptance-criteria>AC#4</acceptance-criteria>
+        <subtasks>
+          <subtask id="4.1">Create Alembic migration: ALTER TABLE uploads ADD COLUMN last_aggregated_at TIMESTAMP</subtask>
+          <subtask id="4.2">Update Upload model in models.py</subtask>
+          <subtask id="4.3">Set last_aggregated_at = NOW() after successful aggregation in process_csv_task</subtask>
+        </subtasks>
+      </task>
+      <task id="5" title="Performance optimization and testing">
+        <description>Ensure incremental aggregation meets performance target</description>
+        <acceptance-criteria>AC#5</acceptance-criteria>
+        <subtasks>
+          <subtask id="5.1">Add indexes on transaction table: (upload_id, transaction_dt)</subtask>
+          <subtask id="5.2">Use batch processing within affected date range (10K rows/batch)</subtask>
+          <subtask id="5.3">Create performance test with 1M existing + 100K new transactions</subtask>
+          <subtask id="5.4">Profile and optimize SQL queries with EXPLAIN ANALYZE</subtask>
+        </subtasks>
+      </task>
+      <task id="6" title="Data consistency validation">
+        <description>Ensure mathematical consistency across all time dimensions</description>
+        <acceptance-criteria>AC#6</acceptance-criteria>
+        <subtasks>
+          <subtask id="6.1">Create _validate_consistency(company_id, location_id, date_range) method</subtask>
+          <subtask id="6.2">Assert: SUM(daily.revenue) == SUM(weekly.revenue) for same period</subtask>
+          <subtask id="6.3">Assert: SUM(monthly.revenue) == SUM(quarterly.revenue) for same quarter</subtask>
+          <subtask id="6.4">Write integration tests for consistency after incremental update</subtask>
+        </subtasks>
+      </task>
+      <task id="7" title="Write comprehensive tests">
+        <description>Unit and integration tests for incremental aggregation</description>
+        <acceptance-criteria>All ACs</acceptance-criteria>
+        <subtasks>
+          <subtask id="7.1">Unit test: identify_affected_date_ranges returns correct range</subtask>
+          <subtask id="7.2">Unit test: UPSERT updates existing records, inserts new ones</subtask>
+          <subtask id="7.3">Integration test: Upload new data -> verify only affected dates recalculated</subtask>
+          <subtask id="7.4">Integration test: Verify consistency across all 6 dimensions after incremental update</subtask>
+          <subtask id="7.5">Performance test: 100K new rows to 1M existing completes in &lt;30s</subtask>
+        </subtasks>
+      </task>
+    </task-breakdown>
+  </story-summary>
+
+  <!-- ============================================================
+       SECTION 2: TECHNICAL ARCHITECTURE
+       ============================================================ -->
+  <technical-architecture>
+    <overview>
+      This story implements the incremental aggregation strategy for Story 4.6's multi-temporal aggregation pipeline.
+      Instead of recalculating all historical aggregates when new data arrives, we identify only the affected
+      date ranges and recalculate those, dramatically improving performance for large datasets.
+    </overview>
+
+    <key-patterns>
+      <pattern name="UPSERT Pattern">
+        <description>
+          PostgreSQL INSERT ... ON CONFLICT ... DO UPDATE SET pattern for idempotent aggregation.
+          This ensures that running aggregation multiple times produces the same result.
+        </description>
+        <sql-example>
+          <![CDATA[
+INSERT INTO aggregates_daily (company_id, location_id, date, revenue, transaction_count, avg_transaction_value, growth_pct, margin)
+SELECT
+    company_id,
+    location_id,
+    DATE(transaction_dt) as date,
+    SUM(price_total) as revenue,
+    COUNT(*) as transaction_count,
+    SUM(price_total) / COUNT(*) as avg_transaction_value,
+    0 as growth_pct,  -- Calculated in second pass with window functions
+    SUM(COALESCE(margin, 0)) as margin
+FROM transaction
+WHERE company_id = :company_id
+  AND location_id = :location_id
+  AND transaction_dt >= :start_date
+  AND transaction_dt <= :end_date
+GROUP BY company_id, location_id, DATE(transaction_dt)
+ON CONFLICT (company_id, location_id, date)
+DO UPDATE SET
+    revenue = EXCLUDED.revenue,
+    transaction_count = EXCLUDED.transaction_count,
+    avg_transaction_value = EXCLUDED.avg_transaction_value,
+    margin = EXCLUDED.margin,
+    updated_at = NOW();
+          ]]>
+        </sql-example>
+      </pattern>
+
+      <pattern name="Affected Range Detection">
+        <description>
+          Determine which dates need recalculation based on new transaction timestamps.
+          Expand range by 1 period at boundaries for accurate growth % calculation.
+        </description>
+        <python-example>
+          <![CDATA[
+def identify_affected_date_ranges(
+    self,
+    company_id: int,
+    location_id: int,
+    upload_id: int
+) -> AffectedDateRange:
+    """Identify date ranges affected by new upload."""
+
+    # Get min/max dates from new transactions
+    result = session.execute(
+        text("""
+            SELECT
+                MIN(transaction_dt)::date as min_date,
+                MAX(transaction_dt)::date as max_date
+            FROM transaction
+            WHERE upload_id = :upload_id
+        """),
+        {"upload_id": upload_id}
+    ).fetchone()
+
+    min_date, max_date = result.min_date, result.max_date
+
+    # Expand by 1 day for growth % calculation
+    start_date = min_date - timedelta(days=1)
+    end_date = max_date + timedelta(days=1)
+
+    # Calculate affected higher-level periods
+    affected_weeks = self._get_affected_weeks(start_date, end_date)
+    affected_months = self._get_affected_months(start_date, end_date)
+    affected_quarters = self._get_affected_quarters(start_date, end_date)
+    affected_years = self._get_affected_years(start_date, end_date)
+
+    return AffectedDateRange(
+        start_date=start_date,
+        end_date=end_date,
+        affected_weeks=affected_weeks,
+        affected_months=affected_months,
+        affected_quarters=affected_quarters,
+        affected_years=affected_years
+    )
+          ]]>
+        </python-example>
+      </pattern>
+
+      <pattern name="Cascade Rollup">
+        <description>
+          When lower-level aggregates change, cascade to higher levels.
+          Weekly rolls up from daily, monthly from daily, quarterly from monthly, yearly from monthly.
+        </description>
+        <flow>
+          <![CDATA[
+1. Hourly aggregates (from raw transactions)
+   ↓
+2. Daily aggregates (from raw transactions)
+   ↓
+3. Weekly aggregates (rolled up from daily)
+   ↓
+4. Monthly aggregates (rolled up from daily)
+   ↓
+5. Quarterly aggregates (rolled up from monthly)
+   ↓
+6. Yearly aggregates (rolled up from monthly)
+          ]]>
+        </flow>
+      </pattern>
+    </key-patterns>
+
+    <database-schema>
+      <table name="uploads" changes="Add column">
+        <column name="last_aggregated_at" type="TIMESTAMP" nullable="true">
+          Tracks when aggregation was last run for this upload.
+          NULL means aggregation not yet run.
+        </column>
+      </table>
+
+      <table name="aggregates_daily" exists="true">
+        <description>Pre-existing from Story 4.6 Task 1</description>
+        <unique-constraint>company_id, location_id, date</unique-constraint>
+        <index>idx_aggregates_daily_company_date ON (company_id, location_id, date DESC)</index>
+      </table>
+
+      <table name="aggregates_weekly" exists="true">
+        <unique-constraint>company_id, location_id, week_start_date</unique-constraint>
+      </table>
+
+      <table name="aggregates_monthly" exists="true">
+        <unique-constraint>company_id, location_id, month_start_date</unique-constraint>
+      </table>
+
+      <table name="aggregates_quarterly" exists="true">
+        <unique-constraint>company_id, location_id, quarter_start_date</unique-constraint>
+      </table>
+
+      <table name="aggregates_yearly" exists="true">
+        <unique-constraint>company_id, location_id, year</unique-constraint>
+      </table>
+    </database-schema>
+
+    <performance-requirements>
+      <requirement id="NFR1.6-incremental">
+        100K new transactions to 1M existing: &lt;30 seconds (vs 5 minutes full recalc)
+      </requirement>
+      <strategy>
+        1. Only query transactions within affected date range
+        2. Batch processing within date range (10K rows/batch)
+        3. Index on (upload_id, transaction_dt) for efficient range queries
+        4. Use CTEs to avoid repeated subqueries
+        5. Growth % calculated in single pass with window functions
+      </strategy>
+    </performance-requirements>
+  </technical-architecture>
+
+  <!-- ============================================================
+       SECTION 3: EXISTING CODE ARTIFACTS
+       ============================================================ -->
+  <existing-code-artifacts>
+    <artifact path="backend/app/services/aggregation_service.py" type="service" status="placeholder">
+      <description>
+        Placeholder aggregation service created in Story 4.5. Contains trigger_aggregation()
+        function that logs and passes. This story will implement the actual incremental logic.
+      </description>
+      <current-implementation>
+        <![CDATA[
+def trigger_aggregation(company_id: int, location_id: int) -> None:
+    """
+    Placeholder for aggregation pipeline trigger.
+
+    This function will be implemented in Story 4.6 to calculate multi-temporal
+    aggregations (hourly, daily, weekly, monthly, quarterly, yearly) for the
+    uploaded transactions.
+
+    For now, it logs the trigger event and returns immediately.
+    """
+    logger.info(
+        f"Aggregation triggered for company_id={company_id}, location_id={location_id}"
+    )
+    logger.info("Aggregation pipeline placeholder - actual implementation in Story 4.6")
+
+    # TODO Story 4.6: Implement actual aggregation logic
+    pass
+        ]]>
+      </current-implementation>
+      <changes-needed>
+        - Add AffectedDateRange namedtuple
+        - Add identify_affected_date_ranges() method
+        - Add _upsert_*_aggregates() methods for each dimension
+        - Add run_incremental_aggregation() orchestrator
+        - Add _validate_consistency() method
+        - Update trigger_aggregation() to call incremental logic
+      </changes-needed>
+    </artifact>
+
+    <artifact path="backend/app/workers/tasks.py" type="celery-task" status="exists">
+      <description>
+        Celery task module containing process_csv_task which already calls trigger_aggregation().
+        Integration point is already established.
+      </description>
+      <integration-point lines="833-851">
+        <![CDATA[
+# Trigger aggregation pipeline (Story 4.5 - Task 13)
+# Actual implementation in Story 4.6
+try:
+    from app.services.aggregation_service import trigger_aggregation
+
+    aggregation_start = datetime.utcnow()
+    trigger_aggregation(
+        company_id=upload.company_id, location_id=upload.location_id
+    )
+    aggregation_duration_ms = int(
+        (datetime.utcnow() - aggregation_start).total_seconds() * 1000
+    )
+    logger.info(
+        f"Aggregation completed in {aggregation_duration_ms}ms for upload {upload_id}"
+    )
+except Exception as e:
+    # Log aggregation error but don't fail the upload
+    logger.error(f"Aggregation failed for upload {upload_id}: {str(e)}")
+        ]]>
+      </integration-point>
+      <changes-needed>
+        - Modify to pass upload_id to trigger_aggregation for affected range detection
+        - Update Upload.last_aggregated_at after successful aggregation
+      </changes-needed>
+    </artifact>
+
+    <artifact path="backend/app/models.py" type="model" status="exists">
+      <description>
+        SQLModel definitions. Upload model exists but needs last_aggregated_at field.
+        Transaction model exists with required schema.
+      </description>
+      <upload-model lines="262-326">
+        Current Upload model with status, timestamps, quality metrics.
+        Missing: last_aggregated_at field
+      </upload-model>
+      <transaction-model lines="329-376">
+        Transaction model with company_id, location_id, upload_id, transaction_dt.
+        UniqueConstraint on (company_id, transaction_id, transaction_dt) for deduplication.
+      </transaction-model>
+      <changes-needed>
+        - Add last_aggregated_at: datetime | None field to Upload model
+      </changes-needed>
+    </artifact>
+  </existing-code-artifacts>
+
+  <!-- ============================================================
+       SECTION 4: DEPENDENCIES AND INTEGRATION POINTS
+       ============================================================ -->
+  <dependencies>
+    <dependency type="upstream">
+      <story>4.6 Multi-Temporal Aggregation Pipeline</story>
+      <requirement>
+        Aggregate tables (aggregates_daily, aggregates_weekly, etc.) must be created by Story 4.6 Task 1
+        before this story can implement UPSERT logic.
+      </requirement>
+      <status>parent-story</status>
+    </dependency>
+
+    <dependency type="upstream">
+      <story>4.5 Transactions Table Data Import</story>
+      <requirement>
+        Transaction table and CSV processing must be complete.
+        trigger_aggregation() is already called from process_csv_task.
+      </requirement>
+      <status>complete</status>
+    </dependency>
+
+    <dependency type="downstream">
+      <story>Epic 5 - Dashboard Analytics</story>
+      <requirement>
+        Dashboard queries will use aggregate tables populated by this aggregation logic.
+        Query pattern: SELECT * FROM aggregates_monthly WHERE company_id = ? AND date >= ?
+      </requirement>
+    </dependency>
+  </dependencies>
+
+  <integration-points>
+    <integration point="CSV Upload Flow">
+      <trigger>After process_csv_task completes transaction inserts</trigger>
+      <action>Call trigger_aggregation(company_id, location_id, upload_id)</action>
+      <file>backend/app/workers/tasks.py</file>
+      <lines>833-851</lines>
+    </integration>
+
+    <integration point="Nightly Scheduled Job">
+      <trigger>Celery Beat at 2 AM daily</trigger>
+      <action>Recalculate last 30 days for all companies (catch data corrections)</action>
+      <file>backend/app/workers/celery_app.py</file>
+      <note>Nightly job uses full recalc for last 30 days, not incremental</note>
+    </integration>
+
+    <integration point="Redis Progress Tracking">
+      <key-format>aggregation:{company_id}:progress</key-format>
+      <ttl>3600 seconds (1 hour)</ttl>
+      <purpose>Track aggregation progress for status polling</purpose>
+    </integration>
+  </integration-points>
+
+  <!-- ============================================================
+       SECTION 5: TESTING STRATEGY
+       ============================================================ -->
+  <testing-strategy>
+    <priority-matrix source="TESTING_PRIORITY_MATRIX.md">
+      <critical>
+        <test>Data consistency: All 6 dimensions calculate correctly</test>
+        <test>Incremental updates: New data only recalculates affected dates</test>
+        <test>Performance: 100K new to 1M existing in &lt;30s</test>
+      </critical>
+      <high>
+        <test>UPSERT idempotency: Running twice produces same result</test>
+        <test>Growth % accuracy: Correct calculations across all dimensions</test>
+        <test>Cascade rollup: Higher-level aggregates updated when lower-level changes</test>
+      </high>
+      <medium>
+        <test>Edge cases: First upload (no existing data), single-day range</test>
+        <test>Batch processing: 10K row chunks within date range</test>
+      </medium>
+    </priority-matrix>
+
+    <test-files>
+      <file path="backend/tests/services/test_aggregation_incremental.py" new="true">
+        Unit tests for identify_affected_date_ranges and UPSERT methods
+      </file>
+      <file path="backend/tests/integration/test_aggregation_incremental.py" new="true">
+        Integration tests for full incremental aggregation flow
+      </file>
+      <file path="backend/tests/performance/test_aggregation_incremental_perf.py" new="true">
+        Performance test with 1M existing + 100K new transactions
+      </file>
+    </test-files>
+
+    <test-scenarios>
+      <scenario id="1" title="First Upload - No Existing Data">
+        <given>Empty aggregates tables</given>
+        <when>Upload 10K transactions spanning Jan 1-31</when>
+        <then>
+          - Hourly: 744 records (31 days * 24 hours)
+          - Daily: 31 records
+          - Weekly: 5 records (partial weeks)
+          - Monthly: 1 record
+          - Quarterly: 1 record (Q1)
+          - Yearly: 1 record
+        </then>
+      </scenario>
+
+      <scenario id="2" title="Incremental Update - Same Date Range">
+        <given>Existing aggregates for Jan 1-31</given>
+        <when>Upload 5K new transactions for Jan 15</when>
+        <then>
+          - Only Jan 14-16 daily aggregates recalculated (boundary expansion)
+          - Week containing Jan 15 recalculated
+          - January monthly recalculated
+          - Q1 quarterly recalculated
+          - 2024 yearly recalculated
+          - All other aggregates unchanged
+        </then>
+      </scenario>
+
+      <scenario id="3" title="Incremental Update - New Date Range">
+        <given>Existing aggregates for Jan 1-31</given>
+        <when>Upload 3K new transactions for Feb 1-15</when>
+        <then>
+          - Jan 31 and Feb 1-16 daily recalculated
+          - Affected weeks recalculated
+          - January unchanged, February calculated
+          - Q1 quarterly recalculated
+          - 2024 yearly recalculated
+        </then>
+      </scenario>
+
+      <scenario id="4" title="Data Consistency Validation">
+        <given>Incremental aggregation completed</given>
+        <when>Validate consistency</when>
+        <then>
+          - SUM(daily.revenue for January) == January monthly.revenue
+          - SUM(monthly.revenue for Q1) == Q1 quarterly.revenue
+          - SUM(quarterly.revenue for 2024) == 2024 yearly.revenue
+        </then>
+      </scenario>
+
+      <scenario id="5" title="Performance - Large Dataset">
+        <given>1M existing transactions, aggregates pre-calculated</given>
+        <when>Upload 100K new transactions for 5-day range</when>
+        <then>
+          - Incremental aggregation completes in &lt;30 seconds
+          - Only affected 7-day range recalculated (5 days + 1 day boundaries)
+          - Memory usage stays under 512MB
+        </then>
+      </scenario>
+    </test-scenarios>
+  </testing-strategy>
+
+  <!-- ============================================================
+       SECTION 6: PARENT STORY CONTEXT
+       ============================================================ -->
+  <parent-story-context>
+    <story-reference>4.6 Multi-Temporal Aggregation Pipeline (The Moat)</story-reference>
+    <context-file>4-6-multi-temporal-aggregation-pipeline-the-moat.context.xml</context-file>
+
+    <relevant-tasks>
+      <task id="3" title="Implement incremental aggregation logic (AC: #10)">
+        <description>This is the parent story task that Story 4-6-1 implements</description>
+        <subtasks>
+          <subtask id="3.1">Create identify_affected_date_ranges(company_id, location_id, new_transaction_dates) method</subtask>
+          <subtask id="3.2">Implement UPSERT pattern using SQLAlchemy: INSERT ... ON CONFLICT (company_id, location_id, date) DO UPDATE</subtask>
+          <subtask id="3.3">Add last_aggregated_at timestamp tracking to uploads table</subtask>
+          <subtask id="3.4">Implement delta calculation logic (new transactions since last aggregation)</subtask>
+          <subtask id="3.5">Test incremental updates maintain consistency across dimensions</subtask>
+        </subtasks>
+      </task>
+    </relevant-tasks>
+
+    <ac-mapping>
+      <parent-ac id="10" maps-to="4-6-1:AC1-AC6">
+        Given new data uploaded for existing date range, When aggregation runs, Then:
+        - System identifies affected date ranges (by transaction timestamps)
+        - Recalculates ONLY affected aggregates (not full history)
+        - Uses UPSERT pattern (ON CONFLICT UPDATE) for aggregate tables
+        - Maintains data consistency across all dimensions
+      </parent-ac>
+    </ac-mapping>
+  </parent-story-context>
+
+  <!-- ============================================================
+       SECTION 7: DEV NOTES AND GOTCHAS
+       ============================================================ -->
+  <dev-notes>
+    <note category="performance">
+      <title>Index Strategy for Affected Range Queries</title>
+      <content>
+        Add composite index on transaction table: (upload_id, transaction_dt)
+        This enables efficient queries like:
+        SELECT MIN(transaction_dt), MAX(transaction_dt) FROM transaction WHERE upload_id = ?
+        Without this index, the query would do a full table scan for large datasets.
+      </content>
+    </note>
+
+    <note category="consistency">
+      <title>Growth % Recalculation</title>
+      <content>
+        When recalculating daily aggregates for Jan 15, we need Jan 14's revenue to calculate
+        Jan 15's growth %. This is why we expand the affected range by 1 day at boundaries.
+        The growth % uses window function: LAG(revenue) OVER (PARTITION BY company_id, location_id ORDER BY date)
+      </content>
+    </note>
+
+    <note category="architecture">
+      <title>Rollup Hierarchy</title>
+      <content>
+        Weekly aggregates roll up from DAILY (not hourly) for efficiency.
+        Monthly aggregates roll up from DAILY.
+        Quarterly aggregates roll up from MONTHLY.
+        Yearly aggregates roll up from MONTHLY.
+
+        This creates a clear dependency chain:
+        transactions -> hourly -> daily -> weekly/monthly -> quarterly -> yearly
+      </content>
+    </note>
+
+    <note category="gotcha">
+      <title>Partial Period Handling</title>
+      <content>
+        When a week spans two months (e.g., Jan 29 - Feb 4), both months' aggregates
+        need recalculation if that week is affected. The _get_affected_months() method
+        must handle this edge case by expanding to include both months.
+      </content>
+    </note>
+
+    <note category="testing">
+      <title>Performance Test Setup</title>
+      <content>
+        For the 1M + 100K performance test:
+        1. Use test fixtures to pre-populate 1M transactions
+        2. Pre-calculate all aggregates
+        3. Then upload 100K new transactions
+        4. Time only the incremental aggregation (not full pipeline)
+        5. Target: &lt;30 seconds on CI runner
+      </content>
+    </note>
+  </dev-notes>
+
+  <!-- ============================================================
+       SECTION 8: REFERENCE DOCUMENTATION
+       ============================================================ -->
+  <reference-documentation>
+    <doc type="tech-spec" path="docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md">
+      <section>Multi-Temporal Aggregation Pipeline</section>
+      <relevant-acs>AC43-AC49</relevant-acs>
+    </doc>
+
+    <doc type="architecture" path="docs/architecture.md">
+      <section>Data Flow - Aggregation Pipeline</section>
+    </doc>
+
+    <doc type="data-architecture" path="docs/architecture/data-architecture.md">
+      <section>Aggregation Pipeline Flow</section>
+      <section>Database Schema - Aggregates Tables</section>
+    </doc>
+
+    <doc type="testing" path="docs/devops/testing/TESTING_PRIORITY_MATRIX.md">
+      <section>Critical: Data consistency, Performance</section>
+    </doc>
+  </reference-documentation>
+
+</story-context>

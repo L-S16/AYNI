@@ -1,0 +1,262 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>7</storyId>
+    <title>CSV File Deletion After Processing (15-Day Retention)</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-01</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-7-csv-file-deletion-after-processing-15-day-retention.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>CSV files automatically deleted after 15 days from upload</iWant>
+    <soThat>the platform complies with Chilean Data Protection Law 19.628 and minimizes storage costs</soThat>
+    <tasks>
+      <task n="1" title="Create cleanup Celery task" ac="#1, #2, #3, #6">
+        <subtask n="1.1">Create `cleanup_expired_csv_files` task in `/backend/app/workers/tasks.py`</subtask>
+        <subtask n="1.2">Implement query to find expired uploads (15+ days old, file not deleted)</subtask>
+        <subtask n="1.3">Implement physical file deletion with error handling</subtask>
+        <subtask n="1.4">Implement database update (file_path=NULL, file_deleted_at=NOW())</subtask>
+        <subtask n="1.5">Add batch processing (100 files at a time)</subtask>
+        <subtask n="1.6">Add comprehensive logging for each deletion</subtask>
+      </task>
+      <task n="2" title="Configure Celery Beat schedule" ac="#1">
+        <subtask n="2.1">Add cleanup task to `CELERY_BEAT_SCHEDULE` in celery config</subtask>
+        <subtask n="2.2">Set schedule to `crontab(hour=3, minute=0)` (3 AM daily)</subtask>
+        <subtask n="2.3">Verify Celery Beat picks up new schedule</subtask>
+        <subtask n="2.4">Add task to docker-compose for local testing</subtask>
+      </task>
+      <task n="3" title="Update uploads schema if needed" ac="#3">
+        <subtask n="3.1">Verify `file_deleted_at` column exists in uploads table</subtask>
+        <subtask n="3.2">Create Alembic migration if column missing</subtask>
+        <subtask n="3.3">Verify `file_path` is nullable</subtask>
+      </task>
+      <task n="4" title="Add configuration for retention period" ac="#8">
+        <subtask n="4.1">Add `CSV_RETENTION_DAYS` to `/backend/app/core/config.py`</subtask>
+        <subtask n="4.2">Set default value to 15, min 1, max 90</subtask>
+        <subtask n="4.3">Use in cleanup task instead of hardcoded value</subtask>
+        <subtask n="4.4">Document in .env.example</subtask>
+      </task>
+      <task n="5" title="Update download endpoint" ac="#4">
+        <subtask n="5.1">Modify `GET /api/v1/data/uploads/{id}/download` endpoint</subtask>
+        <subtask n="5.2">Check if `file_deleted_at IS NOT NULL` or `file_path IS NULL`</subtask>
+        <subtask n="5.3">Return 404 with Spanish message for deleted files</subtask>
+        <subtask n="5.4">Return file download for available files</subtask>
+      </task>
+      <task n="6" title="Update Upload History UI" ac="#5">
+        <subtask n="6.1">Modify `/frontend/src/pages/UploadHistory.tsx` to show `can_download` status</subtask>
+        <subtask n="6.2">Show "Descargar CSV" button only when `can_download = TRUE`</subtask>
+        <subtask n="6.3">Show "Archivo eliminado" badge with tooltip when file deleted</subtask>
+        <subtask n="6.4">Add file deleted icon from icon library</subtask>
+      </task>
+      <task n="7" title="Implement audit logging" ac="#7">
+        <subtask n="7.1">Create audit log entry after cleanup completes</subtask>
+        <subtask n="7.2">Include: deleted_count, failed_count, skipped_count, duration</subtask>
+        <subtask n="7.3">Use existing AuditService if available (from Story 4-5-1)</subtask>
+        <subtask n="7.4">Log at INFO level for successful cleanup, ERROR for failures</subtask>
+      </task>
+      <task n="8" title="Write comprehensive tests" ac="all">
+        <subtask n="8.1">Unit test: `test_cleanup_expired_csv_files_task` - normal case</subtask>
+        <subtask n="8.2">Unit test: `test_cleanup_skips_recent_uploads` - files less than 15 days not deleted</subtask>
+        <subtask n="8.3">Unit test: `test_cleanup_handles_missing_file` - file already deleted from disk</subtask>
+        <subtask n="8.4">Unit test: `test_cleanup_handles_permission_error` - continues on error</subtask>
+        <subtask n="8.5">Unit test: `test_download_blocked_after_deletion` - 404 for deleted files</subtask>
+        <subtask n="8.6">Unit test: `test_can_download_within_retention` - file available within 15 days</subtask>
+        <subtask n="8.7">Integration test: Full cleanup flow with real files</subtask>
+        <subtask n="8.8">Test configuration: verify `CSV_RETENTION_DAYS` is respected</subtask>
+      </task>
+      <task n="9" title="Add monitoring and alerts" ac="#6">
+        <subtask n="9.1">Log cleanup summary at INFO level</subtask>
+        <subtask n="9.2">Log individual errors at ERROR level</subtask>
+        <subtask n="9.3">Track consecutive failures per file</subtask>
+        <subtask n="9.4">Document monitoring in Railway logs</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1" title="Scheduled Cleanup Task">Given Celery Beat is running, When 3:00 AM UTC occurs daily, Then cleanup_expired_csv_files task executes automatically, finds all uploads where uploaded_at less than NOW() - 15 days AND file_path IS NOT NULL AND file_deleted_at IS NULL.</criterion>
+    <criterion id="AC2" title="Physical File Deletion">Given expired uploads identified, When cleanup task processes each upload, Then: Physical CSV file at file_path is deleted from filesystem; If file does not exist, log warning but continue (no failure); Verify file is actually deleted before updating database.</criterion>
+    <criterion id="AC3" title="Database Update">Given physical file deleted successfully, When updating upload record, Then: Set file_path = NULL; Set file_deleted_at = NOW(); Transaction metadata preserved indefinitely; Upload remains queryable in history with can_download = FALSE.</criterion>
+    <criterion id="AC4" title="Download Blocking">Given a user requests download of original CSV via GET /api/v1/data/uploads/{id}/download, When file_deleted_at IS NOT NULL OR file_path IS NULL, Then: Return 404 with message in Spanish; Upload History UI shows Archivo no disponible instead of download button.</criterion>
+    <criterion id="AC5" title="Upload History Integration">Given user views Upload History page, When viewing upload details, Then: For uploads within 15-day window show Descargar CSV button; For uploads past 15-day window show Archivo eliminado badge with file deleted icon; Tooltip explains Chilean Law 19.628 compliance.</criterion>
+    <criterion id="AC6" title="Error Handling">Given cleanup task encounters errors, When file deletion fails, Then: Log error with full context; Skip to next file (do not abort batch); Retry failed deletions on next nightly run; Alert if same file fails 3+ consecutive times.</criterion>
+    <criterion id="AC7" title="Audit Logging">Given cleanup task completes, When task finishes, Then: Log summary with count; Create audit log entry with action=csv_cleanup and details; Store in audit_logs table for compliance.</criterion>
+    <criterion id="AC8" title="Configuration">Given retention period may need adjustment, When admin reviews settings, Then: Retention period configurable via CSV_RETENTION_DAYS; Default 15 days; Min 1, Max 90 days.</criterion>
+    <criterion id="AC9" title="Performance">Given potentially thousands of files, When cleanup task runs, Then: Process in batches of 100; Complete within 5 minutes for 10,000 files; Use batch DB updates; No impact on running uploads or dashboard.</criterion>
+    <criterion id="AC10" title="Multi-Tenant Safety">Given uploads belong to different companies, When cleanup task runs, Then: No RLS bypass needed; File paths verified to match pattern /uploads/{company_id}/{uuid}.csv; Log path anomalies as security warnings.</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/architecture.md" relevance="high">System architecture with multi-tenant isolation, Celery workers, Redis broker</doc>
+      <doc path="docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md" relevance="critical">Epic 4 tech spec - defines FileCleanupTask service, 15-day retention, Celery Beat schedule</doc>
+      <doc path="docs/devops/testing/TESTING_PRIORITY_MATRIX.md" relevance="high">Testing priorities - 4-7 retention is MEDIUM priority</doc>
+    </docs>
+    <code>
+      <file path="backend/app/workers/tasks.py" relevance="critical">
+        EXISTING: delete_old_csv_files task at line 196-275 (placeholder implementation)
+        EXISTING: Uses os.walk to find CSVs in uploads directory
+        EXISTING: Checks file modification time vs 15-day cutoff
+        NEEDS UPDATE: Query database for uploads table instead of filesystem walk
+        NEEDS UPDATE: Add batch processing (100 files), better error handling
+        NEEDS UPDATE: Update database (file_path=NULL, file_deleted_at=NOW())
+        NEEDS UPDATE: Use configurable CSV_RETENTION_DAYS setting
+      </file>
+      <file path="backend/app/workers/celery_app.py" relevance="high">
+        EXISTING: Beat schedule at line 50-61
+        EXISTING: delete-old-csv-files scheduled at 2 AM UTC
+        NOTE: Schedule at 2 AM, story mentions 3 AM - verify requirement
+      </file>
+      <file path="backend/app/models.py" relevance="critical">
+        EXISTING: Upload model at line 262+
+        EXISTING: file_path field at line 289 (nullable)
+        EXISTING: file_deleted_at field at line 324
+        Schema already supports retention feature - no migration needed
+      </file>
+      <file path="backend/app/services/audit_service.py" relevance="high">
+        EXISTING: AuditService class with log_data_deletion method
+        ACTION_DATA_DELETION constant exists
+        NEEDS: New ACTION_CSV_CLEANUP constant
+        NEEDS: log_csv_cleanup method similar to log_data_deletion
+      </file>
+      <file path="backend/app/api/routes/data.py" relevance="high">
+        NEEDS: New GET /api/v1/data/uploads/{id}/download endpoint
+        NEEDS: Check file_deleted_at before allowing download
+        NEEDS: Return 404 with Spanish message for deleted files
+      </file>
+      <file path="backend/app/core/config.py" relevance="medium">
+        NEEDS: CSV_RETENTION_DAYS setting (default 15, min 1, max 90)
+        Line ~73 has UPLOAD_DIR setting - add nearby
+      </file>
+      <file path="frontend/src/pages/UploadHistory.tsx" relevance="high">
+        EXISTING: Upload list with status display
+        NEEDS: Add can_download field handling
+        NEEDS: Download button conditional on can_download
+        NEEDS: Archivo eliminado badge with tooltip
+        NEEDS: FileX icon from lucide-react for deleted state
+      </file>
+      <file path="frontend/src/api/data.ts" relevance="medium">
+        NEEDS: Add can_download to UploadListItem interface
+        NEEDS: downloadOriginalCsv function for download endpoint
+      </file>
+    </code>
+    <dependencies>
+      <backend>
+        <dep name="celery" version="5.5.3">Background task execution</dep>
+        <dep name="redis" version=">=5.0.0">Celery broker, progress tracking</dep>
+        <dep name="sqlmodel" version=">=0.0.21">Database ORM</dep>
+      </backend>
+      <frontend>
+        <dep name="lucide-react">FileX icon for deleted files</dep>
+      </frontend>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="legal" priority="critical">Chilean Data Protection Law 19.628 requires 15-day max retention for raw CSV files</constraint>
+    <constraint type="performance">Cleanup must complete within 5 minutes for 10,000 files (AC#9)</constraint>
+    <constraint type="performance">Process files in batches of 100 to avoid memory issues</constraint>
+    <constraint type="security">File paths must match pattern /uploads/{company_id}/{uuid}.csv - log anomalies as security warnings (AC#10)</constraint>
+    <constraint type="reliability">If file already deleted from disk, log warning but continue (do not fail entire batch)</constraint>
+    <constraint type="compliance">Audit logs must be created for compliance tracking (AC#7)</constraint>
+    <constraint type="multi-tenant">No RLS bypass needed - cleanup operates at system level across all companies</constraint>
+  </constraints>
+
+  <interfaces>
+    <backend>
+      <existing>
+        <endpoint method="GET" path="/api/v1/data/uploads">List uploads - already returns upload records. NEEDS: Add can_download: bool to UploadListItem (computed from file_deleted_at IS NULL AND file_path IS NOT NULL)</endpoint>
+      </existing>
+      <new>
+        <endpoint method="GET" path="/api/v1/data/uploads/{upload_id}/download">
+          Download original CSV file
+          Response 200: FileResponse with CSV content
+          Response 404: Archivo eliminado message in Spanish
+          Response 403: User does not have permission to access upload
+          Logic: Get upload by ID, verify user access, check file_deleted_at IS NULL AND file_path IS NOT NULL, return file or 404
+        </endpoint>
+      </new>
+    </backend>
+    <celery>
+      <existing>
+        <task name="delete_old_csv_files" schedule="crontab(hour=2, minute=0)">
+          Current: Walks filesystem, deletes by file modification time
+          Update: Query uploads table, delete by uploaded_at, update database record
+        </task>
+      </existing>
+    </celery>
+    <database>
+      <table name="uploads">
+        <field name="file_path" type="VARCHAR(1000)" nullable="true">Set to NULL after deletion</field>
+        <field name="file_deleted_at" type="TIMESTAMP" nullable="true">Set to NOW() after deletion</field>
+      </table>
+      <table name="audit_logs">
+        <field name="action" type="VARCHAR">csv_cleanup for this story</field>
+        <field name="details" type="JSONB">deleted_count, failed_count, skipped_count, duration_seconds</field>
+      </table>
+    </database>
+  </interfaces>
+
+  <tests>
+    <standards>
+      <priority>MEDIUM (60% coverage target per TESTING_PRIORITY_MATRIX.md)</priority>
+      <rationale>Background process, retry-able, non-blocking to user workflows</rationale>
+      <action>Document gaps, fix if time permits</action>
+    </standards>
+    <locations>
+      <location path="backend/tests/workers/test_csv_cleanup.py">Unit tests for cleanup task</location>
+      <location path="backend/tests/api/test_csv_download.py">API endpoint tests for download</location>
+      <location path="frontend/src/pages/__tests__/UploadHistory.test.tsx">Frontend component tests</location>
+    </locations>
+    <ideas>
+      <critical>
+        <test name="test_cleanup_deletes_expired_files">Given upload older than 15 days, When cleanup runs, Then file deleted and file_deleted_at set</test>
+        <test name="test_cleanup_preserves_recent_files">Given upload less than 15 days old, When cleanup runs, Then file preserved</test>
+        <test name="test_download_returns_404_for_deleted">Given upload with file_deleted_at set, When download requested, Then 404 with Spanish message</test>
+      </critical>
+      <high>
+        <test name="test_cleanup_handles_missing_file">Given upload with file_path pointing to non-existent file, When cleanup runs, Then log warning, continue, mark as deleted</test>
+        <test name="test_download_returns_file_within_retention">Given upload within 15 days, When download requested, Then file content returned</test>
+        <test name="test_audit_log_created_on_cleanup">Given cleanup completes, Then audit_log entry created with csv_cleanup action</test>
+        <test name="test_batch_processing_limits">Given 250 expired files, When cleanup runs, Then processes in batches of 100</test>
+      </high>
+      <medium>
+        <test name="test_csv_retention_days_config">Given CSV_RETENTION_DAYS=7, When cleanup runs, Then files older than 7 days deleted</test>
+        <test name="test_cleanup_continues_on_error">Given one file fails to delete, When cleanup runs, Then continues to next file</test>
+        <test name="test_upload_history_shows_can_download">Given upload with file available, Then can_download=true in API response</test>
+        <test name="test_upload_history_shows_archivo_eliminado">Given upload with file deleted, Then UI shows Archivo eliminado badge</test>
+      </medium>
+    </ideas>
+  </tests>
+
+  <implementation-notes>
+    <note priority="high">
+      EXISTING CODE: The delete_old_csv_files task in tasks.py (line 196-275) already has basic implementation
+      that walks filesystem. This needs to be UPDATED to:
+      1. Query uploads table instead of filesystem walk
+      2. Filter: file_path IS NOT NULL AND file_deleted_at IS NULL AND uploaded_at less than cutoff_date
+      3. Update database after file deletion (file_path=NULL, file_deleted_at=NOW())
+      4. Add batch processing (100 files per batch)
+      5. Use CSV_RETENTION_DAYS config instead of hardcoded 15
+    </note>
+    <note priority="high">
+      SCHEMA READY: Upload model already has file_deleted_at and nullable file_path fields.
+      No database migration needed for this story.
+    </note>
+    <note priority="medium">
+      AUDIT SERVICE: AuditService exists with log_data_deletion method. Add new action constant
+      ACTION_CSV_CLEANUP = csv_cleanup and either reuse log_data_deletion or create similar method.
+    </note>
+    <note priority="medium">
+      SCHEDULE MISMATCH: Current schedule is 2 AM UTC (line 59 in celery_app.py).
+      Story mentions 3 AM. Verify requirement with PO or keep at 2 AM for consistency.
+    </note>
+    <note priority="low">
+      FRONTEND: UploadHistory.tsx exists but does not have download functionality.
+      Need to add can_download field handling and conditional download button.
+    </note>
+  </implementation-notes>
+</story-context>

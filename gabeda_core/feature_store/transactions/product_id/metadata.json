@@ -1,0 +1,10 @@
+{
+  "feature_name": "product_id",
+  "model_name": "transactions",
+  "is_common": false,
+  "args": [
+    "in_product_id"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

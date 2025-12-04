@@ -1,0 +1,246 @@
+<story-context id="{bmad_folder}/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>1</storyId>
+    <title>Project Initialization & Monorepo Setup</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-12</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>/home/khujta/projects/bmad/ayni/.bmad-ephemeral/stories/1-1-project-initialization-monorepo-setup.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>a properly structured monorepo with backend and frontend scaffolding</iWant>
+    <soThat>the team can start building features with consistent tooling and conventions</soThat>
+    <tasks>
+      <task id="1" ac="1">
+        <title>Backend initialization</title>
+        <subtasks>
+          <subtask>Generate FastAPI project using cookiecutter template</subtask>
+          <subtask>Install Python 3.11+ and Poetry</subtask>
+          <subtask>Configure Poetry dependencies (FastAPI, asyncpg, SQLAlchemy 2.0.44)</subtask>
+          <subtask>Commit initial cookiecutter output with tag v0.1-cookiecutter</subtask>
+          <subtask>Install additional dependencies: celery[redis], redis, fastapi-users[sqlalchemy], gabeda-core</subtask>
+          <subtask>Verify backend dev server starts successfully with `poetry run uvicorn`</subtask>
+        </subtasks>
+      </task>
+      <task id="2" ac="1">
+        <title>Frontend initialization</title>
+        <subtasks>
+          <subtask>Delete existing frontend from cookiecutter (if any)</subtask>
+          <subtask>Create fresh React 19 + TypeScript project with Vite</subtask>
+          <subtask>Install and configure Tailwind CSS with PostCSS</subtask>
+          <subtask>Install core dependencies: axios, react-router-dom, @tanstack/react-query, zustand, recharts, react-i18next, date-fns</subtask>
+          <subtask>Configure Tailwind content paths and add directives to index.css</subtask>
+          <subtask>Verify frontend dev server starts successfully with `npm run dev`</subtask>
+        </subtasks>
+      </task>
+      <task id="3" ac="1">
+        <title>Root-level configuration</title>
+        <subtasks>
+          <subtask>Create `.gitignore` for Python, Node, and IDE files</subtask>
+          <subtask>Create `README.md` with project overview and setup instructions</subtask>
+          <subtask>Create `docker-compose.yml` for local PostgreSQL and Redis</subtask>
+          <subtask>Initialize Git repository and create initial commit</subtask>
+        </subtasks>
+      </task>
+      <task id="4" ac="3">
+        <title>Pre-commit hooks setup</title>
+        <subtasks>
+          <subtask>Install and configure Black for Python formatting</subtask>
+          <subtask>Install and configure Ruff for Python linting</subtask>
+          <subtask>Install and configure ESLint + Prettier for TypeScript</subtask>
+          <subtask>Add pre-commit hook configuration file</subtask>
+          <subtask>Test hooks by making a deliberate formatting error and committing</subtask>
+        </subtasks>
+      </task>
+      <task id="5" ac="1,2">
+        <title>Project structure verification</title>
+        <subtasks>
+          <subtask>Verify `/backend` directory structure matches architecture document</subtask>
+          <subtask>Verify `/frontend` directory structure matches architecture document</subtask>
+          <subtask>Test backend dev server: `cd backend &amp;&amp; poetry run uvicorn app.main:app --reload`</subtask>
+          <subtask>Test frontend dev server: `cd frontend &amp;&amp; npm run dev`</subtask>
+          <subtask>Verify both servers run simultaneously without conflicts</subtask>
+        </subtasks>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">
+      <given>a new project initialization</given>
+      <when>the repository is set up</when>
+      <then>the monorepo structure includes:
+- `/backend` with FastAPI, Python 3.11+, Poetry for dependency management
+- `/frontend` with React 19, TypeScript strict mode, Vite, Tailwind CSS
+- Root-level configuration files (`.gitignore`, `README.md`, `docker-compose.yml`)</then>
+    </criterion>
+    <criterion id="2">
+      <then>both backend and frontend have working dev servers that can be started locally</then>
+    </criterion>
+    <criterion id="3">
+      <then>pre-commit hooks are configured for linting (Black, Ruff for Python; ESLint, Prettier for TypeScript)</then>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Project Initialization</section>
+        <snippet>Step-by-step setup commands for FastAPI backend (cookiecutter, Poetry dependencies including gabeda-core) and React 19 frontend (Vite, Tailwind CSS). Includes critical note to delete cookiecutter frontend entirely to avoid Chakra/Tailwind conflicts and build fresh with Tailwind only.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Decision Summary - Technology Stack</section>
+        <snippet>Complete technology decision matrix with versions: FastAPI (latest), PostgreSQL 17.5, SQLAlchemy 2.0.44, asyncpg, Celery 5.5.3, Redis 7.x, fastapi-users 15.0.1, gabeda_core (requires pandas ≥2.1.0, numpy ≥1.24.0, Python ≥3.9), React 19, Vite, Tailwind CSS, TanStack React Query 5.90.7, Zustand 5.0.8, Recharts 3.4.1, react-i18next, date-fns.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Project Structure</section>
+        <snippet>Complete monorepo directory structure showing /backend with app/api/v1/endpoints, app/core, app/models, app/schemas, app/services, app/workers, app/db, app/tests, alembic; and /frontend with src/api, src/components, src/hooks, src/pages, src/store, src/utils, src/styles, src/tests structure.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Epic 1: Story 1.1 Technical Notes</section>
+        <snippet>Use Poetry for Python dependencies, pnpm for Node packages. Set up GitHub repository with main branch protection. Story 1.1 creates foundation structure defined in architecture document.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <!-- No existing backend or frontend code - greenfield project -->
+      <!-- This story will create the initial project structure -->
+    </code>
+    <dependencies>
+      <node>
+        <current>
+          <package name="trash" version="^10.0.0" />
+        </current>
+        <required>
+          <!-- Frontend dependencies to be installed -->
+          <package name="react" version="^19" />
+          <package name="typescript" version="latest" />
+          <package name="vite" version="latest" />
+          <package name="tailwindcss" version="latest" />
+          <package name="postcss" version="latest" />
+          <package name="autoprefixer" version="latest" />
+          <package name="axios" version="latest" />
+          <package name="react-router-dom" version="latest" />
+          <package name="@tanstack/react-query" version="5.90.7" />
+          <package name="zustand" version="5.0.8" />
+          <package name="recharts" version="3.4.1" />
+          <package name="react-i18next" version="latest" />
+          <package name="date-fns" version="latest" />
+        </required>
+      </node>
+      <python>
+        <required>
+          <!-- Backend dependencies to be installed via Poetry -->
+          <package name="fastapi" version="latest from cookiecutter" />
+          <package name="python" version="≥3.11" />
+          <package name="sqlalchemy" version="2.0.44" />
+          <package name="asyncpg" version="latest" />
+          <package name="celery" version="5.5.3" extras="redis" />
+          <package name="redis" version="latest" />
+          <package name="fastapi-users" version="15.0.1" extras="sqlalchemy" />
+          <package name="gabeda-core" version="latest" requires="pandas ≥2.1.0, numpy ≥1.24.0, Python ≥3.9" />
+          <package name="pytest" version="latest" />
+          <package name="pytest-asyncio" version="latest" />
+          <package name="black" version="latest" />
+          <package name="ruff" version="latest" />
+        </required>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint id="1" source="architecture.md">
+      <type>Technology Selection</type>
+      <description>CRITICAL: Delete entire cookiecutter frontend to avoid Chakra UI/Tailwind CSS conflicts. Build fresh React 19 + Tailwind frontend.</description>
+    </constraint>
+    <constraint id="2" source="architecture.md">
+      <type>Package Manager</type>
+      <description>Use Poetry for Python dependency management (not pip/requirements.txt). Use pnpm for Node packages (per epics.md technical notes).</description>
+    </constraint>
+    <constraint id="3" source="architecture.md">
+      <type>Version Control</type>
+      <description>Tag initial cookiecutter output as v0.1-cookiecutter before making customizations to preserve reference.</description>
+    </constraint>
+    <constraint id="4" source="architecture.md">
+      <type>Project Structure</type>
+      <description>Follow exact directory structure defined in architecture.md - /backend with app/api/v1/endpoints, app/core, app/models, app/schemas, app/services, app/workers, app/db, app/tests; /frontend with src/api, src/components, src/hooks, src/pages, src/store, src/utils, src/styles, src/tests.</description>
+    </constraint>
+    <constraint id="5" source="epics.md">
+      <type>Repository Setup</type>
+      <description>Set up GitHub repository with main branch protection.</description>
+    </constraint>
+    <constraint id="6" source="Dev Notes">
+      <type>Testing Standards</type>
+      <description>Backend: pytest + pytest-asyncio (target 70% coverage). Frontend: Vitest + Playwright (target 70% coverage).</description>
+    </constraint>
+    <constraint id="7" source="architecture.md">
+      <type>TypeScript Configuration</type>
+      <description>Enable TypeScript strict mode for frontend.</description>
+    </constraint>
+    <constraint id="8" source="Dev Notes">
+      <type>Deployment Strategy</type>
+      <description>Early deployment to Railway (backend) + Render (frontend) AFTER basic setup. Test deployed version immediately to catch integration issues early.</description>
+    </constraint>
+  </constraints>
+  <interfaces>
+    <!-- No existing interfaces - this is the first story that creates the foundation -->
+    <!-- Future stories will define: -->
+    <!-- - REST API endpoints at /api/v1/ -->
+    <!-- - FastAPI user authentication interfaces (fastapi-users) -->
+    <!-- - Database models with SQLAlchemy -->
+    <!-- - React component interfaces -->
+  </interfaces>
+  <tests>
+    <standards>
+      Backend testing uses pytest with pytest-asyncio for async test support, targeting 70% code coverage minimum. Frontend testing combines Vitest for unit/component tests and Playwright for end-to-end testing, also targeting 70% coverage. All tests should follow the pattern of "1 mock + 1 real" to ensure both isolation and integration validation. Pre-commit hooks enforce code quality with Black and Ruff for Python, ESLint and Prettier for TypeScript.
+    </standards>
+    <locations>
+      <location>backend/app/tests/unit/</location>
+      <location>backend/app/tests/integration/</location>
+      <location>frontend/src/tests/components/</location>
+      <location>frontend/src/tests/e2e/</location>
+    </locations>
+    <ideas>
+      <idea ac="1">
+        <description>Verify backend directory structure exists and matches architecture specification</description>
+        <type>integration</type>
+        <location>backend/app/tests/integration/test_project_structure.py</location>
+      </idea>
+      <idea ac="1">
+        <description>Verify frontend directory structure exists and matches architecture specification</description>
+        <type>integration</type>
+        <location>frontend/src/tests/e2e/project-structure.spec.ts</location>
+      </idea>
+      <idea ac="2">
+        <description>Test that backend dev server starts successfully and responds to health check</description>
+        <type>integration</type>
+        <location>backend/app/tests/integration/test_server_startup.py</location>
+      </idea>
+      <idea ac="2">
+        <description>Test that frontend dev server starts and serves the application</description>
+        <type>e2e</type>
+        <location>frontend/src/tests/e2e/dev-server.spec.ts</location>
+      </idea>
+      <idea ac="3">
+        <description>Test pre-commit hooks by creating files with intentional formatting errors and verifying hooks catch them</description>
+        <type>integration</type>
+        <location>Test manually during implementation</location>
+      </idea>
+      <idea ac="1,2">
+        <description>Verify both servers can run simultaneously on different ports without conflicts</description>
+        <type>integration</type>
+        <location>Test manually during implementation</location>
+      </idea>
+    </ideas>
+  </tests>
+</story-context>

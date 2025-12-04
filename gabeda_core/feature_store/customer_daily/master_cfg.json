@@ -1,0 +1,24 @@
+{
+  "model_name": "customer_daily",
+  "model_seq": [
+    "product_id_count",
+    "trans_id_count",
+    "quantity_sum",
+    "quantity_mean",
+    "quantity_median",
+    "price_total_sum",
+    "price_total_mean",
+    "price_total_median",
+    "transaction_mean"
+  ],
+  "group_by": [
+    "in_customer_id",
+    "dt_date"
+  ],
+  "row_id": "in_trans_id",
+  "input_dataset_name": "transactions_filters",
+  "ext_cols": {
+    "dict": {},
+    "list": []
+  }
+}

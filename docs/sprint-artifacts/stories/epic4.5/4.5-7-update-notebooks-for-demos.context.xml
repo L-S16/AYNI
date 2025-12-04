@@ -1,0 +1,212 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4.5</epicId>
+    <storyId>7</storyId>
+    <title>Update Notebooks for Demos</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-03</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4.5/4.5-7-update-notebooks-for-demos.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer or product stakeholder demonstrating gabeda_core capabilities</asA>
+    <iWant>update all Jupyter notebooks to use the correct `from gabeda.xxx` imports instead of the legacy `from src.xxx` paths</iWant>
+    <soThat>notebooks execute successfully against the refactored package structure and can be used for demos, onboarding, and feature validation</soThat>
+    <tasks>
+      <task id="1" ac="1,7">Update development notebooks (9 files)
+        <subtask id="1.1">Update 00_transactions.ipynb - base notebook, transaction loading</subtask>
+        <subtask id="1.2">Update 01_1_1_day.ipynb - daily aggregation</subtask>
+        <subtask id="1.3">Update 01_1_2_day_hour.ipynb - daily/hourly aggregation</subtask>
+        <subtask id="1.4">Update 01_2_product_day.ipynb - product by day</subtask>
+        <subtask id="1.5">Update 01_3_customer_day.ipynb - customer by day</subtask>
+        <subtask id="1.6">Update 02_1_week.ipynb - weekly aggregation</subtask>
+        <subtask id="1.7">Update 02_2_month.ipynb - monthly aggregation</subtask>
+        <subtask id="1.8">Update 02_3_product_month.ipynb - product by month</subtask>
+        <subtask id="1.9">Update 02_4_customer_profile.ipynb - customer profiling</subtask>
+      </task>
+      <task id="2" ac="2">Update from_store notebooks (2 files)
+        <subtask id="2.1">Update 02_4_customer_profile_from_store.ipynb</subtask>
+        <subtask id="2.2">Update 03_consolidated_all_models.ipynb</subtask>
+      </task>
+      <task id="3" ac="3">Update by_user notebooks (3 files)
+        <subtask id="3.1">Update business_analyst_monthly_report.ipynb</subtask>
+        <subtask id="3.2">Update operations_manager_staffing_optimizer.ipynb</subtask>
+        <subtask id="3.3">Update small_business_owner_profit_optimizer.ipynb</subtask>
+      </task>
+      <task id="4" ac="4">Update insights notebooks (4 files)
+        <subtask id="4.1">Update 01_business_insights_dashboard.ipynb</subtask>
+        <subtask id="4.2">Update 02_product_performance_matrix.ipynb</subtask>
+        <subtask id="4.3">Update 03_seasonal_trend_analysis.ipynb</subtask>
+        <subtask id="4.4">Update 04_margin_optimization_study.ipynb</subtask>
+      </task>
+      <task id="5" ac="5">Update synthetic notebook (1 file)
+        <subtask id="5.1">Update 00_DEV_synthetic_features.ipynb</subtask>
+      </task>
+      <task id="6" ac="7">Update project root setup pattern
+        <subtask id="6.1">Create standardized "Project Root Setup" cell content</subtask>
+        <subtask id="6.2">Replace hardcoded Windows paths with cross-platform detection</subtask>
+        <subtask id="6.3">Ensure PYTHONPATH includes gabeda_core/src/</subtask>
+        <subtask id="6.4">Apply pattern to all 19 notebooks</subtask>
+      </task>
+      <task id="7" ac="6">Validate notebook execution
+        <subtask id="7.1">Execute 00_transactions.ipynb (base case validation)</subtask>
+        <subtask id="7.2">Execute at least 5 other notebooks to validate import pattern</subtask>
+        <subtask id="7.3">Document any notebooks that fail due to missing test data</subtask>
+        <subtask id="7.4">Verify 4-case logic notebooks still demonstrate feature correctly</subtask>
+      </task>
+      <task id="8" ac="8">Document and complete
+        <subtask id="8.1">Update or create gabeda_core/notebooks/README.md with execution instructions</subtask>
+        <subtask id="8.2">Document test data requirements and paths</subtask>
+        <subtask id="8.3">Mark story complete and update sprint-status.yaml</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1" title="Update All Development Notebooks">
+      Given 9 notebooks exist in gabeda_core/notebooks/development/, When I update the import statements, Then:
+      - All `from src.xxx` imports changed to `from gabeda.xxx`
+      - Example: `from src.core.context import GabedaContext` -> `from gabeda.core.context import GabedaContext`
+      - Each notebook can be loaded without import errors
+    </criterion>
+    <criterion id="2" title="Update All From-Store Notebooks">
+      Given 2 notebooks exist in gabeda_core/notebooks/from_store/, When I update the import statements, Then:
+      - All `from src.xxx` imports changed to `from gabeda.xxx`
+      - Feature Store loading pattern uses correct package path
+      - Notebooks successfully load stored features
+    </criterion>
+    <criterion id="3" title="Update All By-User Notebooks">
+      Given 3 notebooks exist in gabeda_core/notebooks/by_user/, When I update the import statements, Then:
+      - All `from src.xxx` imports changed to `from gabeda.xxx`
+      - User persona notebooks execute correctly
+    </criterion>
+    <criterion id="4" title="Update All Insights Notebooks">
+      Given 4 notebooks exist in gabeda_core/notebooks/insights/, When I update the import statements, Then:
+      - All `from src.xxx` imports changed to `from gabeda.xxx`
+      - Dashboard, product matrix, seasonal trend, and margin optimization notebooks work
+    </criterion>
+    <criterion id="5" title="Update Synthetic Features Notebook">
+      Given 1 notebook exists in gabeda_core/notebooks/synthetic/, When I update the import statements, Then:
+      - All `from src.xxx` imports changed to `from gabeda.xxx`
+      - Synthetic data generation works with updated imports
+    </criterion>
+    <criterion id="6" title="Validate Notebook Execution">
+      Given all imports are updated, When I run each notebook in kernel restart mode, Then:
+      - At least 80% of notebooks execute without errors (15/19)
+      - Any notebooks with errors have documented reasons
+      - Cell execution order preserved
+    </criterion>
+    <criterion id="7" title="Update Project Root Setup Cell">
+      Given notebooks have a "Project Root Setup" cell that adds src/ to PYTHONPATH, When I update this pattern, Then:
+      - Project root detection still works for monorepo structure
+      - PYTHONPATH includes gabeda_core/src/ (not just project root)
+      - No hardcoded Windows paths (support cross-platform)
+    </criterion>
+    <criterion id="8" title="Document Notebook Execution Instructions">
+      Given notebooks are updated, When I document the setup, Then:
+      - README or docs updated with notebook execution instructions
+      - Required dependencies listed (pandas, numpy, openpyxl optional)
+      - Test data file paths documented
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/stories/epic4.5/tech-spec-epic-4.5.md" title="Epic 4.5 Tech Spec" section="Package Structure" snippet="Defines gabeda_core package structure with src/gabeda/ layout including core, execution, features, preprocessing, export, and utils modules." />
+      <doc path="docs/gabeda-core/module-map.md" title="Module Map" section="Import Hierarchy" snippet="Documents the correct import hierarchy: from gabeda.utils, from gabeda.core, from gabeda.features, from gabeda.preprocessing, from gabeda.execution." />
+      <doc path="docs/gabeda-core/architecture.md" title="gabeda_core Architecture" section="Package Structure" snippet="Full architecture documentation including the 4-case logic, module dependencies, and public API surface." />
+      <doc path="docs/sprint-artifacts/stories/epic4.5/4.5-3-code-quality-optimization.md" title="Code Quality Story" section="Dev Notes" snippet="Source story identifying that notebooks use legacy 'from src.xxx' imports while package was refactored to 'from gabeda.xxx'." />
+    </docs>
+    <code>
+      <file path="gabeda_core/notebooks/development/00_transactions.ipynb" kind="notebook" reason="Base transaction notebook - primary import pattern reference. Shows legacy 'from src.xxx' imports that need updating." />
+      <file path="gabeda_core/notebooks/development/01_1_1_day.ipynb" kind="notebook" reason="Daily aggregation notebook using legacy imports" />
+      <file path="gabeda_core/notebooks/development/01_1_2_day_hour.ipynb" kind="notebook" reason="Day/hour aggregation notebook" />
+      <file path="gabeda_core/notebooks/development/01_2_product_day.ipynb" kind="notebook" reason="Product by day notebook" />
+      <file path="gabeda_core/notebooks/development/01_3_customer_day.ipynb" kind="notebook" reason="Customer by day notebook" />
+      <file path="gabeda_core/notebooks/development/02_1_week.ipynb" kind="notebook" reason="Weekly aggregation notebook" />
+      <file path="gabeda_core/notebooks/development/02_2_month.ipynb" kind="notebook" reason="Monthly aggregation notebook" />
+      <file path="gabeda_core/notebooks/development/02_3_product_month.ipynb" kind="notebook" reason="Product by month notebook" />
+      <file path="gabeda_core/notebooks/development/02_4_customer_profile.ipynb" kind="notebook" reason="Customer profile notebook" />
+      <file path="gabeda_core/notebooks/from_store/02_4_customer_profile_from_store.ipynb" kind="notebook" reason="Feature Store loading pattern notebook" />
+      <file path="gabeda_core/notebooks/from_store/03_consolidated_all_models.ipynb" kind="notebook" reason="Multi-model consolidated notebook" />
+      <file path="gabeda_core/notebooks/by_user/business_analyst_monthly_report.ipynb" kind="notebook" reason="Business analyst persona demo" />
+      <file path="gabeda_core/notebooks/by_user/operations_manager_staffing_optimizer.ipynb" kind="notebook" reason="Operations manager persona demo" />
+      <file path="gabeda_core/notebooks/by_user/small_business_owner_profit_optimizer.ipynb" kind="notebook" reason="Small business owner persona demo" />
+      <file path="gabeda_core/notebooks/insights/01_business_insights_dashboard.ipynb" kind="notebook" reason="Business insights visualization" />
+      <file path="gabeda_core/notebooks/insights/02_product_performance_matrix.ipynb" kind="notebook" reason="Product performance visualization" />
+      <file path="gabeda_core/notebooks/insights/03_seasonal_trend_analysis.ipynb" kind="notebook" reason="Seasonal trend analysis" />
+      <file path="gabeda_core/notebooks/insights/04_margin_optimization_study.ipynb" kind="notebook" reason="Margin optimization study" />
+      <file path="gabeda_core/notebooks/synthetic/00_DEV_synthetic_features.ipynb" kind="notebook" reason="Synthetic data generation notebook" />
+      <file path="gabeda_core/src/gabeda/__init__.py" kind="module" reason="Package entry point - defines public API and correct imports" />
+      <file path="gabeda_core/src/gabeda/core/context.py" kind="module" symbol="GabedaContext" reason="Central state manager - most commonly imported class" />
+      <file path="gabeda_core/src/gabeda/execution/groupby.py" kind="module" symbol="GroupByProcessor" reason="4-case logic implementation" />
+      <file path="gabeda_core/src/gabeda/execution/executor.py" kind="module" symbol="ModelExecutor" reason="Model execution engine" />
+      <file path="gabeda_core/src/gabeda/preprocessing/loaders.py" kind="module" symbol="DataLoader" reason="CSV/data loading" />
+      <file path="gabeda_core/src/gabeda/features/store.py" kind="module" symbol="FeatureStore" reason="Feature storage and persistence" />
+    </code>
+    <dependencies>
+      <ecosystem name="python-gabeda-core">
+        <package name="pandas" version=">=2.1.0" />
+        <package name="numpy" version=">=1.24.0" />
+        <package name="openpyxl" version=">=3.1.0" note="optional - for Excel export" />
+        <package name="typing-extensions" version=">=4.5.0" />
+      </ecosystem>
+      <ecosystem name="python-dev">
+        <package name="pytest" version=">=7.4.0" />
+        <package name="ruff" version=">=0.2.2" />
+        <package name="mypy" version=">=1.0.0" />
+      </ecosystem>
+      <ecosystem name="jupyter">
+        <package name="jupyter" note="For notebook execution" />
+        <package name="ipykernel" note="For Python kernel" />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="import-pattern">All imports must use 'from gabeda.xxx' format, not 'from src.xxx'</constraint>
+    <constraint type="path-handling">Use pathlib for cross-platform path handling, avoid hardcoded Windows paths</constraint>
+    <constraint type="pythonpath">PYTHONPATH must include gabeda_core/src/ for imports to work</constraint>
+    <constraint type="test-data">Notebooks depend on test data in gabeda_core/data/tests/ - document any missing data</constraint>
+    <constraint type="no-modification">Do not modify notebook outputs, visualizations, or feature logic - only update imports</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="GabedaContext" kind="class" signature="class GabedaContext(base_cfg: dict)" path="gabeda_core/src/gabeda/core/context.py">
+      Central state manager for datasets, model outputs, and configuration
+    </interface>
+    <interface name="DataLoader" kind="class" signature="class DataLoader" path="gabeda_core/src/gabeda/preprocessing/loaders.py">
+      CSV and data loading with load_csv(path) method
+    </interface>
+    <interface name="ModelExecutor" kind="class" signature="class ModelExecutor(analyzer, groupby_processor)" path="gabeda_core/src/gabeda/execution/executor.py">
+      Single model execution with execute_model(data_in, cfg_model, input_dataset_name) method
+    </interface>
+    <interface name="FeatureStore" kind="class" signature="class FeatureStore" path="gabeda_core/src/gabeda/features/store.py">
+      Feature storage with store_features() and save_master_config() methods
+    </interface>
+    <interface name="GroupByProcessor" kind="class" signature="class GroupByProcessor(calculator, detector)" path="gabeda_core/src/gabeda/execution/groupby.py">
+      4-case logic processor for aggregations
+    </interface>
+    <interface name="ExcelExporter" kind="class" signature="class ExcelExporter(ctx)" path="gabeda_core/src/gabeda/export/excel.py">
+      Excel export with export_model() method - requires openpyxl
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      gabeda_core uses pytest for testing with coverage reporting. Tests are located in gabeda_core/tests/ directory organized by module (test_core/, test_execution/, test_features/, etc.). The test suite validates 4-case logic, feature execution, and module functionality. For notebook validation, execute notebooks in kernel restart mode and verify no import errors occur.
+    </standards>
+    <locations>
+      <location>gabeda_core/tests/</location>
+      <location>gabeda_core/notebooks/</location>
+    </locations>
+    <ideas>
+      <idea ac="1,2,3,4,5">Import validation: For each notebook, verify all 'from src.' strings are replaced with 'from gabeda.'</idea>
+      <idea ac="6">Execution test: Run 00_transactions.ipynb as base case, then run sample notebooks from each category</idea>
+      <idea ac="7">Path test: Verify project root setup cell works on both Windows and Linux paths</idea>
+      <idea ac="8">Documentation test: Verify README contains all required sections (setup, dependencies, test data)</idea>
+      <idea ac="6">Cell order test: Verify notebooks can execute all cells in sequence without errors</idea>
+    </ideas>
+  </tests>
+</story-context>

@@ -1,0 +1,11 @@
+{
+  "feature_name": "avg_transaction_value",
+  "model_name": "common",
+  "is_common": true,
+  "args": [
+    "price_total_sum",
+    "transaction_count"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

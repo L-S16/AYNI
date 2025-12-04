@@ -5,6 +5,7 @@ Story 4.1 - Task 5.4: CSV upload preview endpoint (AC#5)
 Story 4.2 - Task 7.5: Column mapping suggestion schemas (AC#7)
 """
 
+from datetime import datetime
 from enum import Enum
 
 from pydantic import BaseModel, Field
@@ -207,6 +208,28 @@ class MappingTemplateCreate(BaseModel):
     )
 
 
+class MappingTemplateUpdate(BaseModel):
+    """Request schema for updating a mapping template"""
+
+    name: str | None = Field(
+        default=None, min_length=1, max_length=255, description="Template name"
+    )
+    mapping_config: dict[str, str] | None = Field(
+        default=None, description="Column mappings: {csv_column -> system_column}"
+    )
+    format_config: dict[str, str] | None = Field(
+        default=None,
+        description="Format settings: number_format, date_format, detected_pos_system",
+    )
+    detected_pos_system: str | None = Field(
+        default=None,
+        description="Detected POS system: defontana, buk, nubox, siigo, generic",
+    )
+    is_default: bool | None = Field(
+        default=None, description="Set as default template for location"
+    )
+
+
 class MappingTemplateResponse(BaseModel):
     """Response schema for mapping template"""
 
@@ -228,6 +251,14 @@ class MappingTemplateResponseWrapped(BaseModel):
 
     status: str = "success"
     data: MappingTemplateResponse
+    message: str | None = None
+
+
+class MappingTemplateListResponseWrapped(BaseModel):
+    """Wrapped API response for mapping templates list endpoint"""
+
+    status: str = "success"
+    data: list[MappingTemplateResponse]
     message: str | None = None
 
 
@@ -359,10 +390,13 @@ class ReparseResponseWrapped(BaseModel):
 
 
 class UploadMode(str, Enum):
-    """Upload mode for CSV validation"""
+    """Upload mode for CSV validation.
 
-    REPLACE = "replace"
-    APPEND = "append"
+    NOTE: Values are UPPERCASE to match PostgreSQL native enum and model enums.
+    """
+
+    REPLACE = "REPLACE"
+    APPEND = "APPEND"
 
 
 class ValidationError(BaseModel):
@@ -423,23 +457,39 @@ class ValidationResultWrapped(BaseModel):
 
 
 class UploadStatus(str, Enum):
-    """Upload processing status"""
+    """Upload processing status.
 
-    PENDING = "pending"
-    VALIDATING = "validating"
-    PROCESSING = "processing"
-    AGGREGATING = "aggregating"
-    COMPLETED = "completed"
-    FAILED = "failed"
+    NOTE: Values are UPPERCASE to match PostgreSQL native enum and model enums.
+
+    Status Flow:
+        PENDING → VALIDATING → PROCESSING → COMPLETED
+        → ENRICHING → ENRICHED → AGGREGATING → COMPLETED
+        Any stage can transition to FAILED or ENRICHMENT_FAILED
+    """
+
+    PENDING = "PENDING"
+    VALIDATING = "VALIDATING"
+    PROCESSING = "PROCESSING"
+    COMPLETED = "COMPLETED"
+    # Story 4.5-5: Enrichment pipeline statuses
+    ENRICHING = "ENRICHING"
+    ENRICHED = "ENRICHED"
+    ENRICHMENT_FAILED = "ENRICHMENT_FAILED"
+    # Story 4.6: Aggregation statuses
+    AGGREGATING = "AGGREGATING"
+    FAILED = "FAILED"
 
 
 class QualityScore(str, Enum):
-    """Data quality score after processing"""
+    """Data quality score after processing.
 
-    EXCELLENT = "excellent"  # >95%
-    GOOD = "good"  # 85-95%
-    FAIR = "fair"  # 70-85%
-    POOR = "poor"  # <70%
+    NOTE: Values are UPPERCASE to match PostgreSQL native enum and model enums.
+    """
+
+    EXCELLENT = "EXCELLENT"  # >95%
+    GOOD = "GOOD"  # 85-95%
+    FAIR = "FAIR"  # 70-85%
+    POOR = "POOR"  # <70%
 
 
 class UploadRequest(BaseModel):
@@ -513,6 +563,11 @@ class ProcessingStatusResponse(BaseModel):
     processing_time_ms: int | None = Field(
         None, description="Total processing time in milliseconds (when completed)"
     )
+    # Story 4-10: Chilean POS Detection Badge (AC#6)
+    detected_pos_system: str | None = Field(
+        None,
+        description="Detected POS system: defontana, buk, nubox, siigo, generic_chilean, or null",
+    )
 
 
 class ProcessingStatusResponseWrapped(BaseModel):
@@ -520,4 +575,470 @@ class ProcessingStatusResponseWrapped(BaseModel):
 
     status: str = "success"
     data: ProcessingStatusResponse
+    message: str | None = None
+
+
+class UploadListItem(BaseModel):
+    """
+    Single upload item for listing uploads.
+    Story 4.5 - Upload History Page
+    Story 4.7 - CSV File Retention (can_download, file_deleted_at)
+    Story 4.8 - Added uploaded_by field (AC#1)
+    """
+
+    id: int = Field(..., description="Upload record ID")
+    filename: str = Field(..., description="Original filename")
+    status: UploadStatus = Field(..., description="Current processing status")
+    mode: UploadMode = Field(..., description="Upload mode (upsert, skip, replace)")
+    rows_total: int | None = Field(None, description="Total rows in file")
+    rows_processed: int | None = Field(None, description="Rows processed successfully")
+    rows_rejected: int | None = Field(None, description="Rows rejected due to errors")
+    quality_score: QualityScore | None = Field(
+        None, description="Data quality score (when completed)"
+    )
+    processing_time_ms: int | None = Field(
+        None, description="Processing time in milliseconds"
+    )
+    created_at: datetime = Field(..., description="Upload timestamp")
+    location_id: int = Field(..., description="Location ID for this upload")
+    location_name: str | None = Field(None, description="Location name for display")
+    data_date_min: datetime | None = Field(
+        None, description="Earliest transaction date in uploaded data"
+    )
+    data_date_max: datetime | None = Field(
+        None, description="Latest transaction date in uploaded data"
+    )
+    # Story 4.7: CSV File Retention fields (AC#4, AC#5)
+    can_download: bool = Field(
+        default=True,
+        description="Whether CSV file is still available for download (False after 15-day retention)",
+    )
+    file_deleted_at: datetime | None = Field(
+        None,
+        description="When the CSV file was deleted (null = file still exists)",
+    )
+    # Story 4.8: User info (AC#1)
+    uploaded_by: str | None = Field(
+        None,
+        description="Name of the user who uploaded the file",
+    )
+    uploaded_by_id: int | None = Field(
+        None,
+        description="ID of the user who uploaded the file",
+    )
+    # Story 4-10: Chilean POS Detection Badge (AC#3)
+    detected_pos_system: str | None = Field(
+        None,
+        description="Detected POS system: defontana, buk, nubox, siigo, generic_chilean, or null",
+    )
+
+
+class UploadListResponse(BaseModel):
+    """Response schema for GET /api/v1/data/uploads endpoint."""
+
+    uploads: list[UploadListItem] = Field(..., description="List of uploads")
+    total: int = Field(..., description="Total number of uploads")
+    page: int = Field(..., description="Current page number (1-indexed)")
+    page_size: int = Field(..., description="Number of items per page")
+
+
+class UploadListResponseWrapped(BaseModel):
+    """Wrapped API response for upload list endpoint"""
+
+    status: str = "success"
+    data: UploadListResponse
+    message: str | None = None
+
+
+# ============================================================================
+# Upload Detail Schemas (Story 4.8 - Upload History & Data Lineage)
+# ============================================================================
+
+
+class ValidationSummary(BaseModel):
+    """
+    Summary of validation results for an upload.
+    Story 4.8 - AC#3: Validation results summary
+    """
+
+    valid_rows: int = Field(0, description="Number of valid rows processed")
+    rejected_rows: int = Field(0, description="Number of rows rejected due to errors")
+    warning_rows: int = Field(0, description="Number of rows with warnings")
+
+
+class DataLineage(BaseModel):
+    """
+    Data lineage information showing the pipeline flow.
+    Story 4.8 - AC#6: Data lineage visualization
+    """
+
+    transactions_count: int = Field(0, description="Number of transactions created")
+    aggregation_status: str = Field(
+        "pending", description="Aggregation status (pending/completed/failed)"
+    )
+    affected_periods: list[str] = Field(
+        default_factory=list, description="List of affected periods (YYYY-MM)"
+    )
+
+
+class UploadDetailResponse(BaseModel):
+    """
+    Detailed upload information for the detail view.
+    Story 4.8 - AC#3, AC#4, AC#6
+    """
+
+    id: int = Field(..., description="Upload record ID")
+    filename: str = Field(..., description="Original filename")
+    file_size_bytes: int | None = Field(None, description="Original file size in bytes")
+    status: UploadStatus = Field(..., description="Current processing status")
+    mode: UploadMode = Field(..., description="Upload mode (REPLACE/APPEND)")
+    rows_total: int | None = Field(None, description="Total rows in file")
+    rows_processed: int | None = Field(None, description="Rows processed successfully")
+    rows_rejected: int | None = Field(None, description="Rows rejected due to errors")
+    quality_score: QualityScore | None = Field(
+        None, description="Data quality score (when completed)"
+    )
+    processing_time_ms: int | None = Field(
+        None, description="Processing time in milliseconds"
+    )
+    created_at: datetime = Field(..., description="Upload timestamp")
+    completed_at: datetime | None = Field(
+        None, description="Processing completion time"
+    )
+
+    # Location info
+    location_id: int = Field(..., description="Location ID for this upload")
+    location_name: str | None = Field(None, description="Location name for display")
+
+    # User info
+    uploaded_by: str | None = Field(None, description="Name of the user who uploaded")
+    uploaded_by_id: int | None = Field(None, description="User ID who uploaded")
+
+    # Data date range (AC#3)
+    data_date_min: datetime | None = Field(
+        None, description="Earliest transaction date in uploaded data"
+    )
+    data_date_max: datetime | None = Field(
+        None, description="Latest transaction date in uploaded data"
+    )
+
+    # Mapping template info (AC#3)
+    mapping_template_id: int | None = Field(
+        None, description="ID of mapping template used"
+    )
+    mapping_template_name: str | None = Field(
+        None, description="Name of mapping template used"
+    )
+    mapping_config: dict | None = Field(
+        None, description="Column mapping configuration used"
+    )
+    format_config: dict | None = Field(
+        None, description="Format configuration used (date/number formats)"
+    )
+
+    # Validation summary (AC#3)
+    validation_summary: ValidationSummary = Field(
+        default_factory=ValidationSummary, description="Validation results summary"
+    )
+
+    # Error details for failed uploads (AC#4)
+    error_type: str | None = Field(None, description="Error type for failed uploads")
+    error_message: str | None = Field(
+        None, description="Error message in Spanish for failed uploads"
+    )
+    error_log: list[dict] | None = Field(None, description="Detailed error log entries")
+
+    # File retention (AC#5)
+    can_download: bool = Field(
+        default=True, description="Whether CSV file is available for download"
+    )
+    file_deleted_at: datetime | None = Field(
+        None, description="When the CSV file was deleted"
+    )
+
+    # Data lineage (AC#6)
+    data_lineage: DataLineage = Field(
+        default_factory=DataLineage, description="Data lineage information"
+    )
+
+    # Story 4-10: Chilean POS Detection Badge (AC#3)
+    detected_pos_system: str | None = Field(
+        None,
+        description="Detected POS system: defontana, buk, nubox, siigo, generic_chilean, or null",
+    )
+
+
+class UploadDetailResponseWrapped(BaseModel):
+    """Wrapped API response for upload detail endpoint"""
+
+    status: str = "success"
+    data: UploadDetailResponse
+    message: str | None = None
+
+
+# ============================================================================
+# Data Deletion Schemas (Story 4.5.1 - Data Deletion by Time Period)
+# ============================================================================
+
+
+class DeletionType(str, Enum):
+    """Deletion granularity type.
+
+    Story 4.5.1 - AC#1: Select deletion by month or day
+    """
+
+    MONTH = "month"  # Delete entire month (e.g., 2024-01)
+    DAY = "day"  # Delete specific day (e.g., 2024-01-15)
+
+
+class AvailablePeriod(BaseModel):
+    """
+    Available period for deletion with transaction count.
+    Story 4.5.1 - AC#2: Show available months/days with counts
+    """
+
+    period: str = Field(
+        ...,
+        description="Period identifier: YYYY-MM for months, YYYY-MM-DD for days",
+    )
+    label: str = Field(
+        ...,
+        description="Spanish display label: 'Enero 2024' or '15 de Enero, 2024'",
+    )
+    transaction_count: int = Field(..., description="Number of transactions in period")
+    revenue_total: float = Field(
+        ..., description="Total revenue in period (for confirmation display)"
+    )
+
+
+class AvailablePeriodsResponse(BaseModel):
+    """
+    Response schema for GET /api/v1/data/locations/{id}/available-periods.
+    Story 4.5.1 - AC#2: List available periods for deletion
+    """
+
+    location_id: int = Field(..., description="Location ID")
+    location_name: str = Field(..., description="Location name for display")
+    months: list[AvailablePeriod] = Field(
+        default_factory=list,
+        description="Available months with transaction counts (most recent first)",
+    )
+    days: list[AvailablePeriod] = Field(
+        default_factory=list,
+        description="Available days within selected month (most recent first)",
+    )
+    selected_month: str | None = Field(
+        None,
+        description="Currently selected month (for day filtering)",
+    )
+
+
+class AvailablePeriodsResponseWrapped(BaseModel):
+    """Wrapped API response for available periods endpoint"""
+
+    status: str = "success"
+    data: AvailablePeriodsResponse
+    message: str | None = None
+
+
+class DeletionPreviewRequest(BaseModel):
+    """
+    Request schema for POST /api/v1/data/locations/{id}/deletion-preview.
+    Story 4.5.1 - AC#3: Preview before delete
+    """
+
+    deletion_type: DeletionType = Field(..., description="Delete by month or day")
+    period: str = Field(
+        ...,
+        description="Period to delete: YYYY-MM for month, YYYY-MM-DD for day",
+    )
+
+
+class DeletionPreviewResponse(BaseModel):
+    """
+    Response schema for POST /api/v1/data/locations/{id}/deletion-preview.
+    Story 4.5.1 - AC#3, AC#4: Preview data before deletion
+    """
+
+    location_id: int = Field(..., description="Location ID")
+    location_name: str = Field(..., description="Location name for display")
+    deletion_type: DeletionType = Field(..., description="Deletion type requested")
+    period: str = Field(..., description="Period to be deleted")
+    period_label: str = Field(..., description="Spanish display label for period")
+    transaction_count: int = Field(
+        ..., description="Number of transactions to be deleted"
+    )
+    revenue_total: float = Field(..., description="Total revenue that will be deleted")
+    date_range: str = Field(
+        ...,
+        description="Human-readable date range: '1-31 Enero 2024' or '15 Enero 2024'",
+    )
+    warning_message: str = Field(
+        ...,
+        description="Spanish warning about permanent deletion",
+    )
+
+
+class DeletionPreviewResponseWrapped(BaseModel):
+    """Wrapped API response for deletion preview endpoint"""
+
+    status: str = "success"
+    data: DeletionPreviewResponse
+    message: str | None = None
+
+
+class DeletionConfirmRequest(BaseModel):
+    """
+    Request schema for DELETE /api/v1/data/locations/{id}/transactions.
+    Story 4.5.1 - AC#5, AC#6: Two-step confirmation delete
+    """
+
+    deletion_type: DeletionType = Field(..., description="Delete by month or day")
+    period: str = Field(
+        ...,
+        description="Period to delete: YYYY-MM for month, YYYY-MM-DD for day",
+    )
+    confirmation_text: str = Field(
+        ...,
+        description="User must type 'ELIMINAR' to confirm deletion (AC#5)",
+    )
+
+
+class DeletionResultResponse(BaseModel):
+    """
+    Response schema for DELETE /api/v1/data/locations/{id}/transactions.
+    Story 4.5.1 - AC#6, AC#7: Deletion result with audit
+    """
+
+    success: bool = Field(..., description="Whether deletion was successful")
+    location_id: int = Field(..., description="Location ID")
+    deletion_type: DeletionType = Field(..., description="Deletion type executed")
+    period: str = Field(..., description="Period that was deleted")
+    rows_deleted: int = Field(..., description="Number of transactions deleted")
+    audit_log_id: int = Field(..., description="Audit log record ID for compliance")
+    message: str = Field(
+        ...,
+        description="Spanish success message with deletion summary",
+    )
+
+
+class DeletionResultResponseWrapped(BaseModel):
+    """Wrapped API response for deletion endpoint"""
+
+    status: str = "success"
+    data: DeletionResultResponse
+    message: str | None = None
+
+
+class AuditLogEntry(BaseModel):
+    """
+    Audit log entry for deletion history display.
+    Story 4.5.1 - AC#7: Audit trail visibility
+    """
+
+    id: int = Field(..., description="Audit log ID")
+    action: str = Field(..., description="Action type (data_deletion)")
+    user_email: str | None = Field(
+        None, description="Email of user who performed action"
+    )
+    location_name: str | None = Field(None, description="Location name")
+    deletion_type: str = Field(..., description="Type of deletion (month/day)")
+    period: str = Field(..., description="Period that was deleted")
+    rows_deleted: int = Field(..., description="Number of rows deleted")
+    created_at: datetime = Field(..., description="When deletion occurred")
+
+
+class DeletionHistoryResponse(BaseModel):
+    """
+    Response schema for GET /api/v1/data/locations/{id}/deletion-history.
+    Story 4.5.1 - AC#7: View deletion history
+    """
+
+    location_id: int = Field(..., description="Location ID")
+    entries: list[AuditLogEntry] = Field(
+        default_factory=list,
+        description="Deletion history entries (most recent first)",
+    )
+    total: int = Field(..., description="Total number of entries")
+
+
+class DeletionHistoryResponseWrapped(BaseModel):
+    """Wrapped API response for deletion history endpoint"""
+
+    status: str = "success"
+    data: DeletionHistoryResponse
+    message: str | None = None
+
+
+# =============================================================================
+# Upload Deletion Schemas (Revert an upload by deleting its transactions)
+# =============================================================================
+
+
+class UploadDeletionPreviewResponse(BaseModel):
+    """
+    Response schema for GET /api/v1/data/uploads/{upload_id}/deletion-preview.
+    Preview impact before deleting transactions loaded by a specific upload.
+    """
+
+    upload_id: int = Field(..., description="Upload ID")
+    filename: str = Field(..., description="Original filename")
+    location_name: str | None = Field(None, description="Location name")
+    status: str = Field(..., description="Upload status")
+    transaction_count: int = Field(
+        ..., description="Number of transactions that will be deleted"
+    )
+    revenue_total: float = Field(..., description="Total revenue that will be deleted")
+    data_date_range: str | None = Field(
+        None, description="Date range of data: 'Jan 1 - Jan 31, 2024'"
+    )
+    uploaded_at: datetime = Field(..., description="When the upload was created")
+    warning_message: str = Field(
+        ..., description="Spanish warning about permanent deletion"
+    )
+
+
+class UploadDeletionPreviewResponseWrapped(BaseModel):
+    """Wrapped API response for upload deletion preview"""
+
+    status: str = "success"
+    data: UploadDeletionPreviewResponse
+    message: str | None = None
+
+
+class UploadDeletionConfirmRequest(BaseModel):
+    """
+    Request schema for DELETE /api/v1/data/uploads/{upload_id}.
+    Requires confirmation text to prevent accidental deletion.
+    """
+
+    confirmation_text: str = Field(
+        ...,
+        description="User must type 'ELIMINAR' to confirm deletion",
+    )
+
+
+class UploadDeletionResultResponse(BaseModel):
+    """
+    Response schema for DELETE /api/v1/data/uploads/{upload_id}.
+    Result after deleting transactions from an upload.
+    """
+
+    success: bool = Field(..., description="Whether deletion was successful")
+    upload_id: int = Field(..., description="Upload ID")
+    filename: str = Field(..., description="Original filename")
+    rows_deleted: int = Field(..., description="Number of transactions deleted")
+    upload_removed: bool = Field(
+        ..., description="Whether the upload record was also removed"
+    )
+    message: str = Field(
+        ..., description="Spanish success message with deletion summary"
+    )
+
+
+class UploadDeletionResultResponseWrapped(BaseModel):
+    """Wrapped API response for upload deletion"""
+
+    status: str = "success"
+    data: UploadDeletionResultResponse
     message: str | None = None

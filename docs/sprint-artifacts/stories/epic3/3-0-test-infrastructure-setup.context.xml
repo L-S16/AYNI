@@ -1,0 +1,291 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>0</storyId>
+    <title>Test Infrastructure Setup for Company & Location Management</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-18</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/3-0-test-infrastructure-setup.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>cleanup scripts and test infrastructure ready before Epic 3 feature development</iWant>
+    <soThat>we can test company and location management features without database pollution</soThat>
+    <tasks>
+      <task id="1">Create Cleanup Scripts
+        <subtask>Create scripts/cleanup_epic3_test_data.py with pattern-based deletion</subtask>
+        <subtask>Create scripts/cleanup_epic3_test_suite.py for pytest runs</subtask>
+        <subtask>Add company/location specific patterns</subtask>
+        <subtask>Implement cascade deletion logic</subtask>
+        <subtask>Add safety validations and thresholds</subtask>
+        <subtask>Test scripts locally with sample data</subtask>
+      </task>
+      <task id="2">Create Test Fixtures
+        <subtask>Create backend/tests/fixtures/companies.py</subtask>
+        <subtask>Create backend/tests/fixtures/locations.py</subtask>
+        <subtask>Implement async fixtures with proper cleanup</subtask>
+        <subtask>Add multi-company/location fixtures</subtask>
+        <subtask>Test fixtures with sample tests</subtask>
+      </task>
+      <task id="3">Create RLS Test Utilities
+        <subtask>Create backend/tests/utils/rls_helpers.py</subtask>
+        <subtask>Implement RLS context setter</subtask>
+        <subtask>Implement tenant isolation verifier</subtask>
+        <subtask>Create RLS test patterns</subtask>
+        <subtask>Document RLS testing approach</subtask>
+      </task>
+      <task id="4">Create Test Data Generators
+        <subtask>Create backend/tests/factories/company_factory.py</subtask>
+        <subtask>Create backend/tests/factories/location_factory.py</subtask>
+        <subtask>Implement RUT generation algorithm</subtask>
+        <subtask>Add realistic data patterns</subtask>
+        <subtask>Test generators with sample data</subtask>
+      </task>
+      <task id="5">Integrate with CI/CD
+        <subtask>Update GitHub Actions workflow</subtask>
+        <subtask>Add cleanup step to test job</subtask>
+        <subtask>Configure artifact saving</subtask>
+        <subtask>Test in CI environment</subtask>
+        <subtask>Verify production data protection</subtask>
+      </task>
+      <task id="6">Create Documentation
+        <subtask>Write docs/TESTING_EPIC3.md</subtask>
+        <subtask>Include code examples</subtask>
+        <subtask>Document patterns and anti-patterns</subtask>
+        <subtask>Add troubleshooting section</subtask>
+        <subtask>Link from main testing docs</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC#1" title="Company & Location Cleanup Scripts">
+      <given>Epic 3 will create companies and locations during testing</given>
+      <when>cleanup scripts are created</when>
+      <then>Pattern-based cleanup script exists with test patterns, cascade deletion, safety thresholds, and transaction wrapping</then>
+    </criterion>
+    <criterion id="AC#2" title="Test Fixtures for Company & Location Testing">
+      <given>developers need to test company/location features</given>
+      <when>test fixtures are created</when>
+      <then>Company and location fixtures with proper async/await and cleanup are available</then>
+    </criterion>
+    <criterion id="AC#3" title="RLS (Row Level Security) Test Utilities">
+      <given>Epic 3 uses RLS for tenant isolation</given>
+      <when>RLS test utilities are created</when>
+      <then>RLS context setting and tenant isolation verification utilities are available</then>
+    </criterion>
+    <criterion id="AC#4" title="Test Data Generators">
+      <given>developers need realistic test data</given>
+      <when>data generators are created</when>
+      <then>Company and location factories with Chilean RUT generation and realistic data are available</then>
+    </criterion>
+    <criterion id="AC#5" title="Integration with CI/CD">
+      <given>tests run in CI/CD pipeline</given>
+      <when>cleanup is integrated</when>
+      <then>GitHub Actions includes cleanup step with artifact saving and production data protection</then>
+    </criterion>
+    <criterion id="AC#6" title="Documentation & Developer Guide">
+      <given>developers need to understand test infrastructure</given>
+      <when>documentation is created</when>
+      <then>TESTING_EPIC3.md exists with usage examples, patterns, and troubleshooting</then>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Testing Strategy</section>
+        <snippet>Key Principles: At most 1 mocking test per function/component, at least 1 integration test using real components/data, prioritize real-world testing over mocked tests, critical paths MUST be tested with Playwright + Chrome DevTools, verify actual page renders not blank screens</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Backend Testing</section>
+        <snippet>Unit tests with pytest, integration tests with TestClient, RLS tests for tenant isolation, coverage target: 70% overall, 90% for critical paths</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Frontend Testing</section>
+        <snippet>Component tests with Vitest, E2E tests with Playwright mandatory for critical paths, Chrome DevTools verification for console errors and React components</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Database Schema</section>
+        <snippet>Core tables: companies with RLS enabled, locations with RLS enabled, RLS policies for tenant_isolation_policy using company_id context</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture Document</title>
+        <section>Multi-Tenant Isolation</section>
+        <snippet>Database Level PostgreSQL RLS with tenant_isolation_policy, set context on every request via set_config app.current_tenant, all queries automatically filtered by tenant_id</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Epic 3: Company & Multi-Location Management</section>
+        <snippet>Goal: Users can create companies with RUT validation, manage multiple companies, add/edit locations, use playground demo, and switch between companies seamlessly. FRs Covered: FR2.1-2.28 (Company, Multi-Tenancy, Locations, Demo, Data Retention)</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Story 3.1: Company Creation with RUT Validation</section>
+        <snippet>RUT validation algorithm with Chilean DV calculation, companies table with UNIQUE(identifier), auto-create first location, set RLS context</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Story 3.3: Location Management</section>
+        <snippet>locations table {company_id, name, address, website, is_primary}, CRUD endpoints for locations, RLS policy on locations, validation: address OR website required</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/retrospectives/epic-2-retro-2025-11-18.md</path>
+        <title>Epic 2 Retrospective</title>
+        <section>Lesson 2: Planning for Testing Infrastructure</section>
+        <snippet>Database pollution blocked effective testing until cleanup scripts existed. For any testing in the future we need cleanup procedures in place so we don't clutter the database</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/2-9-database-cleanup-and-email-provider-consolidation.md</path>
+        <title>Story 2.9: Database Cleanup</title>
+        <section>Cleanup Script Patterns</section>
+        <snippet>Pattern-based deletion safer than ID-based, always include dry-run mode, transaction wrapping prevents partial cleanup, safety thresholds prevent accidental mass deletion</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>test fixture</kind>
+        <symbol>async_db, clear_redis, cleanup_test_data_after_test</symbol>
+        <lines>42-100</lines>
+        <reason>Existing async test fixtures and Redis cleanup patterns that new test infrastructure should build upon</reason>
+      </artifact>
+      <artifact>
+        <path>backend/scripts/cleanup_test_data.py</path>
+        <kind>cleanup script</kind>
+        <symbol>cleanup_test_data</symbol>
+        <lines>26-100</lines>
+        <reason>Existing cleanup script pattern for test users - needs expansion for company/location data</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/test_rls_tenant_isolation.py</path>
+        <kind>test file</kind>
+        <symbol>test_tenants_table_exists, test_users_table_has_tenant_fields</symbol>
+        <lines>25-50</lines>
+        <reason>Existing RLS tests showing tenant isolation patterns for Epic 3</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/deps.py</path>
+        <kind>dependency</kind>
+        <symbol>set_tenant_context</symbol>
+        <lines>n/a</lines>
+        <reason>RLS context setter that will be used for company/location isolation</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model file</kind>
+        <symbol>Company, Location, Tenant</symbol>
+        <lines>n/a</lines>
+        <reason>Existing models that need test fixtures and factories</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/utils/user.py</path>
+        <kind>test utility</kind>
+        <symbol>authentication_token_from_email</symbol>
+        <lines>n/a</lines>
+        <reason>Test authentication utilities that can be extended</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/security/test_tenant_isolation.py</path>
+        <kind>security test</kind>
+        <symbol>tenant isolation tests</symbol>
+        <lines>n/a</lines>
+        <reason>Security test patterns for tenant isolation validation</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package>pytest==7.4.3</package>
+        <package>pytest-cov>=6.3.0</package>
+        <package>pytest-asyncio (to add)</package>
+        <package>asyncpg==0.29.0</package>
+        <package>sqlmodel==0.0.21</package>
+        <package>alembic==1.12.1</package>
+        <package>faker (to add for factories)</package>
+        <package>factory-boy (to add for test data)</package>
+        <package>fastapi[standard]</package>
+        <package>httpx==0.25.1</package>
+        <package>redis>=5.0.0</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Must follow async/await patterns consistently throughout codebase</constraint>
+    <constraint>All database operations must be transaction-wrapped for cleanup safety</constraint>
+    <constraint>Test data must use pattern-based identification (Test, Demo, Example, test-*@example.com)</constraint>
+    <constraint>Chilean RUT validation must follow official DV algorithm</constraint>
+    <constraint>Production data protection is mandatory - never delete real user data</constraint>
+    <constraint>Safety threshold: Abort if cleanup affects >50% of data</constraint>
+    <constraint>RLS context must be set for all tenant-scoped operations</constraint>
+    <constraint>Test fixtures must clean up after themselves (transaction rollback)</constraint>
+    <constraint>CI/CD must preserve existing deployment configurations</constraint>
+    <constraint>Documentation must be in English for consistency</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>set_tenant_context</name>
+      <kind>function signature</kind>
+      <signature>async def set_tenant_context(session: AsyncSession, tenant_id: int) -> None</signature>
+      <path>backend/app/api/deps.py</path>
+    </interface>
+    <interface>
+      <name>cleanup_test_data</name>
+      <kind>function signature</kind>
+      <signature>async def cleanup_test_data(dry_run: bool = False) -> None</signature>
+      <path>backend/scripts/cleanup_test_data.py</path>
+    </interface>
+    <interface>
+      <name>async_db fixture</name>
+      <kind>pytest fixture</kind>
+      <signature>@pytest_asyncio.fixture(scope="function") async def async_db() -> AsyncGenerator[AsyncSession, None]</signature>
+      <path>backend/tests/conftest.py</path>
+    </interface>
+    <interface>
+      <name>validate_rut</name>
+      <kind>function signature</kind>
+      <signature>def validate_rut(rut: str) -> bool</signature>
+      <path>to be created in backend/tests/factories/company_factory.py</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Pytest with pytest-asyncio for async tests. At most 1 mocking test per function, at least 1 integration test.
+      Use TestClient for API testing. Transaction rollback for database cleanup.
+      Redis flush before each test. Pattern-based test data identification.
+      RLS context validation in all tenant tests. Coverage target: 70% overall.
+    </standards>
+    <locations>
+      <location>backend/tests/ - unit and integration tests</location>
+      <location>backend/tests/fixtures/ - shared test fixtures</location>
+      <location>backend/tests/factories/ - data generators</location>
+      <location>backend/tests/utils/ - test utilities</location>
+      <location>scripts/ - cleanup scripts</location>
+      <location>.github/workflows/ - CI/CD test configuration</location>
+    </locations>
+    <ideas>
+      <idea for="AC#1">Test cleanup script with known patterns, verify cascade deletion, test dry-run mode, test safety threshold</idea>
+      <idea for="AC#2">Test company creation fixture, test location fixture with company dependency, test multi-company setup</idea>
+      <idea for="AC#3">Test RLS context switching, verify tenant isolation, test cross-tenant queries return empty</idea>
+      <idea for="AC#4">Test RUT validation algorithm, test factory generates valid RUTs, test realistic company names</idea>
+      <idea for="AC#5">Test CI workflow runs cleanup, verify artifacts are saved, test production data protection</idea>
+      <idea for="AC#6">Verify documentation exists, check examples work, validate troubleshooting section</idea>
+    </ideas>
+  </tests>
+</story-context>

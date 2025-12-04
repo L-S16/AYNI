@@ -54,6 +54,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import async_engine
 from app.models import (
     Company,
+    CompanyRateLimit,  # Story 4.4: Per-company rate limiting
     Location,
     RefreshToken,
     Tenant,
@@ -587,6 +588,18 @@ async def reset_test_users_to_baseline(session: AsyncSession) -> None:
                     except Exception:
                         pass
 
+                # Story 4.4: Delete rate limits for test users' companies
+                try:
+                    result = await session.execute(
+                        select(CompanyRateLimit).where(
+                            CompanyRateLimit.company_id.in_(company_ids)
+                        )
+                    )
+                    for rate_limit in result.scalars().all():
+                        await session.delete(rate_limit)
+                except Exception:
+                    pass
+
             await session.flush()  # Flush Epic 4 deletions before core deletions
 
             # ============================================================
@@ -682,7 +695,28 @@ async def reset_test_users_to_baseline(session: AsyncSession) -> None:
         session.add(user_company)
         await session.flush()
 
-        print(f"  ✅ Reset {user_data['email']} to baseline (1 company, 1 location)")
+        # Story 4.4: Create enterprise tier rate limits for data endpoints
+        # This allows test users to have high rate limits for development/testing
+        data_endpoints = [
+            "data/preview",
+            "data/detect-format",
+            "data/validate",
+            "data/rejected-rows",
+        ]
+        for endpoint in data_endpoints:
+            rate_limit = CompanyRateLimit(
+                company_id=company.id,
+                endpoint=endpoint,
+                requests_per_hour=500,
+                requests_per_day=2000,
+                tier="enterprise",
+            )
+            session.add(rate_limit)
+        await session.flush()
+
+        print(
+            f"  ✅ Reset {user_data['email']} to baseline (1 company, 1 location, enterprise tier)"
+        )
 
     await session.commit()
     print("  ✅ Test users baseline reset complete!")

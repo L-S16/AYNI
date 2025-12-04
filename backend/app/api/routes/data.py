@@ -25,6 +25,7 @@ from fastapi import (
     HTTPException,
     Query,
     Request,
+    Response,
     UploadFile,
     status,
 )
@@ -85,7 +86,8 @@ PREVIEW_ROWS = 10  # Number of rows to return in preview
     "10 per hour"
 )  # Task 5.6: Rate limiting (disabled when RATE_LIMIT_ENABLED=False)
 async def preview_csv_upload(
-    request: Request,  # Required for rate limiting  # noqa: ARG001
+    response: Response,  # Required for rate limiting header injection  # noqa: ARG001
+    request: Request,  # Required for rate limiting IP extraction  # noqa: ARG001
     *,
     session: SessionDep,
     current_user: CurrentUser,
@@ -329,7 +331,8 @@ async def preview_csv_upload(
     "30 per minute"
 )  # More frequent than preview since used during mapping (disabled when RATE_LIMIT_ENABLED=False)
 async def validate_column_mapping(
-    request: Request,  # Required for rate limiting  # noqa: ARG001
+    response: Response,  # Required for rate limiting header injection  # noqa: ARG001
+    request: Request,  # Required for rate limiting IP extraction  # noqa: ARG001
     *,
     session: SessionDep,
     current_user: CurrentUser,
@@ -915,7 +918,8 @@ async def delete_mapping_template(
     "10 per hour"
 )  # Story 4.3 - Task 6.5: Rate limiting (disabled when RATE_LIMIT_ENABLED=False)
 async def detect_format(
-    request: Request,  # Required for rate limiting  # noqa: ARG001
+    response: Response,  # Required for rate limiting header injection  # noqa: ARG001
+    request: Request,  # Required for rate limiting IP extraction  # noqa: ARG001
     *,
     session: SessionDep,
     current_user: CurrentUser,

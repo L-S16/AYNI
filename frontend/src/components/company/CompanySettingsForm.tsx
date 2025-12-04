@@ -109,7 +109,7 @@ export function CompanySettingsForm({
         updateData.name = formData.name
       }
       if (formData.industry !== (company.industry || '')) {
-        updateData.industry = formData.industry || null
+        updateData.industry = formData.industry || undefined
       }
       if (formData.timezone !== company.timezone) {
         updateData.timezone = formData.timezone

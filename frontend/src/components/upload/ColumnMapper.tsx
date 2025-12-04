@@ -456,46 +456,6 @@ export function ColumnMapper({
     )
   }
 
-  // Validate a column mapping (Story 4.2 - Dynamic Validation) - CLIENT-SIDE
-  // Note: Currently unused - will be integrated with column selection
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const _validateMapping = (csvColumn: string, systemColumn: SystemColumn) => {
-    // Get sample values from CSV (pass null to get raw values without min/max labels)
-    const sampleValues = getSampleValues(csvColumn, null)
-    if (sampleValues.length === 0) {
-      onValidationResultsChange({
-        ...validationResults,
-        [csvColumn]: {
-          confidence: null,
-          reason: 'Sin datos para validar',
-          expected_format: 'N/A',
-          expected_example: 'N/A',
-          is_valid: false,
-        },
-      })
-      return
-    }
-
-    // Get current format config (or defaults)
-    const formatConfig = formatConfigs[csvColumn] || {
-      numberFormat: 'chilean',
-      dateFormat: 'DD/MM/YYYY',
-    }
-
-    // Run client-side validation (instant, no async needed)
-    const result = validateColumnMappingLocal(
-      systemColumn,
-      sampleValues.slice(0, 10), // Use up to 10 samples
-      formatConfig.numberFormat as 'chilean' | 'us',
-      formatConfig.dateFormat as 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY'
-    )
-
-    onValidationResultsChange({
-      ...validationResults,
-      [csvColumn]: result,
-    })
-  }
-
   // Handle dropdown change (now synchronous - client-side validation is instant)
   const handleMappingChange = (csvColumn: string, systemColumn: SystemColumn | null) => {
     // Check if this system column is already mapped to another CSV column

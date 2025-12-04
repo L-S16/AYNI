@@ -33,7 +33,7 @@ from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep, set_tenant_context
 from app.core.config import settings
-from app.core.rate_limit import company_rate_limit, conditional_limit
+from app.core.rate_limit import company_rate_limit, conditional_limit, limiter
 from app.models import MappingTemplate, Upload
 from app.schemas.data import (
     ColumnValidationRequest,
@@ -1035,6 +1035,7 @@ async def detect_format(
     response_model=ReparseResponseWrapped,
     status_code=status.HTTP_200_OK,
 )
+@limiter.exempt  # Exempt from slowapi default limits - uses custom company_rate_limit
 @company_rate_limit("data/detect-format", fallback_limit="10/minute")
 async def reparse_samples(
     request: Request,  # noqa: ARG001
@@ -1145,6 +1146,7 @@ async def reparse_samples(
     response_model=ValidationResultWrapped,
     status_code=status.HTTP_200_OK,
 )
+@limiter.exempt  # Exempt from slowapi default limits - uses custom company_rate_limit
 @company_rate_limit(
     "data/validate", fallback_limit="5/hour"
 )  # Story 4.4: Per-company rate limiting
@@ -1321,6 +1323,7 @@ async def validate_csv(
     "/rejected-rows",
     status_code=status.HTTP_200_OK,
 )
+@limiter.exempt  # Exempt from slowapi default limits - uses custom company_rate_limit
 @company_rate_limit("data/rejected-rows", fallback_limit="5/hour")
 async def download_rejected_rows(
     request: Request,  # Required for rate limiting
@@ -1480,6 +1483,7 @@ async def download_rejected_rows(
     response_model=UploadResponseWrapped,
     status_code=status.HTTP_201_CREATED,
 )
+@limiter.exempt  # Exempt from slowapi default limits - uses custom company_rate_limit
 @company_rate_limit("data/upload", fallback_limit="5/hour")
 async def upload_csv(
     request: Request,  # Required for rate limiting  # noqa: ARG001

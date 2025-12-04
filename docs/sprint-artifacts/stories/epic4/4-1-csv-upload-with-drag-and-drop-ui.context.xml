@@ -1,0 +1,251 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>1</storyId>
+    <title>CSV File Upload UI with Drag &amp; Drop</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-1-csv-upload-with-drag-and-drop-ui.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>to upload CSV files easily via drag-and-drop or file picker</iWant>
+    <soThat>I can import my transaction data quickly</soThat>
+    <tasks>
+- Task 1: Create CSV upload page structure (AC: #1, #3)
+- Task 2: Build CSVUploadZone component (AC: #1, #4)
+- Task 3: Implement client-side CSV preview (AC: #2)
+- Task 4: Build upload configuration controls (AC: #3)
+- Task 5: Create backend preview endpoint (AC: #5, #6)
+- Task 6: Write tests (AC: all)
+- Task 7: Integration and polish (AC: all)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. **AC1:** Drag-drop and file picker interface with .csv validation, 10MB max size, visual drag-over feedback
+2. **AC2:** Client-side preview showing first 10 rows with columns, file info (name, size, row count), and loading state
+3. **AC3:** Upload zone with mode selector (Replace/Append), location dropdown (2+ locations only), Continue button (enabled after valid file)
+4. **AC4:** Preview validation: readable CSV, headers detected, data rows present, size limit, user-friendly errors
+5. **AC5:** Backend preview endpoint POST /api/v1/data/preview returns columns[], preview_rows[], row_count, file_size_mb
+6. **AC6:** RLS tenant isolation enforced - user can only upload to their own company's locations
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+**Tech Spec (Epic 4):** [docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md](../tech-spec-epic-4.md)
+- Complete specification for CSV upload flow with column mapping
+- Validation patterns from gabeda_core
+- File size limits (10MB), format validation, Chilean number formats
+
+**Architecture:** [docs/architecture.md](../../../../architecture.md)
+- FastAPI + React 19 + Tailwind CSS
+- Async-first: AsyncSession, asyncpg, HTTPX
+- File upload: python-multipart (backend), FormData (frontend)
+- Data flow: Upload → Preview → Validate → Process → Aggregate
+
+**UX Design:** [docs/ux-design-specification.md](../../../../ux-design-specification.md)
+- Drag-drop primary on desktop (48x48px touch targets mobile)
+- Chilean format detection: $1.234.567,89 CLP, DD/MM/YYYY
+- Progressive disclosure: Preview first 10 rows before processing
+- Mobile-first reality: <1MB upload, offline-capable, WhatsApp shareability
+    </docs>
+    <code>
+**IMPORTANT: This is a new feature - no existing CSV upload code**
+
+**Related Existing Code to Reference:**
+- Auth/Deps: [backend/app/api/deps.py](../../../../backend/app/api/deps.py)
+  - `get_current_user()` - Authentication + tenant context setting
+  - `CurrentUser` dependency - Used in all authenticated endpoints
+  - `set_tenant_context()` - RLS enforcement pattern
+
+- Models: [backend/app/models.py](../../../../backend/app/models.py)
+  - `Company`, `Location`, `Transaction` models defined
+  - Tenant isolation via `tenant_id` foreign keys
+  - RLS policies enforced on all tenant tables
+
+- Frontend Components:
+  - Button: [frontend/src/components/common/Button.tsx](../../../../frontend/src/components/common/Button.tsx)
+  - Spinner: [frontend/src/components/common/Spinner.tsx](../../../../frontend/src/components/common/Spinner.tsx)
+  - Form patterns: [frontend/src/components/locations/LocationFormModal.tsx](../../../../frontend/src/components/locations/LocationFormModal.tsx)
+
+**Files to Create:**
+- Backend: `app/api/v1/endpoints/data.py` (preview + upload endpoints)
+- Backend: `app/schemas/data.py` (request/response schemas)
+- Frontend: `src/components/upload/CSVUploadZone.tsx`
+- Frontend: `src/components/upload/CSVPreviewTable.tsx`
+- Frontend: `src/components/upload/UploadConfigControls.tsx`
+- Frontend: `src/pages/Upload.tsx`
+- Frontend: `src/api/data.ts`
+    </code>
+    <dependencies>
+**Backend (requirements.txt):**
+- python-multipart==0.0.20 (file upload handling) ✓ INSTALLED
+- pydantic==2.12.4 (validation) ✓ INSTALLED
+- fastapi==0.115.14 (async routes) ✓ INSTALLED
+- asyncpg==0.30.0 (async PostgreSQL) ✓ INSTALLED
+
+**Frontend (package.json):**
+- react==19.2.0 ✓ INSTALLED
+- react-hook-form==7.66.1 (form state) ✓ INSTALLED
+- axios==1.13.2 (API calls) ✓ INSTALLED
+- @tanstack/react-query==5.90.7 (mutations) ✓ INSTALLED
+
+**No New Dependencies Required** - All needed packages already installed
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+**Security (CRITICAL):**
+- RLS tenant isolation MUST be enforced - use `CurrentUser` dependency
+- File size limit: 10MB maximum (NFR1.5)
+- Only CSV files allowed (.csv extension validation)
+- User can only upload to locations they own (tenant isolation)
+
+**Performance:**
+- Preview generation: <1 second for 10MB file
+- Client-side preview: First 10 rows only (don't load entire file)
+- Backend validation: Pre-check before expensive processing
+- No blocking operations on main thread
+
+**File Handling:**
+- Save uploads to `/tmp/uploads/{uuid}.csv` (temporary storage)
+- Clean up temp files after processing or on error
+- Handle encoding: UTF-8, ISO-8859-1, Windows-1252
+- Chilean format detection: Dates (DD/MM/YYYY), Numbers (1.234.567,89)
+
+**Validation Constraints:**
+- Required columns: in_dt, in_trans_id, in_product_id, in_quantity, in_price_total
+- Max 10 columns mappable
+- Preview must show actual data values for user verification
+- Mode selector: Only show if company has 2+ locations
+
+**Browser Compatibility:**
+- Drag-drop: Chrome, Firefox, Safari, Edge (modern browsers)
+- File picker fallback for older browsers
+- Mobile: Native file picker integration
+  </constraints>
+
+  <interfaces>
+**Backend API Endpoints:**
+
+POST /api/v1/data/preview
+- Headers: Authorization Bearer token
+- Body: multipart/form-data with 'file' field
+- Response: {columns: string[], preview_rows: object[], row_count: int, file_size_mb: float}
+- Purpose: Client-side preview before upload decision
+
+POST /api/v1/data/upload
+- Headers: Authorization Bearer token
+- Body: multipart/form-data with:
+  - file: CSV file
+  - location_id: int (which location to upload to)
+  - mode: "replace" | "append"
+- Response: {task_id: str, status: "processing", estimated_time: str, rows_to_process: int}
+- Purpose: Queue file for processing
+
+**Frontend → Backend:**
+- File Upload: FormData with File object
+- Mode Selection: "replace" (delete existing) or "append" (add to existing)
+- Location Selection: dropdown of user's locations
+
+**State Management:**
+- Use @tanstack/react-query for mutations
+- Optimistic UI: Show upload progress immediately
+- Error states: Display validation errors inline
+- Success states: Redirect to dashboard with success toast
+  </interfaces>
+
+  <tests>
+    <standards>
+**From [docs/devops/testing/TESTING_STRATEGY.md](../../../../docs/devops/testing/TESTING_STRATEGY.md):**
+
+**Async Testing (MANDATORY):**
+- Use `@pytest.mark.asyncio` for all async tests
+- Use `@pytest_asyncio.fixture` for async fixtures
+- Always `await` database operations (`await async_db.commit()`)
+- Use `uuid.uuid4()` for unique test emails/data
+
+**Test Coverage Targets:**
+- Business Logic: 80%+ (upload/validation logic)
+- API Endpoints: 70%+ (preview/upload endpoints)
+- Frontend Components: 70%+ (upload zone, preview table)
+
+**Test Isolation:**
+- Function-scoped fixtures for test data
+- Clear Redis before each test (autouse fixture)
+- Unique file uploads per test (UUID-based filenames)
+
+**Local vs Production:**
+- LOCAL: Full testing with cleanup scripts
+- PRODUCTION: Smoke tests ONLY (single test user)
+- NO load testing in production (Railway limits)
+- NO mass file uploads in production
+    </standards>
+    <locations>
+**Backend Tests:**
+- `backend/tests/api/test_data.py` (NEW - API endpoint tests)
+- `backend/tests/security/test_rls_data_upload.py` (NEW - tenant isolation)
+
+**Frontend Tests:**
+- `frontend/src/components/upload/__tests__/CSVUploadZone.test.tsx` (NEW)
+- `frontend/src/components/upload/__tests__/CSVPreviewTable.test.tsx` (NEW)
+- `frontend/e2e/csv-upload-flow.spec.ts` (NEW - E2E test)
+
+**Test Fixtures (conftest.py):**
+- `async_db` - Function-scoped database session
+- `async_client` - HTTPX async client
+- `CurrentUser` - Authenticated user with tenant context
+    </locations>
+    <ideas>
+**Backend Tests:**
+1. **Preview Endpoint:**
+   - Test preview with valid CSV (10 rows returned)
+   - Test preview with empty CSV (error returned)
+   - Test preview with invalid format (non-CSV, error)
+   - Test preview with oversized file (>10MB, 413 error)
+   - Test tenant isolation (user cannot preview another tenant's data)
+
+2. **Upload Endpoint:**
+   - Test upload with valid file + location_id (202 Accepted, task_id returned)
+   - Test upload without authentication (401 Unauthorized)
+   - Test upload to location user doesn't own (403 Forbidden)
+   - Test upload with mode="replace" (existing data deleted)
+   - Test upload with mode="append" (existing data kept)
+   - Test concurrent uploads (rate limiting)
+
+3. **File Validation:**
+   - Test CSV with required columns (passes)
+   - Test CSV missing required columns (validation error)
+   - Test CSV with invalid date format (specific error message)
+   - Test CSV with Chilean number format (1.234.567,89 parsed correctly)
+   - Test CSV with duplicate transaction IDs (error)
+
+**Frontend Tests:**
+1. **CSVUploadZone Component:**
+   - Test drag-drop file (onFileSelect called)
+   - Test file picker (input click triggered)
+   - Test drag-over visual feedback (CSS class applied)
+   - Test invalid file type rejected (.xlsx, .txt)
+   - Test oversized file rejected (>10MB)
+
+2. **CSVPreviewTable Component:**
+   - Test renders 10 rows from preview data
+   - Test shows column names in header
+   - Test displays file info (name, size, row count)
+   - Test loading state shown during preview fetch
+   - Test error state shown on preview failure
+
+3. **Upload Configuration:**
+   - Test mode selector shows "Replace" and "Append"
+   - Test location dropdown populated from user's locations
+   - Test continue button enabled only after valid file selected
+   - Test location dropdown hidden if only 1 location
+
+**E2E Test (Playwright):**
+- Full flow: Login → Upload page → Drag file → Preview shown → Select location + mode → Upload → Dashboard shows success
+    </ideas>
+  </tests>
+</story-context>

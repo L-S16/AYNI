@@ -5,11 +5,18 @@ against brute force attacks, credential stuffing, and DoS attempts.
 
 Story: 2-10 Rate Limiting for Authentication Endpoints
 AC#1: Rate Limiting Middleware Implementation
+
+Story 4.4: Per-company rate limiting for data operations
+- Adds per-company rate limiting based on subscription tier
+- Configurable via CompanyRateLimit database model
 """
 
 import logging
+from collections.abc import Callable
+from functools import wraps
+from typing import Any
 
-from fastapi import Request
+from fastapi import HTTPException, Request, status
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -126,9 +133,12 @@ limiter = Limiter(
     # Use moving window strategy (more accurate than fixed window)
     strategy="moving-window",
     # Default limits (can be overridden per endpoint)
-    default_limits=["200 per day", "50 per hour"],
+    # When RATE_LIMIT_ENABLED=False, no default limits to avoid blocking requests
+    default_limits=["200 per day", "50 per hour"]
+    if settings.RATE_LIMIT_ENABLED
+    else [],
     # Enable automatic header injection (X-RateLimit-*)
-    headers_enabled=True,
+    headers_enabled=settings.RATE_LIMIT_ENABLED,
     # Swallow errors if Redis is unavailable (graceful degradation)
     swallow_errors=not settings.RATE_LIMIT_ENABLED,
 )
@@ -138,22 +148,17 @@ def conditional_limit(limit_string: str):
     """
     Conditional rate limiting decorator.
 
-    Always adds rate limit headers (X-RateLimit-*) for API transparency,
-    but only enforces limits when RATE_LIMIT_ENABLED=True.
+    Only enforces limits when RATE_LIMIT_ENABLED=True.
 
     When RATE_LIMIT_ENABLED=False:
-    - Headers are still injected (headers_enabled=True)
-    - Limits are not enforced (swallow_errors=True)
-    - No Redis connection needed (storage_uri=None uses in-memory)
-
-    This allows tests to verify header presence while avoiding actual
-    rate limiting enforcement.
+    - Rate limiting is completely bypassed (no limit enforcement)
+    - No Redis connection needed
 
     Args:
         limit_string: Rate limit string (e.g., "5 per 15 minutes")
 
     Returns:
-        Decorator function that applies rate limiting with headers
+        Decorator function that applies rate limiting conditionally
 
     Usage:
         @conditional_limit("3 per hour")
@@ -162,10 +167,150 @@ def conditional_limit(limit_string: str):
     """
 
     def decorator(func):
-        # Always apply the limiter decorator to inject headers
-        # When RATE_LIMIT_ENABLED=False:
-        # - limiter.swallow_errors=True (line 132) prevents actual enforcement
-        # - limiter.storage_uri=None uses in-memory storage for header calculation
-        return limiter.limit(limit_string)(func)
+        # Only apply rate limiting when enabled
+        if settings.RATE_LIMIT_ENABLED:
+            return limiter.limit(limit_string)(func)
+        # When disabled, return the function unchanged (no rate limiting)
+        return func
+
+    return decorator
+
+
+def company_rate_limit(endpoint: str, fallback_limit: str = "5/hour"):  # noqa: ARG001
+    """
+    Per-company rate limiting decorator.
+
+    Uses company_id from authenticated user to apply company-specific limits.
+    Falls back to specified limit if company limits aren't configured.
+
+    Story 4.4: Per-company rate limiting for CSV validation.
+
+    Args:
+        endpoint: Endpoint identifier for rate limit lookup (e.g., 'data/validate')
+        fallback_limit: SlowAPI format limit string as fallback (e.g., "5/hour")
+
+    Returns:
+        Decorator function that applies per-company rate limiting
+
+    Usage:
+        @company_rate_limit("data/validate", fallback_limit="5/hour")
+        async def validate_csv(request: Request, session: SessionDep, current_user: CurrentUser):
+            ...
+
+    Note:
+        - Requires CurrentUser dependency to be available
+        - Requires session dependency for database lookup
+        - Injects X-RateLimit-* headers in response
+    """
+
+    def decorator(func: Callable) -> Callable:
+        @wraps(func)
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
+            # Skip rate limiting if disabled
+            if not settings.RATE_LIMIT_ENABLED:
+                return await func(*args, **kwargs)
+
+            # Extract dependencies from kwargs
+            request = kwargs.get("request")
+            session = kwargs.get("session")
+            current_user = kwargs.get("current_user")
+
+            # If we don't have the required dependencies, fall back to IP-based limiting
+            if not all([request, session, current_user]):
+                logger.warning(
+                    f"company_rate_limit missing dependencies for {endpoint}, "
+                    "falling back to IP-based limiting"
+                )
+                # Apply fallback limiter
+                return await func(*args, **kwargs)
+
+            # Import here to avoid circular imports
+            from sqlmodel import select
+
+            from app.models import UserCompany
+            from app.services.rate_limit_service import get_rate_limit_service
+
+            # Get company_id from user
+            user_company_result = await session.exec(
+                select(UserCompany).where(UserCompany.user_id == current_user.id)
+            )
+            user_company = user_company_result.first()
+
+            if not user_company:
+                # No company - use IP-based limiting
+                logger.warning(
+                    f"User {current_user.id} has no company, "
+                    "falling back to IP-based limiting"
+                )
+                return await func(*args, **kwargs)
+
+            company_id = user_company.company_id
+
+            # Check rate limit
+            rate_service = get_rate_limit_service()
+            is_allowed, details = await rate_service.check_rate_limit(
+                session, company_id, endpoint
+            )
+
+            if not is_allowed:
+                # Rate limit exceeded
+                logger.warning(
+                    "Company rate limit exceeded",
+                    extra={
+                        "company_id": company_id,
+                        "endpoint": endpoint,
+                        "user_id": str(current_user.id),
+                        "details": details,
+                    },
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail={
+                        "status": "error",
+                        "error": {
+                            "code": "RATE_LIMIT_EXCEEDED",
+                            "message": "Demasiadas solicitudes. Intente más tarde.",
+                            "details": {
+                                "retry_after_seconds": details.get("reset_hour", 3600),
+                                "remaining_hour": details.get("remaining_hour", 0),
+                                "remaining_day": details.get("remaining_day", 0),
+                                "limit_hour": details.get("limit_hour", 5),
+                                "limit_day": details.get("limit_day", 50),
+                                "tier": details.get("tier", "free"),
+                            },
+                        },
+                    },
+                    headers={
+                        "Retry-After": str(details.get("reset_hour", 3600)),
+                        "X-RateLimit-Limit-Hour": str(details.get("limit_hour", 5)),
+                        "X-RateLimit-Remaining-Hour": str(
+                            details.get("remaining_hour", 0)
+                        ),
+                        "X-RateLimit-Reset-Hour": str(details.get("reset_hour", 3600)),
+                    },
+                )
+
+            # Increment counter and proceed
+            await rate_service.increment_counter(company_id, endpoint)
+
+            # Execute the endpoint
+            response = await func(*args, **kwargs)
+
+            # Add rate limit headers to response (if it's a dict)
+            if isinstance(response, dict):
+                # Inject headers info for middleware to pick up
+                if request:
+                    request.state.rate_limit_headers = {
+                        "X-RateLimit-Limit-Hour": str(details.get("limit_hour", 5)),
+                        "X-RateLimit-Remaining-Hour": str(
+                            max(0, details.get("remaining_hour", 0) - 1)
+                        ),
+                        "X-RateLimit-Reset-Hour": str(details.get("reset_hour", 3600)),
+                        "X-RateLimit-Tier": details.get("tier", "free"),
+                    }
+
+            return response
+
+        return wrapper
 
     return decorator

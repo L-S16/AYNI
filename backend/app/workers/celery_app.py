@@ -53,7 +53,19 @@ celery_app.conf.beat_schedule = {
         "task": "app.workers.tasks.mark_expired_invitations",
         "schedule": crontab(hour=1, minute=0),  # Daily at 01:00 UTC
     },
+    # Delete old CSV files daily at 2 AM UTC (Story 3.7: AC#1)
+    "delete-old-csv-files": {
+        "task": "app.workers.tasks.delete_old_csv_files",
+        "schedule": crontab(hour=2, minute=0),  # Daily at 02:00 UTC
+    },
+    # Nightly aggregation at 3 AM UTC (Story 4.5-6: AC#3)
+    # Re-enabled after gabeda_core enrichment integration complete (Story 4.5-5)
+    # Ensures all aggregates are up-to-date and catches any missed aggregations
+    "nightly-aggregation": {
+        "task": "app.workers.tasks.nightly_aggregation_task",
+        "schedule": crontab(hour=3, minute=0),  # Daily at 03:00 UTC
+    },
 }
 
-# Auto-discover tasks from workers.tasks module
-celery_app.autodiscover_tasks(["app.workers"])
+# Auto-discover tasks from workers.tasks module and enrichment_tasks subdirectory
+celery_app.autodiscover_tasks(["app.workers", "app.workers.enrichment_tasks"])

@@ -11,8 +11,8 @@ import { test, expect } from '@playwright/test'
  */
 
 const TEST_USER = {
-  email: 'test@example.com',
-  password: 'Password123!',
+  email: 'khujta@gmail.com',
+  password: 'password.123',
 }
 
 const BASE_URL = 'http://localhost:5173'
@@ -24,31 +24,31 @@ test.describe('Login Flow', () => {
 
   test('renders login form with all elements', async ({ page }) => {
     // Check all required form elements are present
-    await expect(page.getByLabel(/email|correo/i)).toBeVisible()
-    await expect(page.getByLabel(/password|contraseña/i)).toBeVisible()
-    await expect(page.getByRole('button', { name: /sign in|iniciar sesión/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /google/i })).toBeVisible()
+    await expect(page.locator('input[name="email"]')).toBeVisible()
+    await expect(page.locator('input[name="password"]')).toBeVisible()
+    await expect(page.getByRole('button', { name: /iniciar sesión/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /sign in with google|continuar con google/i })).toBeVisible()
 
     // Check navigation links
-    await expect(page.getByText(/don't have an account|¿no tienes cuenta/i)).toBeVisible()
-    await expect(page.getByText(/forgot password|olvidaste tu contraseña/i)).toBeVisible()
+    await expect(page.getByText(/¿no tienes cuenta/i)).toBeVisible()
+    await expect(page.getByRole('link', { name: /olvidaste tu contraseña/i })).toBeVisible()
   })
 
   test('shows validation error for invalid email', async ({ page }) => {
-    const emailInput = page.getByLabel(/email|correo/i)
-    const passwordInput = page.getByLabel(/password|contraseña/i)
+    const emailInput = page.locator('input[name="email"]')
+    const passwordInput = page.locator('input[name="password"]')
 
     // Type invalid email
     await emailInput.fill('invalid-email')
     await passwordInput.click() // Blur email input
 
     // Expect validation error
-    await expect(page.getByText(/invalid email|formato de correo inválido/i)).toBeVisible()
+    await expect(page.getByText(/invalid email|formato de correo inválido|correo electrónico no válido/i)).toBeVisible()
   })
 
   test('shows validation error for short password', async ({ page }) => {
-    const emailInput = page.getByLabel(/email|correo/i)
-    const passwordInput = page.getByLabel(/password|contraseña/i)
+    const emailInput = page.locator('input[name="email"]')
+    const passwordInput = page.locator('input[name="password"]')
 
     // Type valid email, short password
     await emailInput.fill('test@example.com')
@@ -56,12 +56,13 @@ test.describe('Login Flow', () => {
     await emailInput.click() // Blur password input
 
     // Expect validation error
-    await expect(page.getByText(/password must be at least 8|contraseña debe tener al menos 8/i)).toBeVisible()
+    await expect(page.getByText(/password must be at least 8|contraseña debe tener al menos 8|debe contener al menos 8/i)).toBeVisible()
   })
 
   test('toggles password visibility', async ({ page }) => {
-    const passwordInput = page.getByLabel(/password|contraseña/i)
-    const toggleButton = page.getByRole('button', { name: /show password|mostrar contraseña/i })
+    const passwordInput = page.locator('input[name="password"]')
+    // Use a selector that finds the toggle button by its position relative to password field
+    const toggleButton = page.locator('button[aria-label*="password"]')
 
     // Initially type=password
     await expect(passwordInput).toHaveAttribute('type', 'password')
@@ -72,7 +73,7 @@ test.describe('Login Flow', () => {
     // Now type=text
     await expect(passwordInput).toHaveAttribute('type', 'text')
 
-    // Click again to hide
+    // Click again to hide (button is still in same position)
     await toggleButton.click()
 
     // Back to type=password
@@ -92,9 +93,9 @@ test.describe('Login Flow', () => {
   // Note: Actual login success test requires backend integration
   // This is a placeholder for when backend is available
   test.skip('successfully logs in with valid credentials', async ({ page }) => {
-    const emailInput = page.getByLabel(/email|correo/i)
-    const passwordInput = page.getByLabel(/password|contraseña/i)
-    const submitButton = page.getByRole('button', { name: /sign in|iniciar sesión/i })
+    const emailInput = page.locator('input[name="email"]')
+    const passwordInput = page.locator('input[name="password"]')
+    const submitButton = page.getByRole('button', { name: /iniciar sesión/i })
 
     await emailInput.fill(TEST_USER.email)
     await passwordInput.fill(TEST_USER.password)
@@ -111,13 +112,13 @@ test.describe('Google OAuth Login', () => {
   })
 
   test('has Google login button', async ({ page }) => {
-    const googleButton = page.getByRole('button', { name: /continue with google|continuar con google/i })
+    const googleButton = page.getByRole('button', { name: /sign in with google|continuar con google/i })
     await expect(googleButton).toBeVisible()
   })
 
   // Note: Actual OAuth test requires backend integration
   test.skip('redirects to Google OAuth on button click', async ({ page }) => {
-    const googleButton = page.getByRole('button', { name: /continue with google|continuar con google/i })
+    const googleButton = page.getByRole('button', { name: /sign in with google|continuar con google/i })
     await googleButton.click()
 
     // Expect redirect to Google OAuth

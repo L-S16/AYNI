@@ -1,0 +1,480 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>0-9</storyId>
+    <title>Add OAuth E2E Test with Mock Google Provider</title>
+    <status>backlog</status>
+    <generatedAt>2025-11-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/3-0-9-add-oauth-e2e-test-with-mock.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>an E2E test for the OAuth authorization code flow using a mocked Google provider</iWant>
+    <soThat>architectural mismatches (like returning redirects instead of JSON) are caught before deployment</soThat>
+    <tasks>
+### Task 1: Create Mock Google OAuth Provider (AC: #1)
+- [ ] Create helper function `mock_google_oauth()` in `tests/utils/oauth_mocks.py`
+- [ ] Mock `google_oauth_client.fetch_token()` with test data
+- [ ] Mock `google_oauth_client.get()` for userinfo endpoint
+- [ ] Define test user data fixtures (email, name, sub)
+- [ ] Test mock independently
+- **Estimated:** 2 hours
+
+### Task 2: Write Main OAuth E2E Test (AC: #2, #3)
+- [ ] Create `backend/tests/e2e/test_oauth_flow.py`
+- [ ] Implement Step 1: Test `/auth/google/authorize`
+- [ ] Implement Step 2: Simulate Google authorization (generate fake code)
+- [ ] Implement Step 3: Set up mock for token exchange
+- [ ] Implement Step 4: Test `/auth/google/callback`
+- [ ] Implement Step 5: Validate JSON response format (CRITICAL)
+- [ ] Implement Step 6: Verify user and OAuth account in database
+- [ ] Implement Step 7: Verify tokens work with `/users/me`
+- [ ] Add pytest markers (`@pytest.mark.e2e`, `@pytest.mark.smoke`)
+- **Estimated:** 3 hours
+
+### Task 3: Write OAuth Error Scenario Tests (AC: #4)
+- [ ] Test invalid authorization code scenario
+- [ ] Test expired/invalid state scenario
+- [ ] Test Google API error scenario (mock 500 response)
+- [ ] Test missing code parameter
+- [ ] Test missing state parameter
+- **Estimated:** 1.5 hours
+
+### Task 4: Validate Test Would Catch Known Issue (AC: #3)
+- [ ] Temporarily change callback to return `RedirectResponse`
+- [ ] Verify E2E test fails with "Expected JSON, got redirect"
+- [ ] Restore JSON response
+- [ ] Verify test passes
+- [ ] Document validation results in story
+- **Estimated:** 30 minutes
+
+### Task 5: Integrate with CI/CD (AC: #5)
+- [ ] Verify test runs in existing Backend CI workflow
+- [ ] Test execution time (< 5 seconds target)
+- [ ] Verify pytest markers work (`-m e2e`, `-m smoke`)
+- [ ] Test CI failure scenario (intentional failure)
+- **Estimated:** 30 minutes
+
+### Task 6: Write Documentation (AC: #6)
+- [ ] Add comprehensive docstrings to test functions
+- [ ] Create `backend/tests/e2e/README.md` with OAuth test guide
+- [ ] Document mock provider usage
+- [ ] Add OAuth flow diagram to `docs/architecture/`
+- [ ] Update `run_app.local.md` with OAuth testing section
+- **Estimated:** 1 hour
+</tasks>
+  </story>
+
+  <acceptanceCriteria>
+### AC#1: Mock Google OAuth Provider Implemented
+
+**Given** OAuth testing needs to avoid external dependencies
+**When** Mock provider is implemented
+**Then** It should mock:
+- Google authorization URL generation
+- Google token exchange (`fetch_token`)
+- Google user info endpoint (`get` userinfo)
+
+**And** Mock should provide:
+- Configurable test user data (email, name, sub/user_id)
+- Realistic response format (matches Google API)
+- Error scenarios (invalid code, expired state, etc.)
+
+**Success Criteria:**
+- [ ] Mock implemented using `unittest.mock.patch`
+- [ ] Mocks `google_oauth_client.fetch_token()` method
+- [ ] Mocks `google_oauth_client.get()` method for userinfo
+- [ ] Mock data matches Google API response format
+- [ ] Mock reusable across multiple test scenarios
+
+### AC#2: Full OAuth Authorization Code Flow Tested
+
+**Given** OAuth flow has 7 distinct steps
+**When** E2E test runs
+**Then** It should test each step:
+
+**Step 1:** Frontend calls `/auth/google/authorize`
+- Verify 200 OK response
+- Verify `authorization_url` returned
+- Extract `state` parameter from URL
+
+**Step 2:** (Simulated) User authorizes on Google
+- Generate fake authorization code
+- (No actual Google interaction in test)
+
+**Step 3:** Mock Google token exchange
+- Mock `fetch_token` to return fake access token
+- Mock `get` userinfo to return test user data
+
+**Step 4:** Frontend calls `/auth/google/callback` with code and state
+- Send GET request with code and state params
+- **CRITICAL:** Verify response is JSON (not redirect)
+
+**Step 5:** Verify backend response format
+- Assert response status 200 OK
+- Assert Content-Type is `application/json`
+- Assert response contains `access_token`, `refresh_token`, `token_type`
+
+**Step 6:** Verify user created in database
+- Query User table for test email
+- Verify user.is_verified = True
+- Query OAuthAccount table
+- Verify OAuth account linked with provider="google"
+
+**Step 7:** Verify tokens work
+- Call `/users/me` with access token
+- Verify 200 OK and correct user data returned
+
+**Success Criteria:**
+- [ ] All 7 steps tested in single E2E test
+- [ ] Test validates JSON response (not RedirectResponse)
+- [ ] Test verifies database state (user + OAuth account)
+- [ ] Test confirms tokens are valid and functional
+
+### AC#3: Response Format Validation (Critical for Issue #2)
+
+**Given** The investigation found OAuth callback returned redirect instead of JSON
+**When** E2E test runs
+**Then** It should explicitly validate:
+- Response Content-Type header is `application/json`
+- Response body is valid JSON (not HTML redirect)
+- Response contains required fields: `access_token`, `refresh_token`, `token_type`
+- Response does NOT contain redirect URL or 302 status
+
+**And** Test should fail if:
+- Backend returns RedirectResponse
+- Response missing any required token fields
+- Content-Type is not `application/json`
+
+**Success Criteria:**
+- [ ] Test explicitly checks `response.headers["content-type"]`
+- [ ] Test parses JSON response (would fail on redirect HTML)
+- [ ] Test asserts all 3 token fields present
+- [ ] Test would have caught Story 3-0-6 OAuth issue
+
+### AC#4: Error Scenarios Tested
+
+**Given** OAuth flow can fail in multiple ways
+**When** Error scenario tests run
+**Then** They should cover:
+- Invalid authorization code (404 or 400 from backend)
+- Expired or invalid state parameter (403 Forbidden)
+- Google API errors (mocked 500 from Google)
+- Missing code or state parameters (400 Bad Request)
+
+**Success Criteria:**
+- [ ] Test for invalid code scenario
+- [ ] Test for invalid/expired state scenario
+- [ ] Test for Google API error scenario
+- [ ] Test for missing parameters scenario
+
+### AC#5: Test Performance and CI Integration
+
+**Given** E2E tests should run fast
+**When** OAuth E2E test executes
+**Then** It should:
+- Complete in < 5 seconds
+- Run in CI/CD pipeline (Backend CI workflow)
+- Use pytest fixtures from `conftest.py`
+- Be tagged with `@pytest.mark.e2e` marker
+- Also be tagged with `@pytest.mark.smoke` for smoke tests
+
+**Success Criteria:**
+- [ ] Test execution time < 5 seconds verified
+- [ ] Test added to `backend/tests/e2e/test_oauth_flow.py`
+- [ ] Test uses async fixtures (`async_db`, `client`, `redis_client`)
+- [ ] Test tagged with both `@pytest.mark.e2e` and `@pytest.mark.smoke`
+- [ ] CI runs test on every PR
+
+### AC#6: Documentation and Reusability
+
+**Given** Other developers will write OAuth tests
+**When** Documentation is complete
+**Then** It should include:
+- How to run OAuth E2E test locally
+- How to use mock Google provider in other tests
+- How to add new OAuth error scenarios
+- Explanation of OAuth authorization code flow
+
+**Success Criteria:**
+- [ ] Test file has comprehensive docstrings
+- [ ] Mock provider documented with usage examples
+- [ ] README updated: `backend/tests/e2e/README.md`
+- [ ] OAuth flow diagram included in docs
+</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture Document</title>
+        <section>Security Architecture - Authentication & Authorization</section>
+        <snippet>JWT Token Structure with tenant_id, OAuth integration via fastapi-users + httpx-oauth, Google OAuth implementation patterns for multi-tenant SaaS.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture Document</title>
+        <section>API Contracts - Authentication Endpoints</section>
+        <snippet>Google OAuth flow: GET /auth/google/authorize returns authorization_url, GET /auth/google/callback?code=... returns JSON with access_token, refresh_token, token_type. Critical: Must return JSON, not RedirectResponse.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>MasMeCrece Architecture Document</title>
+        <section>Testing Strategy - Backend Testing</section>
+        <snippet>At most 1 mocking test per function, at least 1 integration test using real components/data. Coverage target: 70% overall, 90% for critical paths (auth, RLS, CSV processing). Use pytest-asyncio for async tests.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/3-0-6-fix-google-oauth-callback-flow.md</path>
+        <title>Story 3-0-6: Fix Google OAuth Callback Flow</title>
+        <section>Root Cause</section>
+        <snippet>Backend /auth/google/callback returned RedirectResponse (302 redirect with tokens in URL). Frontend expected JSON response with {access_token, refresh_token, token_type}. User saw successful backend logs but couldn't log in (frontend never received tokens).</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/3-0-7-investigate-cicd-authentication-regression.md</path>
+        <title>Story 3-0-7: Investigation Report</title>
+        <section>Prevention Recommendations</section>
+        <snippet>Recommendation #2 (HIGH Priority): Add E2E test for OAuth flow with mocked Google provider. Test must validate JSON response format (not redirect) and cover all 7 steps of authorization code flow. This story implements that recommendation.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy</title>
+        <section>Testing Standards</section>
+        <snippet>Async test patterns: Use pytest-asyncio with asyncio_mode=auto. Function-scoped fixtures for isolation. Mock Redis for tests. Use async_db fixture (no transaction wrapper due to CRUD commits).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/core/oauth.py</path>
+        <kind>module</kind>
+        <symbol>google_oauth_client</symbol>
+        <lines>1-29</lines>
+        <reason>Global Google OAuth client instance from httpx_oauth. This is what needs to be mocked in tests (google_oauth_client.fetch_token, google_oauth_client.get).</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>endpoint</kind>
+        <symbol>/auth/google/authorize</symbol>
+        <lines>650-700</lines>
+        <reason>OAuth authorize endpoint that generates authorization URL with state parameter. Returns JSON with authorization_url. Needs E2E test coverage.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/auth.py</path>
+        <kind>endpoint</kind>
+        <symbol>/auth/google/callback</symbol>
+        <lines>700-850</lines>
+        <reason>OAuth callback endpoint that exchanges authorization code for tokens. MUST return JSON (not RedirectResponse). This is the endpoint fixed in Story 3-0-6 and the primary target for this E2E test.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/test_oauth.py</path>
+        <kind>test</kind>
+        <symbol>test_oauth_authorize_generates_state</symbol>
+        <lines>66-87</lines>
+        <reason>Existing test that mocks OAuth client using unittest.mock.patch. Good pattern to follow for mocking google_oauth_client.get_authorization_url.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/test_oauth.py</path>
+        <kind>test</kind>
+        <symbol>test_oauth_callback_invalid_state</symbol>
+        <lines>94-109</lines>
+        <reason>Existing test for OAuth callback error scenario. Shows how to patch google_oauth_client and test callback endpoint. Can be used as reference for E2E test structure.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>fixture</kind>
+        <symbol>async_db</symbol>
+        <lines>53-92</lines>
+        <reason>Function-scoped async database session fixture. Required for E2E test to query User and OAuthAccount tables. NOTE: No transaction wrapper due to CRUD commit conflicts (Story 3-0-3).</reason>
+      </artifact>
+      <artifact>
+        <path>backend/tests/conftest.py</path>
+        <kind>fixture</kind>
+        <symbol>client</symbol>
+        <lines>120-150</lines>
+        <reason>AsyncClient fixture for making HTTP requests to FastAPI app in tests. Use this for E2E OAuth flow test (GET /auth/google/authorize, GET /auth/google/callback).</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>User</symbol>
+        <lines>100-200</lines>
+        <reason>User model with email, is_verified fields. E2E test needs to verify user created with is_verified=True after OAuth login.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>OAuthAccount</symbol>
+        <lines>250-300</lines>
+        <reason>OAuthAccount model linking User to OAuth provider (Google). E2E test needs to verify OAuth account created with provider='google' and oauth_user_id populated.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package>pytest</package>
+        <version>&lt;8.0.0,&gt;=7.4.3</version>
+        <reason>Test framework for all backend tests</reason>
+      </python>
+      <python>
+        <package>pytest-asyncio</package>
+        <version>&gt;=0.21.0</version>
+        <reason>Async test support with asyncio_mode=auto</reason>
+      </python>
+      <python>
+        <package>httpx</package>
+        <version>&lt;1.0.0,&gt;=0.25.1</version>
+        <reason>AsyncClient for making HTTP requests in tests</reason>
+      </python>
+      <python>
+        <package>unittest.mock</package>
+        <version>standard library</version>
+        <reason>Mock and AsyncMock for mocking google_oauth_client methods (fetch_token, get)</reason>
+      </python>
+      <python>
+        <package>httpx-oauth</package>
+        <version>&gt;=0.16.1</version>
+        <reason>Google OAuth client (httpx_oauth.clients.google.GoogleOAuth2) - the interface being mocked</reason>
+      </python>
+      <python>
+        <package>sqlmodel</package>
+        <version>&lt;1.0.0,&gt;=0.0.21</version>
+        <reason>ORM for querying User and OAuthAccount tables in E2E test verification</reason>
+      </python>
+      <python>
+        <package>fastapi</package>
+        <version>&lt;1.0.0,&gt;=0.114.2</version>
+        <reason>Web framework with status code constants (status.HTTP_200_OK, etc.)</reason>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      <type>Testing Pattern</type>
+      <rule>At most 1 mocking test per function, at least 1 integration test using real components. E2E test should mock only external dependency (Google OAuth API), not internal app components.</rule>
+    </constraint>
+    <constraint>
+      <type>Async Testing</type>
+      <rule>Use pytest-asyncio with asyncio_mode=auto (set in pytest.ini). Use async_db fixture (function-scoped, no transaction wrapper). Use AsyncClient for HTTP requests.</rule>
+    </constraint>
+    <constraint>
+      <type>Response Format Validation</type>
+      <rule>E2E test MUST explicitly validate response is JSON, not RedirectResponse. Check Content-Type header is 'application/json'. This is critical regression test for Story 3-0-6 issue.</rule>
+    </constraint>
+    <constraint>
+      <type>Mock Pattern</type>
+      <rule>Mock google_oauth_client methods using unittest.mock.patch. Mock fetch_token (returns access token dict) and get (returns AsyncMock with json method for userinfo). Follow existing pattern in test_oauth.py.</rule>
+    </constraint>
+    <constraint>
+      <type>Test Markers</type>
+      <rule>Tag E2E OAuth test with @pytest.mark.e2e AND @pytest.mark.smoke (for smoke test suite). E2E marker for grouping, smoke marker for production-like testing (Story 3-0-8).</rule>
+    </constraint>
+    <constraint>
+      <type>Test Location</type>
+      <rule>Create new file backend/tests/e2e/test_oauth_flow.py (e2e directory doesn't exist yet). Create __init__.py in e2e directory. Follow project structure pattern.</rule>
+    </constraint>
+    <constraint>
+      <type>Performance</type>
+      <rule>E2E test must complete in &lt; 5 seconds. Use mocked Google API (no real network calls). Async operations for database queries. No sleep() calls.</rule>
+    </constraint>
+    <constraint>
+      <type>Database Isolation</type>
+      <rule>Use unique test data (random_email() from tests.utils.utils). Do NOT rely on transaction rollback. Each test generates unique email to avoid conflicts (Story 3-0-3 pattern).</rule>
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>google_oauth_client.fetch_token</name>
+      <kind>async method</kind>
+      <signature>async def fetch_token(code: str, redirect_uri: str) -> dict</signature>
+      <path>backend/app/core/oauth.py</path>
+      <description>Method to mock in tests. Returns dict with 'access_token', 'expires_in', 'token_type'. Used by /auth/google/callback to exchange authorization code for access token.</description>
+    </interface>
+    <interface>
+      <name>google_oauth_client.get</name>
+      <kind>async method</kind>
+      <signature>async def get(url: str, token: str) -> httpx.Response</signature>
+      <path>backend/app/core/oauth.py</path>
+      <description>Method to mock in tests. Returns AsyncMock with .json() method returning userinfo dict {'sub': str, 'email': str, 'email_verified': bool, 'name': str}. Used to fetch Google user profile.</description>
+    </interface>
+    <interface>
+      <name>GET /api/v1/auth/google/authorize</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/auth/google/authorize -> {authorization_url: str}</signature>
+      <path>backend/app/api/routes/auth.py</path>
+      <description>Step 1 of OAuth flow. Generates state parameter, stores in Redis, returns Google authorization URL. E2E test calls this first to get state.</description>
+    </interface>
+    <interface>
+      <name>GET /api/v1/auth/google/callback</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/auth/google/callback?code=str&state=str -> {access_token: str, refresh_token: str, token_type: str}</signature>
+      <path>backend/app/api/routes/auth.py</path>
+      <description>Step 2 of OAuth flow. Validates state, exchanges code for Google token, creates/links user, returns JWT tokens. CRITICAL: Must return JSON, not RedirectResponse (Story 3-0-6 fix).</description>
+    </interface>
+    <interface>
+      <name>GET /api/v1/users/me</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/users/me (Authorization: Bearer {token}) -> UserPublic</signature>
+      <path>backend/app/api/routes/users.py</path>
+      <description>Protected endpoint to verify JWT tokens work. E2E test calls this as Step 7 to confirm generated tokens are valid and functional.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      <standard>
+        <framework>pytest with pytest-asyncio</framework>
+        <pattern>Async tests use @pytest.mark.asyncio decorator. AsyncClient for HTTP requests, async_db for database access. Mock external APIs only (google_oauth_client), not internal components.</pattern>
+        <coverage>70% overall, 90% for critical paths. OAuth flow is critical path. E2E test must cover all 7 steps of authorization code flow.</coverage>
+        <markers>Use @pytest.mark.e2e and @pytest.mark.smoke. E2E marker groups E2E tests, smoke marker includes in smoke test suite (Story 3-0-8).</markers>
+      </standard>
+    </standards>
+    <locations>
+      <location>
+        <path>backend/tests/e2e/test_oauth_flow.py</path>
+        <description>NEW FILE - Create this file for OAuth E2E tests. Main test: test_complete_oauth_authorization_code_flow. Error scenario tests: test_oauth_callback_invalid_code, test_oauth_callback_expired_state, etc.</description>
+      </location>
+      <location>
+        <path>backend/tests/test_oauth.py</path>
+        <description>EXISTING - Reference for OAuth mocking patterns. Contains test_oauth_authorize_generates_state (shows how to mock get_authorization_url), test_oauth_callback_invalid_state (shows callback testing pattern).</description>
+      </location>
+      <location>
+        <path>backend/tests/utils/</path>
+        <description>EXISTING - Test utilities. Use random_email() for unique test data, authentication_token_from_email() for creating authenticated requests.</description>
+      </location>
+    </locations>
+    <ideas>
+      <idea>
+        <test>test_complete_oauth_authorization_code_flow</test>
+        <ac>AC#2, AC#3</ac>
+        <description>Main E2E test covering all 7 steps: (1) GET /authorize -> extract state, (2) mock Google authorization, (3) mock fetch_token + get userinfo, (4) GET /callback with code+state, (5) CRITICAL: validate JSON response (Content-Type, access_token/refresh_token fields), (6) verify User and OAuthAccount in DB, (7) verify tokens work with /users/me.</description>
+      </idea>
+      <idea>
+        <test>test_oauth_callback_invalid_code</test>
+        <ac>AC#4</ac>
+        <description>Error scenario: Mock fetch_token to raise exception (simulating Google API rejecting invalid code). Verify callback returns 400 Bad Request with error message.</description>
+      </idea>
+      <idea>
+        <test>test_oauth_callback_expired_state</test>
+        <ac>AC#4</ac>
+        <description>Error scenario: Call /callback with state parameter that doesn't exist in Redis (expired or invalid). Verify returns 400 Bad Request with 'invalid or expired state' message.</description>
+      </idea>
+      <idea>
+        <test>test_oauth_callback_google_api_error</test>
+        <ac>AC#4</ac>
+        <description>Error scenario: Mock Google userinfo endpoint to return 500 error. Verify callback handles gracefully and returns appropriate error response.</description>
+      </idea>
+      <idea>
+        <test>test_oauth_callback_missing_parameters</test>
+        <ac>AC#4</ac>
+        <description>Error scenario: Call /callback without code or state parameters. Verify returns 400 Bad Request with validation error.</description>
+      </idea>
+      <idea>
+        <test>test_oauth_response_format_validation</test>
+        <ac>AC#3</ac>
+        <description>Regression test: Temporarily modify callback to return RedirectResponse (Story 3-0-6 bug pattern). Verify E2E test FAILS with clear error about expecting JSON. Then restore JSON response and verify test passes. Document results in story as proof test catches issue.</description>
+      </idea>
+    </ideas>
+  </tests>
+</story-context>

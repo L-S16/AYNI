@@ -1,0 +1,10 @@
+{
+  "feature_name": "weekly_revenue",
+  "model_name": "weekly",
+  "is_common": false,
+  "args": [
+    "price_total"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

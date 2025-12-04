@@ -1,0 +1,767 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Story Context: 4-2-column-mapping-interface-with-chilean-pos-intelligence
+Generated: 2025-11-25
+Epic: 4 - CSV Upload & Transaction Processing Pipeline
+Status: drafted → ready-for-dev
+
+This context file provides all necessary information for implementing the smart column
+mapping interface with Chilean POS auto-detection for CSV upload processing.
+-->
+
+<story-context>
+  <metadata>
+    <story-id>4-2-column-mapping-interface-with-chilean-pos-intelligence</story-id>
+    <story-title>Smart Column Mapping Interface with Chilean POS Auto-Detection</story-title>
+    <epic-id>4</epic-id>
+    <epic-title>CSV Upload &amp; Transaction Processing Pipeline</epic-title>
+    <status>drafted</status>
+    <created>2025-11-25</created>
+    <story-file>docs/sprint-artifacts/stories/epic4/4-2-column-mapping-interface-with-chilean-pos-intelligence.md</story-file>
+  </metadata>
+
+  <story-overview>
+    <summary>
+      Implement an intelligent column mapping interface that auto-detects Chilean POS system
+      formats (Defontana, Buk, Nubox, Siigo) and suggests column mappings with confidence scores.
+      This is Story 2 of the 10-story Epic 4 data ingestion pipeline.
+    </summary>
+
+    <dependencies>
+      <blocks>
+        <story ref="4-3">Chilean POS Format Detection needs this mapping interface</story>
+        <story ref="4-4">CSV Validation requires validated mapping configuration</story>
+        <story ref="4-5">Background Processing uses the mapping to process data</story>
+      </blocks>
+      <blocked-by>
+        <story ref="4-1">CSV Upload UI must provide preview data for mapping</story>
+      </blocked-by>
+    </dependencies>
+
+    <story-acceptance-criteria>
+      <ac id="AC9">User sees column mapping interface with CSV columns on left, system columns on right</ac>
+      <ac id="AC10">System auto-detects likely mappings using Chilean POS patterns with confidence scores (High/Medium/Low)</ac>
+      <ac id="AC11">Auto-detected mappings show: "Fecha" → in_dt (High confidence)</ac>
+      <ac id="AC12">User can confirm auto-mapping or override with dropdowns</ac>
+      <ac id="AC13">Each system column shows: data type, format selector, first 3 sample values</ac>
+      <ac id="AC14">Validation shows: required fields mapped (green), optional (blue), unmapped (gray)</ac>
+      <ac id="AC15">Required columns must be mapped: in_dt, in_trans_id, in_product_id, in_quantity, in_price_total</ac>
+      <ac id="AC16">User can save mapping as template with custom name</ac>
+    </story-acceptance-criteria>
+
+    <out-of-scope>
+      <item>Excel file support (.xlsx) - deferred to post-MVP</item>
+      <item>Machine learning-based mapping suggestions - using pattern matching only</item>
+      <item>Real-time POS system API integration - CSV export from POS only</item>
+      <item>Multi-file batch mapping - single file at a time</item>
+    </out-of-scope>
+  </story-overview>
+
+  <technical-specification>
+    <reference>docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md</reference>
+
+    <key-components>
+      <backend>
+        <component name="ColumnMappingService">
+          <responsibility>Auto-detect column mappings using Chilean POS patterns</responsibility>
+          <inputs>CSV headers, sample rows (first 100)</inputs>
+          <outputs>List of ColumnMappingSuggestion with confidence scores</outputs>
+          <location>backend/app/services/column_mapping.py (NEW)</location>
+        </component>
+
+        <component name="ChileanPOSDetector">
+          <responsibility>Identify Chilean POS system patterns (Defontana, Buk, Nubox, Siigo)</responsibility>
+          <inputs>CSV headers, sample data rows</inputs>
+          <outputs>POS system name, confidence level, badge eligibility</outputs>
+          <location>backend/app/services/pos_detector.py (NEW)</location>
+          <patterns>
+            <system name="Defontana">
+              <keywords>fecha venta, total neto, rut cliente, folio, sucursal</keywords>
+            </system>
+            <system name="Buk">
+              <keywords>fecha_transaccion, monto_total, rut_trabajador</keywords>
+            </system>
+            <system name="Nubox">
+              <keywords>FECHA, MONTO, DOCUMENTO, RUT</keywords>
+            </system>
+            <system name="Siigo">
+              <keywords>fecha_documento, valor_total, nit</keywords>
+            </system>
+          </patterns>
+        </component>
+
+        <api-endpoint method="POST" path="/api/v1/data/preview">
+          <description>Generate upload preview with auto-detected mappings</description>
+          <input>File (UploadFile), user context</input>
+          <output>UploadPreviewResponse with mapping_suggestions and format_detection</output>
+          <flow>
+            1. Parse CSV headers and first 100 rows
+            2. Run ChileanPOSDetector on headers/sample
+            3. Run ColumnMappingService to suggest mappings
+            4. Return preview with suggestions and confidence scores
+          </flow>
+        </api-endpoint>
+      </backend>
+
+      <frontend>
+        <component name="ColumnMapper.tsx">
+          <responsibility>Interactive drag-drop column mapping interface</responsibility>
+          <inputs>CSV columns, mapping suggestions, system column definitions</inputs>
+          <outputs>MappingConfig with column_mappings</outputs>
+          <location>frontend/src/components/data/ColumnMapper.tsx (NEW)</location>
+          <features>
+            - Drag-drop columns or use dropdown selectors
+            - Confidence badges (High/Medium/Low) with color coding
+            - Required field validation (green=mapped, red=unmapped)
+            - Sample value preview (first 3 values per column)
+            - "Save as Template" checkbox with name input
+          </features>
+        </component>
+
+        <component name="ColumnMappingSuggestion.tsx">
+          <responsibility>Display single mapping suggestion with confidence indicator</responsibility>
+          <location>frontend/src/components/data/ColumnMappingSuggestion.tsx (NEW)</location>
+        </component>
+
+        <component name="SystemColumnSelector.tsx">
+          <responsibility>Dropdown to select target system column</responsibility>
+          <location>frontend/src/components/data/SystemColumnSelector.tsx (NEW)</location>
+        </component>
+      </frontend>
+    </key-components>
+
+    <data-models>
+      <pydantic-model name="SystemColumn">
+        <description>Enum of all valid system columns for mapping</description>
+        <required-columns>
+          in_dt, in_trans_id, in_product_id, in_quantity, in_price_total
+        </required-columns>
+        <optional-columns>
+          in_trans_type, in_customer_id, in_description, in_category, in_unit_type, in_stock
+        </optional-columns>
+        <inferable-columns>
+          in_cost_unit, in_cost_total, in_price_unit, in_margin, in_discount_total, in_commission_total
+        </inferable-columns>
+      </pydantic-model>
+
+      <pydantic-model name="ColumnMappingSuggestion">
+        <fields>
+          csv_column: str
+          system_column: SystemColumn
+          confidence: ConfidenceLevel  # HIGH, MEDIUM, LOW
+          sample_values: List[str]  # First 3 sample values
+          reason: str  # Why this mapping was suggested
+        </fields>
+      </pydantic-model>
+
+      <pydantic-model name="MappingConfig">
+        <fields>
+          column_mappings: Dict[str, SystemColumn]  # csv_col -> system_col
+          format_config: FormatDetectionResult  # From Story 4.3
+          unmapped_columns: List[str]
+        </fields>
+      </pydantic-model>
+
+      <typescript-interface name="ColumnMappingSuggestion">
+        <fields>
+          csv_column: string
+          system_column: SystemColumn
+          confidence: 'high' | 'medium' | 'low'
+          sample_values: string[]
+          reason: string
+        </fields>
+      </typescript-interface>
+
+      <typescript-interface name="MappingConfig">
+        <fields>
+          column_mappings: Record&lt;string, SystemColumn&gt;
+          format_config: FormatDetectionResult
+          unmapped_columns: string[]
+        </fields>
+      </typescript-interface>
+    </data-models>
+
+    <algorithms>
+      <algorithm name="Chilean POS Pattern Detection">
+        <pseudocode>
+          CHILEAN_POS_PATTERNS = {
+            "defontana": {
+              "keywords": ["fecha venta", "total neto", "rut cliente", "folio"],
+              "column_patterns": {...}
+            },
+            "buk": {...},
+            "nubox": {...},
+            "siigo": {...}
+          }
+
+          function detect_chilean_pos(headers, sample_rows):
+            headers_lower = [h.lower().strip() for h in headers]
+
+            for system, patterns in CHILEAN_POS_PATTERNS:
+              keyword_matches = count matching keywords in headers
+
+              if keyword_matches >= 2:
+                confidence = HIGH if keyword_matches >= 3 else MEDIUM
+                return POSDetectionResult(
+                  system=system,
+                  confidence=confidence,
+                  badge_eligible=true
+                )
+
+            if detect_chilean_number_format(sample_rows):
+              return generic_chilean with MEDIUM confidence
+
+            return None with LOW confidence
+        </pseudocode>
+      </algorithm>
+
+      <algorithm name="Column Mapping Suggestion">
+        <pseudocode>
+          MAPPING_KEYWORDS = {
+            "in_dt": ["fecha", "date", "fecha_venta", "fecha_transaccion"],
+            "in_trans_id": ["id", "folio", "transaction", "numero", "nro"],
+            "in_product_id": ["producto", "product", "item", "sku"],
+            "in_quantity": ["cantidad", "quantity", "qty", "unidades"],
+            "in_price_total": ["total", "monto", "precio", "amount", "valor"]
+          }
+
+          function suggest_mappings(headers, sample_rows, pos_system):
+            suggestions = []
+
+            for csv_col in headers:
+              col_lower = csv_col.lower().strip()
+              best_match = None
+              best_confidence = LOW
+
+              for system_col, keywords in MAPPING_KEYWORDS:
+                if any(keyword in col_lower for keyword in keywords):
+                  # Higher confidence if POS-specific pattern matches
+                  if pos_system and pos_specific_match:
+                    confidence = HIGH
+                  else:
+                    confidence = MEDIUM
+
+                  if confidence > best_confidence:
+                    best_match = system_col
+                    best_confidence = confidence
+
+              if best_match:
+                suggestions.append(ColumnMappingSuggestion(
+                  csv_column=csv_col,
+                  system_column=best_match,
+                  confidence=best_confidence,
+                  sample_values=sample_rows[csv_col][:3],
+                  reason=generate_reason(csv_col, best_match, pos_system)
+                ))
+
+            return suggestions
+        </pseudocode>
+      </algorithm>
+    </algorithms>
+  </technical-specification>
+
+  <architecture-context>
+    <system-architecture>
+      <reference>docs/architecture.md</reference>
+
+      <data-flow>
+        Frontend ColumnMapper Component
+          ↓ (user confirms mapping)
+        POST /api/v1/data/preview
+          ↓ (CSV headers + samples)
+        ChileanPOSDetector.detect()
+          ↓ (POS system identification)
+        ColumnMappingService.suggest_mappings()
+          ↓ (mapping suggestions with confidence)
+        Return UploadPreviewResponse
+          ↓
+        Frontend displays suggestions
+          ↓ (user adjusts/confirms)
+        MappingConfig ready for upload
+      </data-flow>
+
+      <constraints>
+        <constraint type="security">
+          - RLS context not required for mapping (no database queries)
+          - Input validation: sanitize CSV column names (prevent injection)
+          - File size limit: 10MB for preview parsing
+        </constraint>
+
+        <constraint type="performance">
+          - Preview generation: &lt;3 seconds for 100 rows
+          - Mapping suggestion: &lt;1 second for pattern matching
+          - POS detection: &lt;500ms for keyword analysis
+        </constraint>
+
+        <constraint type="data">
+          - Parse only first 100 rows for preview (sample size optimization)
+          - Column name length: max 255 chars
+          - Sample values: show first 3 only (UI space constraint)
+        </constraint>
+      </constraints>
+    </system-architecture>
+
+    <existing-infrastructure>
+      <celery>
+        <broker>Redis (database 0)</broker>
+        <result-backend>Redis (database 1)</result-backend>
+        <workers>Available for async processing (Stories 4.5+)</workers>
+        <beat-schedule>Daily tasks configured (cleanup tasks)</beat-schedule>
+      </celery>
+
+      <database>
+        <postgres-version>15+</postgres-version>
+        <existing-tables>
+          - companies (with is_demo flag)
+          - locations
+          - transactions (minimal schema for Story 3.2 demo data)
+        </existing-tables>
+        <new-tables-needed>
+          - mapping_templates (Story 4.6 dependency)
+          - uploads (Story 4.1 dependency)
+        </new-tables-needed>
+      </database>
+
+      <api-structure>
+        <existing-endpoints>
+          - /api/v1/companies/* (Epic 3)
+          - /api/v1/locations/* (Epic 3)
+          - /api/v1/auth/* (Epic 2)
+        </existing-endpoints>
+        <new-router-needed>
+          - /api/v1/data/* (Epic 4 endpoints)
+        </new-router-needed>
+      </api-structure>
+    </existing-infrastructure>
+  </architecture-context>
+
+  <ux-design-context>
+    <reference>docs/ux-design-specification.md</reference>
+
+    <design-principles>
+      <principle name="Mobile-First Reality">
+        Column mapper must work on 360-414px screens (primary Chilean device size)
+      </principle>
+
+      <principle name="Progressive Disclosure">
+        Show 5-9 key system columns first, expand to show all optional columns on demand
+      </principle>
+
+      <principle name="Chilean UX Patterns">
+        - Spanish-first labels (not translations)
+        - WhatsApp share button for mapping templates
+        - Confidence indicators with Chilean traffic light colors
+      </principle>
+
+      <principle name="Touch-Optimized">
+        - 48x48px minimum touch targets
+        - Drag handles large enough for Chilean users
+        - Dropdown selectors as fallback for drag-drop
+      </principle>
+    </design-principles>
+
+    <visual-design>
+      <color-system>
+        <confidence-colors>
+          <high>Emerald (#10b981) - Elite tier</high>
+          <medium>Blue (#3b82f6) - Strong tier</medium>
+          <low>Gray (#6b7280) - Needs attention</low>
+        </confidence-colors>
+
+        <validation-states>
+          <mapped-required>Green (#10b981)</mapped-required>
+          <mapped-optional>Blue (#3b82f6)</mapped-optional>
+          <unmapped-required>Red (#ef4444)</unmapped-required>
+          <unmapped-optional>Gray (#6b7280)</unmapped-optional>
+        </validation-states>
+      </color-system>
+
+      <typography>
+        - Column names: font-mono (JetBrains Mono) for data readability
+        - System labels: font-sans (Inter) for UI consistency
+        - Sample values: text-sm with truncation
+      </typography>
+    </visual-design>
+
+    <interactive-components>
+      <component name="Drag-Drop Mapping">
+        <behavior>User drags CSV column onto system column slot</behavior>
+        <mobile-alternative>Dropdown selector when drag not available</mobile-alternative>
+        <feedback>Visual highlight on drag-over, success animation on drop</feedback>
+      </component>
+
+      <component name="Confidence Badge">
+        <display>Colored pill next to suggestion: "Alta", "Media", "Baja"</display>
+        <tooltip>Show reason for confidence score on hover/tap</tooltip>
+      </component>
+
+      <component name="Sample Value Preview">
+        <display>First 3 values shown below column mapping</display>
+        <format>Truncate at 20 chars, show "..." for longer values</format>
+      </component>
+
+      <component name="Chilean POS Badge">
+        <display>Badge at top: "POS Chileno Verificado ✅" when detected</display>
+        <systems>Defontana, Buk, Nubox, Siigo</systems>
+      </component>
+    </interactive-components>
+  </ux-design-context>
+
+  <testing-context>
+    <reference>docs/devops/testing/TESTING_STRATEGY.md</reference>
+
+    <test-categories>
+      <unit-tests location="backend/tests/services/">
+        <test name="test_column_mapping_suggestions.py">
+          <cases>
+            - Test Defontana pattern recognition: "Fecha Venta" → in_dt (HIGH confidence)
+            - Test Buk pattern recognition: "fecha_transaccion" → in_dt (HIGH)
+            - Test generic Spanish: "Fecha" → in_dt (MEDIUM confidence)
+            - Test case insensitivity: "FECHA", "fecha", "Fecha" all match
+            - Test multiple keyword matches increase confidence
+            - Test unmapped columns return empty suggestions
+            - Test edge cases: empty headers, special characters
+          </cases>
+        </test>
+
+        <test name="test_pos_detector.py">
+          <cases>
+            - Test Defontana detection: 3+ keywords → HIGH confidence, badge eligible
+            - Test Buk detection: 2 keywords → MEDIUM confidence, badge eligible
+            - Test Nubox detection
+            - Test Siigo detection
+            - Test generic Chilean format: number format but no keywords → MEDIUM, no badge
+            - Test US format: no patterns → None detected
+          </cases>
+        </test>
+      </unit-tests>
+
+      <integration-tests location="backend/tests/api/">
+        <test name="test_data_preview.py">
+          <cases>
+            - POST /data/preview with Defontana CSV → returns suggestions with HIGH confidence
+            - POST /data/preview with generic CSV → returns MEDIUM confidence suggestions
+            - POST /data/preview with invalid file → 400 error
+            - Verify all 5 required columns suggested for complete POS exports
+            - Verify optional columns suggested when present
+            - Verify sample_values contain first 3 rows of data
+          </cases>
+        </test>
+      </integration-tests>
+
+      <frontend-tests location="frontend/src/components/data/">
+        <test name="ColumnMapper.test.tsx">
+          <cases>
+            - Render all CSV columns with system column dropdowns
+            - Display confidence badges with correct colors
+            - Show sample values for each column
+            - Highlight required columns that are unmapped (red border)
+            - Drag column to system slot updates mapping
+            - Dropdown selection updates mapping
+            - "Save as Template" checkbox enables name input
+            - Submit button disabled until all required columns mapped
+          </cases>
+        </test>
+
+        <test name="ColumnMappingSuggestion.test.tsx">
+          <cases>
+            - Display HIGH confidence with green badge
+            - Display MEDIUM confidence with blue badge
+            - Display LOW confidence with gray badge
+            - Show reason tooltip on hover
+            - Accept/reject suggestion buttons work
+          </cases>
+        </test>
+      </frontend-tests>
+
+      <e2e-tests location="frontend/e2e/">
+        <test name="column-mapping-flow.spec.ts">
+          <critical-path>
+            1. Upload Defontana CSV file
+            2. Verify "POS Chileno Verificado ✅" badge appears
+            3. Verify all 5 required columns auto-mapped with HIGH confidence
+            4. User confirms auto-mapping
+            5. User adds custom mapping for optional column
+            6. User enables "Save as Template"
+            7. User enters template name "Defontana Monthly"
+            8. Mapping config ready for processing
+          </critical-path>
+        </test>
+
+        <test name="mapping-override.spec.ts">
+          <scenario>
+            1. Upload CSV with LOW confidence mappings
+            2. User disagrees with suggestion for "Total" column
+            3. User manually maps "Total" to in_price_total
+            4. Confidence badge updates to "Manual"
+            5. Mapping validation shows all required fields mapped
+          </scenario>
+        </test>
+      </e2e-tests>
+    </test-categories>
+
+    <test-standards>
+      <async-testing>
+        - Use pytest-asyncio for all async functions
+        - Mark tests with @pytest.mark.asyncio
+        - Use async fixtures for database setup
+      </async-testing>
+
+      <coverage-targets>
+        - Backend unit tests: 80% coverage
+        - Frontend unit tests: 70% coverage
+        - E2E: All critical paths (2 scenarios minimum)
+      </coverage-targets>
+
+      <fixture-usage>
+        - Use existing company/location fixtures from tests/fixtures/
+        - Create new CSV sample fixtures in tests/fixtures/csv_samples/
+      </fixture-usage>
+    </test-standards>
+  </testing-context>
+
+  <dependencies-and-frameworks>
+    <backend-dependencies>
+      <new-required>
+        - None (uses existing FastAPI, SQLModel, Pydantic stack)
+      </new-required>
+
+      <existing-used>
+        <dependency name="FastAPI" version="0.115.14">
+          For /api/v1/data/preview endpoint
+        </dependency>
+        <dependency name="Pydantic" version="2.12.4">
+          For ColumnMappingSuggestion, MappingConfig models
+        </dependency>
+        <dependency name="python-multipart" version="0.0.20">
+          For file upload handling (UploadFile)
+        </dependency>
+      </existing-used>
+    </backend-dependencies>
+
+    <frontend-dependencies>
+      <new-required>
+        <dependency name="react-dnd" version="16.0.1" reason="Drag-and-drop column mapping">
+          Install: npm install react-dnd react-dnd-html5-backend
+        </dependency>
+        <dependency name="papaparse" version="5.4.1" reason="Client-side CSV preview parsing">
+          Install: npm install papaparse @types/papaparse
+        </dependency>
+      </new-required>
+
+      <existing-used>
+        <dependency name="react-hook-form" version="7.66.1">
+          For mapping configuration form handling
+        </dependency>
+        <dependency name="zod" version="4.1.12">
+          For mapping config validation
+        </dependency>
+        <dependency name="@tanstack/react-query" version="5.90.7">
+          For /data/preview API call with caching
+        </dependency>
+      </existing-used>
+    </frontend-dependencies>
+  </dependencies-and-frameworks>
+
+  <implementation-notes>
+    <critical-decisions>
+      <decision id="D1">
+        <question>Should mapping suggestions be generated client-side or server-side?</question>
+        <decision>Server-side in /data/preview endpoint</decision>
+        <rationale>
+          - POS detection requires domain knowledge (Chilean patterns)
+          - Backend can analyze 100 rows for better accuracy
+          - Keep client-side logic simple (display only)
+          - Future ML models will run server-side
+        </rationale>
+      </decision>
+
+      <decision id="D2">
+        <question>How to handle multiple possible mappings for same CSV column?</question>
+        <decision>Return highest confidence suggestion only, allow manual override</decision>
+        <rationale>
+          - Avoid overwhelming user with options
+          - Show confidence to indicate uncertainty
+          - Dropdown selector allows manual change
+          - User can always adjust if suggestion incorrect
+        </rationale>
+      </decision>
+
+      <decision id="D3">
+        <question>Should we support custom system columns (user-defined)?</question>
+        <decision>No, fixed SystemColumn enum for MVP</decision>
+        <rationale>
+          - Keep data model consistent across all companies
+          - Custom columns add schema complexity
+          - Extra columns can be stored in description or unmapped
+          - Defer custom columns to post-MVP based on user feedback
+        </rationale>
+      </decision>
+    </critical-decisions>
+
+    <gotchas-and-warnings>
+      <warning severity="HIGH">
+        Demo companies (is_demo=True) should be blocked from saving mapping templates.
+        Check company.is_demo flag before allowing template save.
+      </warning>
+
+      <warning severity="MEDIUM">
+        CSV column names may contain special characters, spaces, or non-ASCII.
+        Sanitize column names before storing in database: strip, lowercase, limit length.
+      </warning>
+
+      <warning severity="MEDIUM">
+        Chilean POS systems export with different encodings (UTF-8, Latin-1).
+        Preview parsing must handle encoding detection gracefully.
+      </warning>
+
+      <gotcha>
+        Confidence scores are heuristic, not ML-based. User manual override is ALWAYS correct.
+        Never auto-submit mapping without user confirmation, even with HIGH confidence.
+      </gotcha>
+
+      <gotcha>
+        Sample values may contain sensitive data (customer names, RUT numbers).
+        Display only first 3 values, truncate at 20 chars to minimize exposure.
+      </gotcha>
+    </gotchas-and-warnings>
+
+    <performance-considerations>
+      <optimization target="preview-generation">
+        - Parse only first 100 rows (not entire file)
+        - Use streaming CSV parser (don't load file to memory)
+        - Cache POS detection result in Redis (keyed by file hash)
+      </optimization>
+
+      <optimization target="pattern-matching">
+        - Pre-compile keyword regex patterns at startup
+        - Use set intersection for keyword matching (O(1) lookup)
+        - Short-circuit on first HIGH confidence match
+      </optimization>
+    </performance-considerations>
+  </implementation-notes>
+
+  <code-references>
+    <existing-code>
+      <file path="backend/app/models.py">
+        - Transaction model (shows target schema for mapping)
+        - Company model (is_demo flag to check)
+      </file>
+
+      <file path="backend/app/api/v1/endpoints/companies.py">
+        - Example endpoint structure for /data/* router
+        - RBAC decorator usage (@require_roles)
+      </file>
+
+      <file path="backend/app/workers/celery_app.py">
+        - Celery configuration (for future async processing in Story 4.5)
+      </file>
+
+      <file path="frontend/src/api/companies.ts">
+        - Example API client structure for data.ts
+        - React Query hook patterns
+      </file>
+
+      <file path="frontend/src/components/company/*.tsx">
+        - Form component patterns (React Hook Form + Zod)
+        - Validation error display
+      </file>
+    </existing-code>
+
+    <files-to-create>
+      <backend>
+        - backend/app/services/column_mapping.py (ColumnMappingService)
+        - backend/app/services/pos_detector.py (ChileanPOSDetector)
+        - backend/app/api/v1/endpoints/data.py (new router with /preview endpoint)
+        - backend/app/schemas/data.py (ColumnMappingSuggestion, MappingConfig models)
+        - backend/tests/services/test_column_mapping.py
+        - backend/tests/services/test_pos_detector.py
+        - backend/tests/api/test_data_preview.py
+      </backend>
+
+      <frontend>
+        - frontend/src/components/data/ColumnMapper.tsx
+        - frontend/src/components/data/ColumnMappingSuggestion.tsx
+        - frontend/src/components/data/SystemColumnSelector.tsx
+        - frontend/src/components/data/ConfidenceBadge.tsx
+        - frontend/src/api/data.ts (API client for /data/* endpoints)
+        - frontend/src/pages/DataUpload.tsx (upload flow page)
+        - frontend/src/components/data/ColumnMapper.test.tsx
+        - frontend/e2e/column-mapping-flow.spec.ts
+      </frontend>
+    </files-to-create>
+  </code-references>
+
+  <related-stories>
+    <previous-story id="4-1" status="drafted">
+      <title>CSV Upload UI with Drag-and-Drop</title>
+      <handoff>Provides UploadPreviewResponse with CSV columns and first 10 rows for mapping</handoff>
+    </previous-story>
+
+    <next-story id="4-3" status="drafted">
+      <title>Chilean POS Format Detection</title>
+      <dependency>Uses POS system identification from this story to detect number/date formats</dependency>
+    </next-story>
+
+    <next-story id="4-6" status="drafted">
+      <title>Mapping Template Management</title>
+      <dependency>Stores mapping configurations created in this story</dependency>
+    </next-story>
+  </related-stories>
+
+  <epic-context>
+    <epic-objective>
+      Build complete CSV upload and transaction processing pipeline with multi-temporal aggregation.
+      This story (4.2) is the intelligence layer that makes Chilean POS data ingestion seamless.
+    </epic-objective>
+
+    <epic-stories total="10">
+      <story id="4-1" status="drafted">CSV Upload UI</story>
+      <story id="4-2" status="drafted">Column Mapping (THIS STORY)</story>
+      <story id="4-3" status="drafted">Format Detection</story>
+      <story id="4-4" status="drafted">CSV Validation</story>
+      <story id="4-5" status="drafted">Background Processing</story>
+      <story id="4-6" status="drafted">Mapping Templates</story>
+      <story id="4-7" status="drafted">Multi-Temporal Aggregation</story>
+      <story id="4-8" status="drafted">Upload History</story>
+      <story id="4-9" status="drafted">Data Quality Metrics</story>
+      <story id="4-10" status="drafted">Replace vs Append Modes</story>
+    </epic-stories>
+
+    <infrastructure-stories>
+      <story id="4-0-1" status="drafted">Celery Task Monitoring</story>
+      <story id="4-0-2" status="drafted">Database Connection Pool Optimization</story>
+      <story id="4-0-3" status="drafted">API Response Time Monitoring</story>
+    </infrastructure-stories>
+  </epic-context>
+
+  <completion-checklist>
+    <backend>
+      <item>ColumnMappingService implemented with pattern matching algorithm</item>
+      <item>ChileanPOSDetector implemented for Defontana, Buk, Nubox, Siigo</item>
+      <item>POST /api/v1/data/preview endpoint created and tested</item>
+      <item>Pydantic models: ColumnMappingSuggestion, MappingConfig, SystemColumn enum</item>
+      <item>Unit tests: 80%+ coverage for services</item>
+      <item>Integration tests: /data/preview with sample CSVs</item>
+      <item>RBAC authorization: Owner, Manager, Analyst roles only</item>
+    </backend>
+
+    <frontend>
+      <item>ColumnMapper component with drag-drop and dropdown selection</item>
+      <item>Confidence badges with High/Medium/Low colors</item>
+      <item>Sample value preview (first 3 values)</item>
+      <item>Required field validation (green mapped, red unmapped)</item>
+      <item>"Chilean POS Tested" badge when detected</item>
+      <item>"Save as Template" checkbox with name input</item>
+      <item>React Hook Form + Zod validation for mapping config</item>
+      <item>Unit tests: 70%+ coverage for components</item>
+      <item>E2E test: column-mapping-flow.spec.ts (2 critical paths)</item>
+    </frontend>
+
+    <documentation>
+      <item>API endpoint documented in Swagger/OpenAPI</item>
+      <item>Component usage documented in Storybook (if using)</item>
+      <item>Update sprint-status.yaml: 4-2 → in_progress → done</item>
+    </documentation>
+  </completion-checklist>
+</story-context>

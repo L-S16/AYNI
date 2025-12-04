@@ -1,0 +1,11 @@
+{
+  "feature_name": "product_id_vs_daily_count_pct",
+  "model_name": "daily_hour",
+  "is_common": false,
+  "args": [
+    "product_id_count",
+    "daily_attrs_product_id_count"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

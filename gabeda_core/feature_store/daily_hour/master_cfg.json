@@ -1,0 +1,60 @@
+{
+  "model_name": "daily_hour",
+  "model_seq": [
+    "ticket_size_cat",
+    "volume_cat",
+    "day_segment",
+    "weekday_name",
+    "customer_id_count",
+    "trans_id_count",
+    "product_id_count",
+    "quantity_sum",
+    "quantity_mean",
+    "quantity_median",
+    "price_total_sum",
+    "price_total_mean",
+    "price_total_median",
+    "cost_total_sum",
+    "cost_total_mean",
+    "cost_total_median",
+    "transaction_mean",
+    "margin_total_sum",
+    "margin_total_mean",
+    "margin_total_median",
+    "margin_total_pct_min",
+    "margin_total_pct_mean",
+    "margin_total_pct_median",
+    "customer_id_vs_daily_count_pct",
+    "product_id_vs_daily_count_pct",
+    "trans_id_vs_daily_count_pct"
+  ],
+  "group_by": [
+    "dt_date",
+    "hour"
+  ],
+  "row_id": "in_trans_id",
+  "input_dataset_name": "transactions_filters",
+  "external_data": {
+    "daily_attrs": {
+      "source": "daily_attrs",
+      "join_on": [
+        "dt_date"
+      ],
+      "columns": null
+    }
+  },
+  "ext_cols": {
+    "dict": {
+      "daily_attrs": [
+        "customer_id_count",
+        "product_id_count",
+        "trans_id_count"
+      ]
+    },
+    "list": [
+      "daily_attrs_customer_id_count",
+      "daily_attrs_product_id_count",
+      "daily_attrs_trans_id_count"
+    ]
+  }
+}

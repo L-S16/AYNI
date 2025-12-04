@@ -1,0 +1,380 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4</storyId>
+    <title>CSV Validation Before Processing</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-4-csv-validation-before-processing.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>comprehensive CSV validation before processing begins</iWant>
+    <soThat>I can identify and fix data quality issues before my data is loaded into the system</soThat>
+    <tasks>
+- Task 1: Create backend validation service (AC: #1, #7, #9)
+- Task 2: Create validation endpoint (AC: #9)
+- Task 3: Implement Append mode duplicate detection (AC: #10)
+- Task 4: Build validation UI component (AC: #1, #2, #3, #6, #8)
+- Task 5: Create ValidationErrorReport component (AC: #2)
+- Task 6: Implement rejected rows CSV download (AC: #3, #4)
+- Task 7: Add validation retry workflow (AC: #5)
+- Task 8: Create validation schemas and types (AC: #9)
+- Task 9: Write backend validation tests (AC: all)
+- Task 10: Write frontend validation tests (AC: #2, #3, #4, #8)
+- Task 11: Integration and performance optimization (AC: #8)
+</tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. **AC#1:** System validates: all required columns mapped/present, data types match formats, no duplicate transaction IDs, row count < 1M, real-time status updates.
+
+2. **AC#2:** Error report shows: error type, affected column, row numbers, sample values, suggested fixes, total count, rejection rate.
+
+3. **AC#3:** User can download rejected rows CSV with error reasons, cancel upload, or proceed with "Skip Invalid Rows" option.
+
+4. **AC#4:** Rejected CSV contains: original columns + error_reason column + suggested_fix column. Filename: rejected_rows_{original}_{timestamp}.csv
+
+5. **AC#5:** Retry workflow: system remembers mapping, user can drag corrected file, validation re-runs, previous upload marked "superseded" if new succeeds.
+
+6. **AC#6:** Success validation shows: "✓ {count} rows validated", summary (row count, date range, locations), "Continue to Processing →" button, estimated time.
+
+7. **AC#7:** Validation rules: required columns non-null, date format parsing (DD/MM/YYYY, YYYY-MM-DD, MM/DD/YYYY), number format parsing (Chilean/US), no duplicate transaction_id+transaction_dt, range validation (quantity>0, price>=0, date 1900-2099), optional field consistency.
+
+8. **AC#8:** Performance: <30s for 100K rows, <2min for 1M rows, progress indicator, cancelable validation.
+
+9. **AC#9:** Backend POST /api/v1/data/validate returns: is_valid, total_rows, valid_rows, error_count, warning_count, errors[], warnings[].
+
+10. **AC#10:** Append mode validates duplicates against database. Rejects with error: "Found {count} transactions that already exist. Use Replace mode." Shows duplicate IDs (max 10, full list downloadable).
+</acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification</title>
+        <section>AC4: CSV Validation (Story 4.4) - AC25-30</section>
+        <snippet>Comprehensive validation specification: Phase 1 validation (required columns, data types, duplicates, row limits), detailed error reporting with row numbers and suggested fixes, rejected rows CSV download, retry workflow with mapping persistence, validation performance targets (<30s for 100K rows, <2min for 1M rows).</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification</title>
+        <section>Data Models - ValidationError, ValidationResult</section>
+        <snippet>Pydantic models for validation: ValidationError (row_number, column, value, error_type, message, suggested_fix), ValidationResult (is_valid, total_rows, valid_rows, error_count, warning_count, errors[], warnings[]).</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/4-1-csv-upload-with-drag-and-drop-ui.md</path>
+        <title>Story 4.1 - CSV Upload UI</title>
+        <section>Key Learnings from Code Review</section>
+        <snippet>Rate limiting critical (5/hour per user), RLS enforcement must be explicit with JWT token, Spanish error messages important for Chilean market, 70% test coverage target mandatory, frontend must call backend API (not just client-side), comprehensive E2E testing required by DoD.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/4-2-column-mapping-interface-with-chilean-pos-intelligence.md</path>
+        <title>Story 4.2 - Column Mapping</title>
+        <section>Dev Notes - Existing Services</section>
+        <snippet>ColumnValidator service exists with EXPECTED_FORMATS dict for all system columns, confidence scoring pattern established, mapping_templates table has format_config JSONB field for storing validation configuration.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/4-3-format-detection-normalization-chilean-vs-us.md</path>
+        <title>Story 4.3 - Format Detection</title>
+        <section>Dev Notes - Parsing Functions</section>
+        <snippet>FormatDetector service provides: parse_chilean_number() (1.234,56 → 1234.56), parse_us_number() (1,234.56 → 1234.56), parse_date() with format parameter. Story 4.4 uses these parsing functions for validation.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_PRIORITY_MATRIX.md</path>
+        <title>Testing Priority Matrix</title>
+        <section>Epic 4 - Validation Testing</section>
+        <snippet>HIGH priority: Required field validation, date/number parsing, duplicate detection, Append mode database check. MEDIUM: Error messages quality, rejected CSV download, retry workflow. LOW: Pagination, filtering, progress animation.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>backend/app/services/column_validator.py</path>
+        <kind>service</kind>
+        <symbol>ColumnValidator</symbol>
+        <lines>13-49</lines>
+        <reason>EXISTING service from Story 4.2 with EXPECTED_FORMATS dict defining validation rules for all system columns (dates, numbers, strings). Story 4.4 creates new DataValidator service that uses FormatDetector for actual parsing validation.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/services/format_detector.py</path>
+        <kind>service</kind>
+        <symbol>FormatDetector</symbol>
+        <lines>12-87</lines>
+        <reason>EXISTING service from Stories 4.2/4.3 with parse_chilean_number(), parse_us_number(), parse_date() methods. Story 4.4 DataValidator uses these methods to validate and parse CSV values according to detected formats.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/services/column_mapper.py</path>
+        <kind>service</kind>
+        <symbol>ColumnMappingService</symbol>
+        <lines>55-99</lines>
+        <reason>Provides mapping configuration that DataValidator needs to know which columns to validate and what types to expect.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/api/routes/data.py</path>
+        <kind>controller</kind>
+        <symbol>preview_csv_upload</symbol>
+        <lines>N/A</lines>
+        <reason>EXISTING data routes with established patterns: RLS enforcement via CurrentUser dependency, rate limiting decorators, multipart file upload handling, response wrapping. Story 4.4 adds POST /api/v1/data/validate endpoint following these patterns.</reason>
+      </artifact>
+      <artifact>
+        <path>backend/app/schemas/data.py</path>
+        <kind>schema</kind>
+        <symbol>SystemColumn, ConfidenceLevel, UploadMode</symbol>
+        <lines>N/A</lines>
+        <reason>EXISTING Pydantic schemas. Story 4.4 adds ValidationError and ValidationResult schemas to this file following established patterns.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/components/upload/CSVUploadZone.tsx</path>
+        <kind>component</kind>
+        <symbol>CSVUploadZone</symbol>
+        <lines>N/A</lines>
+        <reason>Story 4.1 upload component. Provides file that flows to validation. Story 4.4 integrates validation step after mapping.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/components/upload/ColumnMapper.tsx</path>
+        <kind>component</kind>
+        <symbol>ColumnMapper</symbol>
+        <lines>N/A</lines>
+        <reason>Story 4.2 mapping component. User completes mapping then clicks "Upload & Process" which triggers validation in Story 4.4.</reason>
+      </artifact>
+      <artifact>
+        <path>frontend/src/api/data.ts</path>
+        <kind>api-client</kind>
+        <symbol>previewCSV</symbol>
+        <lines>N/A</lines>
+        <reason>EXISTING API client for data endpoints. Story 4.4 adds validateCSV() function for POST /api/v1/data/validate.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="fastapi" version="0.115.14" usage="API endpoint framework, multipart file handling" />
+        <package name="pydantic" version="2.x" usage="ValidationError and ValidationResult schemas" />
+        <package name="pandas" version="latest" usage="Efficient CSV processing, duplicate detection with set operations" />
+        <package name="python-dateutil" version="latest" usage="Flexible date parsing for multiple formats" />
+        <package name="sqlalchemy" version="2.x" usage="Database queries for Append mode duplicate check" />
+      </python>
+      <frontend>
+        <package name="react" version="19.x" usage="ValidationStatus and ValidationErrorReport components" />
+        <package name="react-query" version="latest" usage="Polling validation status, server state management" />
+        <package name="tailwindcss" version="latest" usage="Component styling, error table, progress indicators" />
+        <package name="papaparse" version="5.5.3" usage="CSV parsing for client-side preview (already used in Story 4.1)" />
+      </frontend>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+1. **Validation Before Processing**: Validation MUST complete successfully before queuing Celery background job. Fail fast to avoid wasting worker resources.
+2. **Service Layer Architecture**: DataValidator service handles all validation logic. Controller only orchestrates service calls.
+3. **RLS Enforcement**: Validation endpoint MUST set tenant context from JWT token. Append mode duplicate check MUST use RLS context.
+4. **Rate Limiting**: POST /api/v1/data/validate must have rate limiting (5 validations/hour per user following Story 4.1 pattern).
+5. **Streaming Validation**: Use streaming CSV parsing for large files. Do NOT load entire file in memory. Process in chunks.
+6. **Performance Targets**: <30s for 100K rows, <2min for 1M rows. If exceeded, return timeout error with partial results.
+7. **Spanish Error Messages**: All validation errors must have Spanish messages with actionable suggested fixes for Chilean users.
+8. **Duplicate Detection Optimization**: Use set lookup (O(1)) not list iteration (O(n)) for duplicate checking within file and against database.
+9. **Error Granularity**: Validation errors must include: row_number, column, value, error_type, message, suggested_fix.
+10. **Test Coverage**: Minimum 70% coverage. Backend validation logic is CRITICAL priority testing (TESTING_PRIORITY_MATRIX.md).
+11. **Frontend API Integration**: Frontend MUST call backend validation endpoint. No client-side validation logic duplication.
+12. **Rejected Rows Storage**: Generate rejected rows CSV server-side, store temporarily, provide download endpoint with 15-day retention.
+</constraints>
+
+  <interfaces>
+    <interface>
+      <name>POST /api/v1/data/validate</name>
+      <kind>REST endpoint</kind>
+      <signature>
+Request (multipart/form-data):
+- file: CSV file upload
+- mapping_config: JSON string with column mappings and format settings
+- location_id: integer
+- mode: "replace" | "append"
+
+Response:
+{
+  "status": "success",
+  "data": {
+    "is_valid": false,
+    "total_rows": 3421,
+    "valid_rows": 3398,
+    "error_count": 23,
+    "warning_count": 5,
+    "errors": [
+      {
+        "row_number": 15,
+        "column": "in_dt",
+        "value": "32/13/2024",
+        "error_type": "invalid_date",
+        "message": "Fecha inválida: no existe el día 32",
+        "suggested_fix": "Verifique el formato DD/MM/YYYY"
+      }
+    ],
+    "warnings": [
+      {
+        "row_number": 100,
+        "column": "in_customer_id",
+        "value": null,
+        "error_type": "missing_optional",
+        "message": "Campo opcional vacío",
+        "suggested_fix": "Agregue customer_id para mejor análisis"
+      }
+    ]
+  }
+}
+      </signature>
+      <path>backend/app/api/routes/data.py</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/data/uploads/{upload_id}/rejected</name>
+      <kind>REST endpoint</kind>
+      <signature>
+Response: CSV file download
+Content-Disposition: attachment; filename="rejected_rows_{original}_{timestamp}.csv"
+
+CSV Columns:
+- All original CSV columns
+- error_reason: "Fecha inválida: no existe el día 32"
+- suggested_fix: "Verifique el formato DD/MM/YYYY"
+      </signature>
+      <path>backend/app/api/routes/data.py</path>
+    </interface>
+    <interface>
+      <name>DataValidator.validate_csv</name>
+      <kind>Service method (NEW in Story 4.4)</kind>
+      <signature>
+def validate_csv(
+    self,
+    file_path: str,
+    mapping_config: MappingConfig,
+    location_id: int,
+    mode: UploadMode,
+    company_id: int
+) -> ValidationResult:
+    """
+    Validate CSV file against mapping configuration.
+
+    Returns ValidationResult with:
+    - is_valid: bool
+    - total_rows, valid_rows, error_count, warning_count: int
+    - errors: List[ValidationError]
+    - warnings: List[ValidationError]
+    """
+      </signature>
+      <path>backend/app/services/data_validator.py</path>
+    </interface>
+    <interface>
+      <name>DataValidator.check_duplicates_in_file</name>
+      <kind>Service method (NEW in Story 4.4)</kind>
+      <signature>
+def check_duplicates_in_file(
+    self,
+    transaction_ids: List[str],
+    transaction_dates: List[datetime]
+) -> List[ValidationError]:
+    """Check for duplicate transaction_id + transaction_dt within CSV file."""
+      </signature>
+      <path>backend/app/services/data_validator.py</path>
+    </interface>
+    <interface>
+      <name>DataValidator.check_duplicates_against_database</name>
+      <kind>Service method (NEW in Story 4.4)</kind>
+      <signature>
+def check_duplicates_against_database(
+    self,
+    transaction_ids: List[str],
+    location_id: int,
+    company_id: int,
+    db: Session
+) -> List[str]:
+    """
+    Check if transaction IDs already exist in database for this location.
+    Used for Append mode validation.
+    Returns list of duplicate transaction IDs found.
+    """
+      </signature>
+      <path>backend/app/services/data_validator.py</path>
+    </interface>
+    <interface>
+      <name>ValidationStatus Component Props</name>
+      <kind>React Component Interface</kind>
+      <signature>
+interface ValidationStatusProps {
+  uploadId: number;
+  onValidationComplete: (result: ValidationResult) => void;
+  onCancel: () => void;
+}
+
+// Displays: progress indicator, status updates, error report on failure
+      </signature>
+      <path>frontend/src/components/upload/ValidationStatus.tsx</path>
+    </interface>
+    <interface>
+      <name>ValidationErrorReport Component Props</name>
+      <kind>React Component Interface</kind>
+      <signature>
+interface ValidationErrorReportProps {
+  errors: ValidationError[];
+  warnings: ValidationError[];
+  totalRows: number;
+  onDownloadRejected: () => void;
+  onRetry: () => void;
+}
+
+// Displays: error table with pagination, filters by error type/column
+      </signature>
+      <path>frontend/src/components/upload/ValidationErrorReport.tsx</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+Testing follows patterns from Stories 4.1-4.3: pytest for backend with async patterns, Vitest for frontend components, Playwright for E2E. Backend validation logic is CRITICAL priority per TESTING_PRIORITY_MATRIX.md. Required field validation, date/number parsing, duplicate detection are HIGH priority. Must achieve 70% minimum coverage. Tests must use streaming validation for large datasets (don't load 1M rows in test memory). Mock database for unit tests, use test database for integration tests with RLS context.
+</standards>
+    <locations>
+- backend/tests/services/test_data_validator.py (NEW - 10 unit tests)
+- backend/tests/api/test_data_upload.py (MODIFY - add validation tests)
+- frontend/src/components/upload/__tests__/ValidationStatus.test.tsx (NEW)
+- frontend/src/components/upload/__tests__/ValidationErrorReport.test.tsx (NEW)
+- frontend/e2e/upload-flow.spec.ts (MODIFY - add validation scenarios)
+</locations>
+    <ideas>
+**Backend Unit Tests (CRITICAL priority per TESTING_PRIORITY_MATRIX.md):**
+- AC1/AC7: validate_required_fields() - all required columns non-null (pass/fail)
+- AC1/AC7: validate_date_formats() - DD/MM/YYYY, YYYY-MM-DD, MM/DD/YYYY parsing (Chilean format from Story 4.3)
+- AC1/AC7: validate_number_formats() - Chilean (1.234,56) vs US (1,234.56) parsing (from Story 4.3)
+- AC1/AC7: check_duplicates_in_file() - detect duplicate transaction_id + date within CSV
+- AC10: check_duplicates_against_database() - Append mode finds existing transactions in DB
+- AC7: validate_ranges() - negative prices rejected, quantities > 0, dates 1900-2099
+- AC7: validate_optional_fields() - consistency check when present (warnings not errors)
+- AC2: error_message_generation() - Spanish messages with suggested fixes
+
+**Backend Integration Tests (HIGH priority):**
+- AC9: POST /api/v1/data/validate with valid CSV returns is_valid=true
+- AC9: POST /api/v1/data/validate with invalid CSV returns detailed errors[]
+- AC8: RLS enforcement - user cannot validate files for other tenants (403/404)
+- AC9: Rate limiting enforced (5 validations/hour per user)
+- AC4/AC6: GET /api/v1/data/uploads/{id}/rejected returns CSV with error columns
+- AC10: Append mode duplicate check queries database with RLS context
+
+**Backend Performance Tests (HIGH priority per AC8):**
+- AC8: Validate 100K rows completes in <30 seconds
+- AC8: Validate 1M rows completes in <2 minutes (use streaming, measure memory)
+- AC8: Validation cancelation works mid-processing
+
+**Frontend Component Tests (MEDIUM priority):**
+- AC1: ValidationStatus shows progress indicator (0-100%)
+- AC6: ValidationStatus shows success state with row count
+- AC2: ValidationStatus shows error report on failure
+- AC2: ValidationErrorReport renders error table with pagination
+- AC2: ValidationErrorReport filters by error_type and column
+- AC4: Download rejected rows button triggers API call
+- AC3: Skip invalid rows checkbox state management
+
+**E2E Tests (MEDIUM priority):**
+- AC1-6: Upload CSV → map columns → validate → see success → continue to process
+- AC1-3: Upload CSV → validate fails → see error report → download rejected rows
+- AC5: Upload CSV → validate fails → fix file → retry with same mapping → success
+- AC10: Append mode → upload CSV with duplicates → see duplicate error → blocked
+</ideas>
+  </tests>
+</story-context>

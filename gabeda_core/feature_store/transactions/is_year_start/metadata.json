@@ -1,0 +1,10 @@
+{
+  "feature_name": "is_year_start",
+  "model_name": "transactions",
+  "is_common": false,
+  "args": [
+    "timestamp"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

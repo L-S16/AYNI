@@ -1,0 +1,234 @@
+<story-context id="bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4.5</epicId>
+    <storyId>6</storyId>
+    <title>Re-enable Aggregation with Enriched Data</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-03</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4.5/4.5-6-re-enable-aggregation-with-enriched-data.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>backend developer completing the gabeda_core integration</asA>
+    <iWant>re-enable the aggregation pipeline to consume enriched data from Story 4.5-5 instead of raw transactions</iWant>
+    <soThat>the multi-temporal aggregation tables contain meaningful business metrics (calculated features) that power accurate dashboards in Epic 5</soThat>
+    <tasks>
+      <task id="1" ac="1">Re-enable aggregation trigger in enrichment task - modify enrich_data_task to call trigger_aggregation.delay() after successful enrichment</task>
+      <task id="2" ac="2,5">Modify AggregationService to use enriched data - update _aggregate_granularity() SQL to use enriched fields (total_sales, total_transactions, avg_ticket)</task>
+      <task id="3" ac="3">Re-enable nightly aggregation scheduled task - uncomment nightly-aggregation in CELERY_BEAT_SCHEDULE, filter for status=enriched</task>
+      <task id="4" ac="1">Update upload status enum and flow - add "aggregating", "aggregated" status values</task>
+      <task id="5" ac="6">Write integration tests - 5+ tests for full pipeline: CSV upload, enrichment, aggregation, RLS isolation</task>
+      <task id="6" ac="7">Write E2E Playwright tests - 3+ tests for UI status flow progression</task>
+      <task id="7" ac="8">Validate dashboard integration - verify aggregates query, response time, Redis cache</task>
+      <task id="8" ac="4">Performance validation - time full pipeline for 10K transactions, target under 60 seconds</task>
+      <task id="9" ac="all">Update documentation and completion - mark Story 4-6 as unblocked</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1" priority="CRITICAL">Re-enable Aggregation Trigger - trigger_aggregation() called automatically after enrichment completes, status flow: completed to enriching to enriched to aggregating to aggregated</ac>
+    <ac id="2" priority="HIGH">Modify AggregationService Data Source - service queries enriched transaction data with calculated features (total_sales, total_transactions, avg_ticket, total_quantity, unique_products, unique_customers)</ac>
+    <ac id="3" priority="HIGH">Re-enable Nightly Aggregation Task - nightly_aggregation_task re-enabled in CELERY_BEAT_SCHEDULE, runs at 3 AM UTC, processes only uploads with status=enriched</ac>
+    <ac id="4" priority="HIGH">End-to-End Pipeline Validation - full pipeline completes: CSV upload, enrichment, aggregation. Total time for 10K transactions under 60 seconds</ac>
+    <ac id="5" priority="HIGH">Aggregation Query Uses Enriched Fields - revenue_sum uses total_sales, transaction_count uses total_transactions, avg_transaction_value uses avg_ticket</ac>
+    <ac id="6" priority="HIGH">Integration Tests for Full Pipeline - 5+ integration tests covering successful pipeline, enrichment failure handling, aggregation retry, RLS isolation, nightly task</ac>
+    <ac id="7" priority="MEDIUM">E2E Playwright Tests - 3+ tests validating UI status flow: uploading to processing to enriching to aggregating to done</ac>
+    <ac id="8" priority="HIGH">Dashboard Data Validation - dashboard uses pre-calculated aggregates, query response time under 500ms, Redis cache populated with 1-hour TTL</ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4.5/tech-spec-epic-4.5.md</path>
+        <title>Epic 4.5 Technical Specification</title>
+        <section>Stories - Phase 6: Connect Aggregation</section>
+        <snippet>Story 4.5-6: Re-enable Aggregation with Enriched Data - Modify Story 4-6 to use enriched data, Re-enable trigger_aggregation(), Validate full pipeline end-to-end. Deliverables: Working aggregation, E2E tests.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4/4-6-multi-temporal-aggregation-pipeline-the-moat.md</path>
+        <title>Story 4-6: Multi-Temporal Aggregation Pipeline</title>
+        <section>Course Correction</section>
+        <snippet>Aggregation was disabled during course correction. Code preserved but disabled: trigger_aggregation() call in process_csv_task (line ~831-869), nightly-aggregation in CELERY_BEAT_SCHEDULE (line ~61-67). All 10 tasks completed, 17/21 tests passing.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4.5/4.5-5-implement-enrichment-celery-task.md</path>
+        <title>Story 4.5-5: Implement Enrichment Celery Task</title>
+        <section>Full Story</section>
+        <snippet>Provides enrich_data_task Celery task with progress tracking, GabedaService integration, column mapping, Redis progress tracking pattern. Status transition: completed to enriching to enriched. REQUIRED dependency for this story.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_PRIORITY_MATRIX.md</path>
+        <title>Testing Priority Matrix</title>
+        <section>CRITICAL Tests - Epic 4</section>
+        <snippet>Aggregation Pipeline Calculations marked as CRITICAL - financial accuracy, business decisions depend on correct numbers. Coverage requirement: 100% for aggregation math, RLS isolation.</snippet>
+      </doc>
+      <doc>
+        <path>docs/gabeda-core/architecture.md</path>
+        <title>gabeda_core Architecture</title>
+        <section>4-Case Logic</section>
+        <snippet>Feature calculation engine with 4-case logic for processing filters and aggregations. Features available: total_sales, total_transactions, avg_ticket, total_quantity, unique_products, unique_customers.</snippet>
+      </doc>
+    </docs>
+
+    <code>
+      <file>
+        <path>backend/app/services/aggregation_service.py</path>
+        <kind>service</kind>
+        <symbol>AggregationService</symbol>
+        <lines>1-615</lines>
+        <reason>Main aggregation service to modify - update _aggregate_granularity() to use enriched fields instead of raw price_total. Contains TimeGranularity enum, aggregate_all(), get_aggregates(), Redis caching.</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/tasks.py</path>
+        <kind>celery-tasks</kind>
+        <symbol>trigger_aggregation, aggregate_company_task, nightly_aggregation_task</symbol>
+        <lines>831-869</lines>
+        <reason>Contains disabled aggregation trigger code (commented out). Re-enable trigger_aggregation() call and nightly_aggregation_task. Has Prometheus metrics already configured.</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/celery_app.py</path>
+        <kind>config</kind>
+        <symbol>CELERY_BEAT_SCHEDULE</symbol>
+        <lines>61-67</lines>
+        <reason>Contains disabled nightly-aggregation schedule (commented out). Re-enable and modify to only process uploads with status=enriched.</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/enrichment_tasks/enrichment.py</path>
+        <kind>celery-task</kind>
+        <symbol>enrich_data_task</symbol>
+        <reason>Story 4.5-5 enrichment task - add trigger_aggregation.delay() call after successful enrichment. Update status transition to enriched then aggregating.</reason>
+      </file>
+      <file>
+        <path>backend/app/services/gabeda_service.py</path>
+        <kind>service</kind>
+        <symbol>GabedaService</symbol>
+        <reason>Story 4.5-4 wrapper service providing enriched fields: total_sales, total_transactions, avg_ticket, total_quantity, unique_products, unique_customers.</reason>
+      </file>
+      <file>
+        <path>backend/app/schemas/data.py</path>
+        <kind>schema</kind>
+        <symbol>UploadStatus</symbol>
+        <reason>Add new status values: "aggregating", "aggregated" to UploadStatus enum.</reason>
+      </file>
+      <file>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>Upload, AggregateDaily, AggregateWeekly, AggregateMonthly</symbol>
+        <reason>Contains Upload model for status tracking and 6 aggregate table models. Verify enriched fields can be stored.</reason>
+      </file>
+      <file>
+        <path>backend/tests/services/test_aggregation_service.py</path>
+        <kind>test</kind>
+        <symbol>test_aggregation_*</symbol>
+        <reason>Existing aggregation tests (17/21 passing). Extend with enriched data tests.</reason>
+      </file>
+      <file>
+        <path>frontend/src/components/upload/ProcessingStatus.tsx</path>
+        <kind>component</kind>
+        <symbol>ProcessingStatus</symbol>
+        <reason>Update to show aggregation stage in status progression. Add "aggregating" and "aggregated" status display.</reason>
+      </file>
+      <file>
+        <path>frontend/src/types/upload.ts</path>
+        <kind>types</kind>
+        <symbol>UploadStatus</symbol>
+        <reason>Add TypeScript types for new status values: "aggregating", "aggregated".</reason>
+      </file>
+      <file>
+        <path>frontend/src/api/data.ts</path>
+        <kind>api</kind>
+        <symbol>getUploadStatus</symbol>
+        <reason>API client for upload status polling. May need updates for aggregation progress.</reason>
+      </file>
+    </code>
+
+    <dependencies>
+      <python>
+        <package name="celery" version="5.5.3">Task queue for enrichment and aggregation tasks</package>
+        <package name="redis" version=">=5.0.0">Cache for aggregates and progress tracking</package>
+        <package name="sqlmodel" version="<1.0.0">ORM for aggregate table operations</package>
+        <package name="prometheus-client" version=">=0.20.0">Metrics for aggregation monitoring</package>
+        <package name="gabeda-core" version="local">Analytics calculation engine (local path dependency)</package>
+      </python>
+      <node>
+        <package name="@tanstack/react-query" version="^5.90.7">Data fetching and cache for status polling</package>
+        <package name="@playwright/test" version="^1.56.1">E2E testing framework</package>
+        <package name="vitest" version="^1.1.0">Unit testing framework</package>
+        <package name="axios" version="^1.13.2">HTTP client for API calls</package>
+      </node>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="blocking-dependency">Story 4.5-5 (Implement Enrichment Celery Task) MUST be completed before starting this story - provides enrich_data_task that triggers aggregation.</constraint>
+    <constraint type="data-source">AggregationService must query enriched fields (total_sales, total_transactions, avg_ticket) with fallback to raw fields (price_total) for backwards compatibility.</constraint>
+    <constraint type="rls">All aggregation queries and tasks must set RLS context via set_config('app.current_tenant', company_id) before execution.</constraint>
+    <constraint type="testing">Aggregation math and RLS isolation are CRITICAL priority tests - require 100% coverage per Testing Priority Matrix.</constraint>
+    <constraint type="performance">Full pipeline (upload, enrichment, aggregation) for 10K transactions must complete in under 60 seconds. Aggregation alone for 1M transactions must complete in under 5 minutes (NFR1.6).</constraint>
+    <constraint type="status-flow">Upload status must follow: pending to processing to completed to enriching to enriched to aggregating to aggregated. Handle failure states gracefully.</constraint>
+    <constraint type="nightly-task">Nightly aggregation task must only process uploads with status=enriched or status=aggregated, skip uploads with status=completed (not yet enriched).</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>trigger_aggregation</name>
+      <kind>Celery task</kind>
+      <signature>trigger_aggregation.delay(company_id: int, location_id: Optional[int], affected_start: datetime, affected_end: datetime) -> AsyncResult</signature>
+      <path>backend/app/workers/tasks.py</path>
+    </interface>
+    <interface>
+      <name>AggregationService.aggregate_all</name>
+      <kind>service method</kind>
+      <signature>aggregate_all(company_id: int, location_id: Optional[int], affected_start: datetime, affected_end: datetime) -> dict</signature>
+      <path>backend/app/services/aggregation_service.py</path>
+    </interface>
+    <interface>
+      <name>GabedaService.enrich_transactions</name>
+      <kind>service method</kind>
+      <signature>enrich_transactions(df: pd.DataFrame) -> pd.DataFrame</signature>
+      <path>backend/app/services/gabeda_service.py</path>
+    </interface>
+    <interface>
+      <name>GET /api/v1/data/status/{upload_id}</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/data/status/{upload_id} -> UploadStatusResponse</signature>
+      <path>backend/app/api/routes/data.py</path>
+    </interface>
+    <interface>
+      <name>nightly_aggregation_task</name>
+      <kind>Celery Beat scheduled task</kind>
+      <signature>@celery_app.task scheduled via CELERY_BEAT_SCHEDULE at crontab(hour=3, minute=0)</signature>
+      <path>backend/app/workers/celery_app.py</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Testing follows Testing Priority Matrix. Aggregation math and RLS isolation are CRITICAL priority (100% coverage required).
+      Backend: pytest with pytest-asyncio for async tests. Use real database (not mocks) per testing strategy.
+      Frontend: Vitest for unit tests, Playwright for E2E tests.
+      Integration tests should validate full pipeline: CSV upload, enrichment via gabeda_core, aggregation to 6 time dimensions.
+      E2E tests should validate UI status progression through all stages.
+    </standards>
+    <locations>
+      <location>backend/tests/integration/test_pipeline_e2e.py (CREATE - E2E integration tests)</location>
+      <location>backend/tests/services/test_aggregation_service.py (EXTEND - enriched data tests)</location>
+      <location>frontend/e2e/upload-pipeline.spec.ts (CREATE - Playwright E2E tests)</location>
+      <location>frontend/src/components/upload/__tests__/ProcessingStatus.test.tsx (EXTEND - new status tests)</location>
+    </locations>
+    <ideas>
+      <idea ac="1">test_aggregation_triggers_after_enrichment - verify trigger_aggregation.delay() called after enrich_data_task completes successfully</idea>
+      <idea ac="2,5">test_aggregation_uses_enriched_fields - verify revenue_sum uses total_sales, not raw price_total</idea>
+      <idea ac="3">test_nightly_task_filters_enriched_only - verify nightly task skips uploads with status=completed</idea>
+      <idea ac="4">test_full_pipeline_10k_under_60s - performance test for full pipeline completion time</idea>
+      <idea ac="6">test_pipeline_rls_isolation - verify no cross-tenant data in aggregates</idea>
+      <idea ac="6">test_pipeline_enrichment_failure - verify aggregation doesn't run on enrichment failure</idea>
+      <idea ac="6">test_pipeline_aggregation_retry - verify retry logic with exponential backoff</idea>
+      <idea ac="7">test_ui_shows_all_status_stages - Playwright test for status progression display</idea>
+      <idea ac="7">test_progress_updates_realtime - Playwright test for real-time progress updates</idea>
+      <idea ac="8">test_dashboard_query_response_under_500ms - verify dashboard API performance</idea>
+      <idea ac="8">test_redis_cache_populated_after_aggregation - verify cache with 1-hour TTL</idea>
+    </ideas>
+  </tests>
+</story-context>

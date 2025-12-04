@@ -1,0 +1,11 @@
+{
+  "feature_name": "margin_total",
+  "model_name": "transactions",
+  "is_common": false,
+  "args": [
+    "in_price_total",
+    "in_cost_total"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

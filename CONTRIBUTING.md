@@ -94,6 +94,9 @@ A story is considered **DONE** when ALL of the following criteria are met:
 ### Testing Requirements
 - [ ] Unit tests written for all new functions/components
 - [ ] Integration tests written for all API endpoints
+- [ ] **Smoke tests pass locally** (`./scripts/smoke-test.sh` - production-like config with `RATE_LIMIT_ENABLED=true`)
+- [ ] **Integration tests with rate limiting enabled** (if auth-related - validates SlowAPI Response parameter requirement)
+- [ ] **Framework requirements validated** (e.g., SlowAPI Response parameter present on `@conditional_limit` endpoints)
 - [ ] **E2E test written for critical user workflow (if applicable)**
 - [ ] **E2E test passes locally**
 - [ ] **E2E test passes in CI**
@@ -115,6 +118,89 @@ A story is considered **DONE** when ALL of the following criteria are met:
 - Must use Playwright test framework
 - Must include assertions for UI state AND API responses
 - See `frontend/e2e/` for examples
+
+#### Running Local Smoke Tests
+
+Before marking a story "done", run smoke tests to catch production configuration issues early:
+
+```bash
+./scripts/smoke-test.sh
+```
+
+**When to run:**
+- After completing implementation
+- Before requesting code review
+- After addressing code review feedback
+
+**What it tests:**
+- Critical authentication paths with production config (`RATE_LIMIT_ENABLED=true`)
+- Health checks (database, Redis, API)
+- RBAC permission enforcement
+- Rate limiting with production-like configuration
+
+**Why this matters:**
+- Story 2-10 (rate limiting): SlowAPI Response parameter issue would have been caught
+- Story 3-0-6 (OAuth callback): Response format mismatch would have been caught
+- Story 3-0-7 investigation: Tests without production config missed integration issues
+
+**If tests fail:** Fix issues before marking story done. Smoke test failures indicate production-breaking bugs.
+
+#### Testing with Production-Like Configuration
+
+If your story adds or modifies rate-limited endpoints, run integration tests with production configuration enabled:
+
+```bash
+# Run integration tests with rate limiting enabled
+RATE_LIMIT_ENABLED=true \
+pytest backend/tests/integration/test_your_feature.py -v
+```
+
+**Why this matters:**
+- Tests that bypass production config can miss critical issues
+- Story 2-10 (rate limiting): Tests without `RATE_LIMIT_ENABLED=true` missed SlowAPI Response parameter requirement
+- Production config often exposes integration issues not caught in unit tests
+- Prevents "works in dev, breaks in prod" scenarios
+
+**Framework-specific requirements** (like SlowAPI Response parameter) are only enforced when production config is enabled. Testing without this config creates a false sense of security.
+
+#### Framework-Specific Requirements
+
+Some frameworks have non-obvious requirements not caught by type checking or linting. These must be validated through testing with production-like configuration:
+
+**SlowAPI (Rate Limiting):**
+- **Requirement**: All endpoints with `@conditional_limit` decorator MUST have `Response` parameter
+- **Why**: SlowAPI injects rate limit headers into the Response object when `RATE_LIMIT_ENABLED=true`
+- **How to validate**: Run integration tests with `RATE_LIMIT_ENABLED=true` environment variable
+- **Example failure**: Story 2-10 missed this requirement, causing 11 endpoints to fail in production
+- **Code pattern**:
+  ```python
+  from slowapi import Limiter
+  from fastapi import Response
+
+  @router.post("/auth/login")
+  @conditional_limit("5/minute")  # ← Requires Response parameter below
+  async def login(
+      credentials: LoginRequest,
+      response: Response,  # ← REQUIRED for SlowAPI
+      db: AsyncSession = Depends(get_async_db)
+  ):
+      # Implementation
+  ```
+
+**FastAPI Dependencies:**
+- Verify all `Depends()` functions return correct types
+- Test authentication dependencies with real tokens
+- Validate dependency injection works in production config
+
+**SQLModel RLS (Row-Level Security):**
+- Verify RLS policies applied correctly
+- Test multi-tenant isolation
+- Validate queries respect company_id filtering
+
+**Lessons Learned:**
+- Story 2-10: SlowAPI Response parameter requirement not documented, causing post-implementation fixes
+- Story 3-0-6: OAuth response format mismatch not caught by type checking
+- Story 3-0-7: Investigation revealed testing gaps that would have prevented these issues
 
 ### CI/CD Requirements
 - [ ] CI pipeline passes (all checks green on GitHub Actions)
@@ -343,7 +429,7 @@ test.describe('Company Management E2E', () => {
 - Preserve production test user: `brownbullforest@gmail.com`
 
 **Available Cleanup Scripts:**
-- `scripts/cleanup_all_test_data.py` - Pattern-based deletion with dry-run
+- `scripts/cleanup_all_test_data.py` - Pattern-based deletion with dry-run (includes Epic 4 tables: transactions, uploads, mapping_templates, 6 aggregate tables)
 - `scripts/cleanup_test_data.py` - Test suite cleanup
 - `scripts/cleanup_keep_only_production.py` - Preserve production user only
 
@@ -425,6 +511,9 @@ python scripts/cleanup_keep_only_production.py
 - Test isolation verified (no database pollution)
 - Edge cases covered
 - Async tests use proper patterns
+- **Author confirms smoke tests passed locally** (`./scripts/smoke-test.sh`)
+- **Production config tested** (if rate-limited endpoints added - `RATE_LIMIT_ENABLED=true`)
+- **Framework requirements validated** (e.g., SlowAPI Response parameter present on `@conditional_limit` endpoints)
 
 **Security:**
 - No hardcoded secrets or API keys

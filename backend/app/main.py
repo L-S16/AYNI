@@ -1,8 +1,9 @@
 import os
 
 import sentry_sdk
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.routing import APIRoute
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.redis import RedisIntegration
@@ -115,3 +116,17 @@ async def health():
     if the application is running. Use /api/v1/health for detailed checks.
     """
     return {"status": "healthy"}
+
+
+@app.get("/metrics")
+async def metrics():
+    """Prometheus metrics endpoint (Story 4.5 - Task 18).
+
+    This endpoint exposes Prometheus metrics for monitoring:
+    - uploads_total: Counter for total uploads by status
+    - rows_processed_total: Counter for total rows processed
+    - upload_processing_duration_seconds: Histogram for processing time
+
+    These metrics can be scraped by Prometheus for observability.
+    """
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)

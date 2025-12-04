@@ -1,0 +1,10 @@
+{
+  "feature_name": "quantity_mean",
+  "model_name": "customer_daily",
+  "is_common": false,
+  "args": [
+    "quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

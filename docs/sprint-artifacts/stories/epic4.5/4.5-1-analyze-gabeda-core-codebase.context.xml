@@ -1,0 +1,193 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4.5</epicId>
+    <storyId>1</storyId>
+    <title>Analyze gabeda_core Codebase</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-02</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4.5/4.5-1-analyze-gabeda-core-codebase.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer integrating gabeda_core into the MasMeCrece backend</asA>
+    <iWant>thoroughly understand the gabeda_core engine architecture, module structure, and the 4-case logic</iWant>
+    <soThat>I can successfully integrate and test the engine in subsequent stories without architectural surprises</soThat>
+    <tasks>
+      <task id="1" status="pending">Document package structure and module inventory (AC: #1)
+        <subtask id="1.1">Create tree visualization of /gabeda_core/src/gabeda/ directory</subtask>
+        <subtask id="1.2">List all 34 modules with their single responsibility</subtask>
+        <subtask id="1.3">Document public exports from each package (__init__.py analysis)</subtask>
+        <subtask id="1.4">Identify key entry point classes: GabedaContext, ConfigManager, ExecutionOrchestrator</subtask>
+      </task>
+      <task id="2" status="pending">Analyze and document module dependencies (AC: #1)
+        <subtask id="2.1">Create import graph showing which modules import which</subtask>
+        <subtask id="2.2">Identify circular dependencies (if any)</subtask>
+        <subtask id="2.3">Document external package dependencies (pandas, numpy, openpyxl)</subtask>
+        <subtask id="2.4">Map the initialization sequence</subtask>
+      </task>
+      <task id="3" status="pending">Deep-dive into 4-case logic (AC: #2)
+        <subtask id="3.1">Read and understand src/gabeda/execution/groupby.py (GroupByProcessor)</subtask>
+        <subtask id="3.2">Document Case 1: Standard Filter - with code example</subtask>
+        <subtask id="3.3">Document Case 2: Filter Using Attributes (KEY INNOVATION)</subtask>
+        <subtask id="3.4">Document Case 3: Attribute with Aggregation</subtask>
+        <subtask id="3.5">Document Case 4: Attribute Composition</subtask>
+        <subtask id="3.6">Document execution order and why Case 2 runs AFTER Case 3</subtask>
+      </task>
+      <task id="4" status="pending">Analyze preprocessing pipeline (AC: #3)
+        <subtask id="4.1">Read src/gabeda/preprocessing/loaders.py - DataLoader capabilities</subtask>
+        <subtask id="4.2">Read src/gabeda/preprocessing/validators.py - validation rules</subtask>
+        <subtask id="4.3">Read src/gabeda/preprocessing/schema.py - SchemaProcessor</subtask>
+        <subtask id="4.4">Read src/gabeda/preprocessing/synthetic.py - SyntheticEnricher</subtask>
+        <subtask id="4.5">Document expected CSV format and required columns</subtask>
+        <subtask id="4.6">Document validation error types</subtask>
+      </task>
+      <task id="5" status="pending">Analyze output and export capabilities (AC: #4)
+        <subtask id="5.1">Read src/gabeda/export/excel.py - ExcelExporter</subtask>
+        <subtask id="5.2">Read src/gabeda/export/formatters.py - formatting options</subtask>
+        <subtask id="5.3">Document output DataFrame schema</subtask>
+        <subtask id="5.4">Document intermediate results access</subtask>
+        <subtask id="5.5">Identify dashboard data needs vs gabeda_core outputs</subtask>
+      </task>
+      <task id="6" status="pending">Analyze core state management (AC: #1, #4)
+        <subtask id="6.1">Read src/gabeda/core/context.py - GabedaContext</subtask>
+        <subtask id="6.2">Read src/gabeda/core/config.py - ConfigManager</subtask>
+        <subtask id="6.3">Read src/gabeda/core/constants.py - system constants</subtask>
+        <subtask id="6.4">Document engine initialization with backend data</subtask>
+      </task>
+      <task id="7" status="pending">Verify dependencies and compatibility (AC: #5)
+        <subtask id="7.1">Read gabeda_core/pyproject.toml for exact dependency versions</subtask>
+        <subtask id="7.2">Compare with backend/pyproject.toml for conflicts</subtask>
+        <subtask id="7.3">Test import in isolated Python 3.11 environment</subtask>
+        <subtask id="7.4">Document any dependency conflicts or version mismatches</subtask>
+      </task>
+      <task id="8" status="pending">Analyze existing tests and notebooks (AC: #6)
+        <subtask id="8.1">Review gabeda_core/tests/ structure and coverage</subtask>
+        <subtask id="8.2">Review gabeda_core/notebooks/ for working examples</subtask>
+        <subtask id="8.3">Document test data formats used in existing tests</subtask>
+        <subtask id="8.4">Identify sample data for Story 4.5-2</subtask>
+      </task>
+      <task id="9" status="pending">Create architecture document deliverable (AC: #1, #2, #3, #4)
+        <subtask id="9.1">Write docs/sprint-artifacts/stories/epic4.5/gabeda-core-architecture.md</subtask>
+        <subtask id="9.2">Include all diagrams (package structure, data flow, dependency graph)</subtask>
+        <subtask id="9.3">Include code examples for each 4-case type</subtask>
+        <subtask id="9.4">Include configuration examples for backend integration</subtask>
+      </task>
+      <task id="10" status="pending">Create integration recommendations (AC: #6)
+        <subtask id="10.1">Write integration approach recommendation (wrapper service pattern)</subtask>
+        <subtask id="10.2">Document risks with probability and mitigation</subtask>
+        <subtask id="10.3">Estimate complexity for remaining Epic 4.5 stories</subtask>
+        <subtask id="10.4">List test data requirements for Story 4.5-2</subtask>
+        <subtask id="10.5">Update story completion notes with findings summary</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1">Given the gabeda_core codebase exists at /gabeda_core/, When I complete the analysis, Then an architecture document is created in docs/sprint-artifacts/stories/epic4.5/ containing: package structure visualization (all 6 packages, 34 modules), module dependency graph, entry points for backend integration, data flow diagram from CSV input to processed output</ac>
+    <ac id="2">Given gabeda_core has a 4-case logic engine, When I analyze the GroupByProcessor, Then I document: the 4 cases with examples from actual code, execution order and dependencies between cases, how Case 2 (filters using attributes) works - the KEY INNOVATION, performance characteristics and limitations</ac>
+    <ac id="3">Given gabeda_core has preprocessing capabilities, When I analyze the preprocessing package, Then I document: DataLoader capabilities and CSV format requirements, DataValidator validation rules and error handling, SchemaProcessor column mapping and type conversion, SyntheticEnricher auto-infer capabilities for missing columns, expected input format and required columns</ac>
+    <ac id="4">Given gabeda_core outputs processed data, When I analyze the output path, Then I document: output data structure (DataFrame schema, column names), export capabilities (ExcelExporter, custom formatters), how to access raw results vs aggregated results, data types and formats for dashboard consumption</ac>
+    <ac id="5">Given gabeda_core may have external dependencies, When I analyze dependencies, Then I create a capability matrix documenting: Python version requirements (>=3.9), required packages and versions (pandas >=2.1.0, numpy >=1.24.0, openpyxl >=3.1.0), optional dependencies, compatibility with current backend Python version (3.11+), any conflicts with existing backend packages</ac>
+    <ac id="6">Given the analysis is complete, When I summarize findings, Then I provide: a clear recommendation for integration approach (wrapper service vs direct import), identified risks and mitigation strategies, estimated complexity for Stories 4.5-2 through 4.5-6, test data requirements for Story 4.5-2</ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/architecture.md" title="MasMeCrece Architecture Document" section="CSV Processing Engine" snippet="ADR-005: gabeda_core for CSV Processing. Existing gabeda_core library implements 4-case analytics logic. Single-loop execution for performance. Python >=3.9 requirement." />
+      <doc path="docs/architecture.md" title="MasMeCrece Architecture Document" section="Backend ↔ gabeda_core Integration" snippet="Integration via Python package import. CSV file → Validation → gabeda_core processing → Database. Uses DataLoader, DataValidator, SchemaProcessor, SyntheticEnricher from gabeda.preprocessing." />
+      <doc path="docs/sprint-change-proposal-2025-12-02.md" title="Sprint Change Proposal: gabeda_core Integration" section="Recommended Approach" snippet="Create Epic 4.5 for gabeda_core integration. Clean separation: Epic 4 (raw data) → Epic 4.5 (enrichment) → Epic 5 (dashboards). Engine deserves dedicated study, testing, and optimization." />
+      <doc path="gabeda_core/README.md" title="GabeDA Core README" section="Features" snippet="4-Case Logic Engine: Case 1 (Standard filters), Case 2 (Filters using attributes - KEY INNOVATION), Case 3 (Attribute aggregation), Case 4 (Attribute composition). Single-loop execution. Feature calculation. Excel export." />
+      <doc path="gabeda_core/INTEGRATION_GUIDE.md" title="Integration Guide" section="Django Backend Integration" snippet="Create service layer with AnalyticsService class. Use GabedaContext, ConfigManager, ExecutionOrchestrator. Execute models and export to Excel." />
+      <doc path="gabeda_core/.claude/skills/gabeda_architect/references/4_case_logic.md" title="4-Case Logic Reference" section="The Four Cases" snippet="GroupByProcessor implements single-loop execution with 4 distinct cases. Case 2 is KEY INNOVATION - enabling filters to use aggregated attributes as inputs. Execution order: Case 1 → Case 3 → Case 4 → Case 2 (after attributes available)." />
+      <doc path="gabeda_core/.claude/skills/gabeda_architect/references/module_reference.md" title="Module Reference" section="Package Structure" snippet="34 modules in 6 packages: utils (7), core (5), preprocessing (5), features (4), execution (5), export (2). Single Responsibility Principle. 197 tests, 85% code coverage." />
+      <doc path="gabeda_core/.claude/skills/gabeda_architect/references/data_flow_pipeline.md" title="Data Flow Pipeline" section="Standard Flow" snippet="CSV → DataLoader → SchemaProcessor → SyntheticEnricher → FeatureStore → DependencyResolver → ModelExecutor → ExcelExporter. Each model receives exactly 1 input dataframe." />
+    </docs>
+    <code>
+      <file path="gabeda_core/src/gabeda/core/context.py" kind="core" symbol="GabedaContext" reason="Central state manager - key entry point for backend integration" />
+      <file path="gabeda_core/src/gabeda/core/config.py" kind="core" symbol="ConfigManager" reason="Configuration handling - needed to initialize engine with backend settings" />
+      <file path="gabeda_core/src/gabeda/execution/orchestrator.py" kind="execution" symbol="ExecutionOrchestrator" reason="Multi-model pipeline orchestrator - main execution entry point" />
+      <file path="gabeda_core/src/gabeda/execution/groupby.py" kind="execution" symbol="GroupByProcessor" reason="4-case logic implementation - CRITICAL module for understanding engine behavior" />
+      <file path="gabeda_core/src/gabeda/preprocessing/loaders.py" kind="preprocessing" symbol="DataLoader" reason="CSV loading capabilities - needed to understand input requirements" />
+      <file path="gabeda_core/src/gabeda/preprocessing/validators.py" kind="preprocessing" symbol="DataValidator" reason="Data validation rules - affects how backend validates uploaded CSVs" />
+      <file path="gabeda_core/src/gabeda/preprocessing/schema.py" kind="preprocessing" symbol="SchemaProcessor" reason="Column mapping and type conversion - integrates with backend mapping templates" />
+      <file path="gabeda_core/src/gabeda/preprocessing/synthetic.py" kind="preprocessing" symbol="SyntheticEnricher" reason="Auto-infer missing columns - may reduce required user mappings" />
+      <file path="gabeda_core/src/gabeda/features/store.py" kind="features" symbol="FeatureStore" reason="Feature definitions registration - needed for custom features" />
+      <file path="gabeda_core/src/gabeda/features/resolver.py" kind="features" symbol="DependencyResolver" reason="DFS dependency resolution - determines execution order" />
+      <file path="gabeda_core/src/gabeda/export/excel.py" kind="export" symbol="ExcelExporter" reason="Excel export with formatting - may not be needed for dashboard API" />
+      <file path="backend/app/services/aggregation_service.py" kind="service" symbol="AggregationService" reason="Current aggregation service - will connect to gabeda_core enriched data" />
+      <file path="backend/app/workers/tasks.py" kind="worker" symbol="process_csv_task" reason="Celery CSV processing task - integration point for gabeda_core" />
+    </code>
+    <dependencies>
+      <python version=">=3.9" backend_version="3.11+" compatible="true">
+        <package name="pandas" required=">=2.1.0" note="Data manipulation core" />
+        <package name="numpy" required=">=1.24.0" note="Numerical operations" />
+        <package name="openpyxl" required=">=3.1.0" note="Excel export functionality" />
+      </python>
+      <notes>
+        - gabeda_core requires Python >=3.9, backend uses 3.11+ - COMPATIBLE
+        - All core dependencies (pandas, numpy) already in backend - NO CONFLICTS expected
+        - openpyxl may be new - needs verification in backend/pyproject.toml
+      </notes>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint source="architecture.md" type="pattern">MANDATORY: Set RLS context on every request before database queries</constraint>
+    <constraint source="architecture.md" type="pattern">Celery tasks must set set_tenant_context() before database operations</constraint>
+    <constraint source="architecture.md" type="pattern">Use @company_rate_limit decorator on processing endpoints</constraint>
+    <constraint source="architecture.md" type="pattern">Structured logging with tenant_id context required</constraint>
+    <constraint source="story-4-5-1" type="security">Demo company check - block demo accounts from certain operations</constraint>
+    <constraint source="story" type="deliverable">Architecture document must be created at docs/sprint-artifacts/stories/epic4.5/gabeda-core-architecture.md</constraint>
+    <constraint source="story" type="deliverable">Document all 6 packages, 34 modules with single responsibility</constraint>
+    <constraint source="story" type="analysis">NO code modifications to gabeda_core - analysis only (code mods in Story 4.5-3)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="GabedaContext" kind="class" signature="GabedaContext(config_manager: ConfigManager)" path="gabeda_core/src/gabeda/core/context.py">
+      Central state management for execution. Holds data_in, agg_results, and configuration.
+    </interface>
+    <interface name="ConfigManager" kind="class" signature="ConfigManager(user_config: Dict[str, Any])" path="gabeda_core/src/gabeda/core/config.py">
+      Configuration handling. Accepts model definitions, features, groupby settings.
+    </interface>
+    <interface name="ExecutionOrchestrator" kind="class" signature="ExecutionOrchestrator(context: GabedaContext)" path="gabeda_core/src/gabeda/execution/orchestrator.py">
+      Multi-model pipeline orchestration. Methods: execute_all(), execute_model(name).
+    </interface>
+    <interface name="GroupByProcessor" kind="class" signature="GroupByProcessor()" path="gabeda_core/src/gabeda/execution/groupby.py">
+      4-case logic processor. Method: process() - orchestrates all 4 cases in single loop.
+    </interface>
+    <interface name="DataLoader" kind="class" signature="DataLoader()" path="gabeda_core/src/gabeda/preprocessing/loaders.py">
+      CSV loading. Method: load_csv(file_path) -> DataFrame.
+    </interface>
+    <interface name="DataValidator" kind="class" signature="DataValidator()" path="gabeda_core/src/gabeda/preprocessing/validators.py">
+      Data validation. Methods: validate_all(), validate_row_level_required_fields().
+    </interface>
+    <interface name="SchemaProcessor" kind="class" signature="SchemaProcessor()" path="gabeda_core/src/gabeda/preprocessing/schema.py">
+      Column mapping. Method: process_schema(df, mapping_template) -> ProcessedResult.
+    </interface>
+    <interface name="SyntheticEnricher" kind="class" signature="SyntheticEnricher(synthetic_model_name: str)" path="gabeda_core/src/gabeda/preprocessing/synthetic.py">
+      Auto-infer missing columns. Method: enrich(data: DataFrame) -> DataFrame.
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      gabeda_core has 197 unit tests with 85% code coverage. Testing follows pytest conventions.
+      Utils package has highest coverage at 92% (88 tests). All validation rules have 100% coverage.
+      Backend testing follows pytest + pytest-asyncio pattern with 70% coverage target, 90% for critical paths.
+      Story 4.5-1 is analysis-only - no new tests written. Story 4.5-2 will create standalone test suite.
+    </standards>
+    <locations>
+      <location>gabeda_core/tests/</location>
+      <location>gabeda_core/notebooks/</location>
+      <location>backend/tests/</location>
+    </locations>
+    <ideas>
+      <idea acRef="1,2">Verify package structure matches documented 34 modules in 6 packages</idea>
+      <idea acRef="2">Validate 4-case logic by tracing execution through GroupByProcessor.process()</idea>
+      <idea acRef="3">Test preprocessing pipeline with sample CSV to understand transformations</idea>
+      <idea acRef="5">Create import test in Python 3.11 to verify dependency compatibility</idea>
+      <idea acRef="6">Run existing notebooks to validate engine produces expected outputs</idea>
+    </ideas>
+  </tests>
+</story-context>

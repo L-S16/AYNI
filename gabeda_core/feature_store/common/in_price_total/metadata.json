@@ -1,0 +1,10 @@
+{
+  "feature_name": "in_price_total",
+  "model_name": "common",
+  "is_common": true,
+  "args": [
+    "in_price_total"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

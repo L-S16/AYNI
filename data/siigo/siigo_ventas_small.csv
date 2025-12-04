@@ -1,0 +1,51 @@
+fecha_documento,hora,punto_venta,tipo_documento,numero_documento,nit,cliente,cod_producto,producto,categoria,cantidad,valor_unitario,valor_neto,iva_19,valor_total,medio_pago,vendedor,estado
+2024-01-15,09:20,PV-002 Sucursal Mall,FV,732962,36.980.190-2,Andrés Fuentes Araya,ART1019,Yogurt Natural,Lácteos,4,"3.013,00","12.052,00","2.289,88","14.341,88",Transferencia,vendedor2@tienda.cl,Activo
+2024-01-15,15:41,PV-003 Kiosco Centro,FV,470039,82.434.871-5,Claudia Silva Espinoza,ART5880,Mantequilla,Lácteos,1,"1.454,00","1.454,00","276,26","1.730,26",Transferencia,vendedor2@tienda.cl,Activo
+2024-01-24,11:22,PV-003 Kiosco Centro,BOL,135384,66666666-6,Consumidor Final,ART7715,Toallas Húmedas,Cuidado Personal,3,"8.100,00","24.300,00","4.617,00","28.917,00",Tarjeta Débito,vendedor2@tienda.cl,Activo
+2024-02-01,20:34,PV-004 Local Barrio,BOL,624320,66666666-6,Consumidor Final,ART7680,Yogurt Griego,Lácteos,5,"2.256,00","11.280,00","2.143,20","13.423,20",Efectivo,vendedor1@tienda.cl,Activo
+2024-02-12,17:34,PV-002 Sucursal Mall,FV,205159,84.330.724-8,Andrés Martínez Bravo,ART5811,Bolsas de Basura,Limpieza,4,"2.314,00","9.256,00","1.758,64","11.014,64",Transferencia,cajero1@tienda.cl,Activo
+2024-02-13,19:59,PV-001 Tienda Principal,BOL,811013,66666666-6,Consumidor Final,ART4322,Pisco Especial,Bebidas,1,"6.882,00","6.882,00","1.307,58","8.189,58",Efectivo,vendedor1@tienda.cl,Activo
+2024-02-21,15:36,PV-004 Local Barrio,FV,426483,63.233.477-K,José Fuentes Morales,ART6995,Cloro 1L,Limpieza,4,"3.736,00","14.944,00","2.839,36","17.783,36",Transferencia,vendedor1@tienda.cl,Activo
+2024-02-21,17:59,PV-002 Sucursal Mall,FV,850610,36.623.071-8,Constanza Morales García,ART7607,Desinfectante,Limpieza,2,"3.304,00","6.608,00","1.255,52","7.863,52",Mixto,vendedor3@tienda.cl,Activo
+2024-02-23,13:50,PV-003 Kiosco Centro,BOL,593570,66666666-6,Consumidor Final,ART5086,Mantequilla,Lácteos,2,"930,00","1.860,00","353,40","2.213,40",Transferencia,vendedor2@tienda.cl,Activo
+2024-02-25,16:14,PV-002 Sucursal Mall,BOL,475024,66666666-6,Consumidor Final,ART3947,Atún en Agua,Alimentos,4,"1.625,00","6.500,00","1.235,00","7.735,00",Transferencia,vendedor1@tienda.cl,Activo
+2024-02-25,19:59,PV-002 Sucursal Mall,BOL,423393,66666666-6,Consumidor Final,ART2233,Esponjas Pack,Limpieza,2,"1.017,00","2.034,00","386,46","2.420,46",Mixto,cajero1@tienda.cl,Activo
+2024-03-11,17:01,PV-002 Sucursal Mall,FV,272470,65.259.754-8,María Soto Rodríguez,ART8785,Toallas Húmedas,Cuidado Personal,3,"2.078,00","6.234,00","1.184,46","7.418,46",Tarjeta Crédito,cajero1@tienda.cl,Activo
+2024-03-11,12:55,PV-002 Sucursal Mall,FV,984005,89.657.452-3,Jorge Martínez Muñoz,ART5978,Coca-Cola 1.5L,Bebidas,1,"7.143,00","7.143,00","1.357,17","8.500,17",Tarjeta Crédito,vendedor2@tienda.cl,Activo
+2024-03-20,14:08,PV-001 Tienda Principal,FV,789776,35.985.476-5,Catalina González Pérez,ART4494,Shampoo 400ml,Cuidado Personal,3,"10.967,00","32.901,00","6.251,19","39.152,19",Tarjeta Crédito,vendedor3@tienda.cl,Activo
+2024-03-23,21:03,PV-004 Local Barrio,BOL,736700,66666666-6,Consumidor Final,ART9182,Cloro 1L,Limpieza,3,"4.741,00","14.223,00","2.702,37","16.925,37",Mixto,vendedor1@tienda.cl,Activo
+2024-03-23,10:54,PV-001 Tienda Principal,BOL,378079,66666666-6,Consumidor Final,ART5202,Detergente Líquido,Limpieza,1,"5.295,00","5.295,00","1.006,05","6.301,05",Transferencia,vendedor2@tienda.cl,Activo
+2024-04-07,13:43,PV-001 Tienda Principal,FV,428680,99.978.038-5,Carlos Soto Fuentes,ART2634,Pasta Dental,Cuidado Personal,4,"9.777,00","39.108,00","7.430,52","46.538,52",Mixto,vendedor1@tienda.cl,Activo
+2024-04-18,21:17,PV-003 Kiosco Centro,FV,739345,55.088.711-8,Luis Torres Martínez,ART4427,Lavalozas 750ml,Limpieza,1,"4.328,00","4.328,00","822,32","5.150,32",Mixto,vendedor3@tienda.cl,Activo
+2024-04-19,13:28,PV-001 Tienda Principal,FV,693305,23.570.172-3,Sandra Araya García,ART3473,Queso Gauda,Lácteos,3,"1.806,00","5.418,00","1.029,42","6.447,42",Transferencia,vendedor1@tienda.cl,Activo
+2024-04-30,18:05,PV-004 Local Barrio,FV,793566,51.499.836-1,Rosa Vera Rodríguez,ART7409,Bebida Energética,Bebidas,1,"5.641,00","5.641,00","1.071,79","6.712,79",Efectivo,vendedor3@tienda.cl,Activo
+2024-05-05,18:59,PV-004 Local Barrio,FV,858556,97.921.551-7,Macarena Valenzuela Tapia,ART3701,Yogurt Natural,Lácteos,2,"1.257,00","2.514,00","477,66","2.991,66",Efectivo,vendedor2@tienda.cl,Activo
+2024-06-14,10:28,PV-003 Kiosco Centro,BOL,327346,66666666-6,Consumidor Final,ART4086,Jabón Líquido,Cuidado Personal,1,"2.239,00","2.239,00","425,41","2.664,41",Efectivo,vendedor1@tienda.cl,Activo
+2024-06-15,15:13,PV-003 Kiosco Centro,FV,000549,38.836.177-8,Catalina Torres Bravo,ART7114,Yogurt Griego,Lácteos,1,"1.776,00","1.776,00","337,44","2.113,44",Transferencia,cajero1@tienda.cl,Activo
+2024-06-23,17:53,PV-002 Sucursal Mall,FV,753274,77.960.257-5,Javiera González Bravo,ART5333,Shampoo 400ml,Cuidado Personal,2,"4.350,00","8.700,00","1.653,00","10.353,00",Efectivo,vendedor3@tienda.cl,Activo
+2024-07-01,18:56,PV-004 Local Barrio,FV,536393,40.696.292-K,Daniela Soto Valenzuela,ART5496,Néctar Durazno,Bebidas,1,"1.884,00","1.884,00","357,96","2.241,96",Tarjeta Crédito,vendedor3@tienda.cl,Activo
+2024-07-07,13:17,PV-002 Sucursal Mall,FV,930794,81.067.734-1,María Fuentes Bravo,ART1986,Leche Entera 1L,Alimentos,2,"2.167,00","4.334,00","823,46","5.157,46",Tarjeta Débito,vendedor2@tienda.cl,Activo
+2024-07-12,14:22,PV-002 Sucursal Mall,FV,000654,18.242.940-6,Pablo Fuentes García,ART1481,Leche Descremada,Lácteos,3,"2.617,00","7.851,00","1.491,69","9.342,69",Mixto,vendedor2@tienda.cl,Activo
+2024-07-29,21:15,PV-003 Kiosco Centro,FV,791593,41.747.938-4,Ricardo Garrido Bravo,ART9735,Leche Descremada,Lácteos,3,"3.042,00","9.126,00","1.733,94","10.859,94",Mixto,vendedor2@tienda.cl,Activo
+2024-07-31,18:10,PV-002 Sucursal Mall,BOL,663795,66666666-6,Consumidor Final,ART6957,Desodorante,Cuidado Personal,3,"7.648,00","22.944,00","4.359,36","27.303,36",Mixto,vendedor1@tienda.cl,Activo
+2024-07-31,14:37,PV-004 Local Barrio,FV,279322,78.485.701-8,Jorge López Espinoza,ART3544,Crema 200ml,Lácteos,5,"896,00","4.480,00","851,20","5.331,20",Efectivo,vendedor3@tienda.cl,Activo
+2024-08-10,20:32,PV-001 Tienda Principal,FV,603142,60.559.164-7,Diego Pérez Vera,ART8703,Jugo Naranja 1L,Bebidas,5,"7.419,00","37.095,00","7.048,05","44.143,05",Tarjeta Crédito,vendedor1@tienda.cl,Activo
+2024-08-17,10:24,PV-001 Tienda Principal,FV,252771,11.308.931-8,Pablo Díaz Soto,ART3977,Aceite Vegetal,Alimentos,4,"2.004,00","8.016,00","1.523,04","9.539,04",Tarjeta Débito,vendedor1@tienda.cl,Activo
+2024-09-07,14:12,PV-003 Kiosco Centro,FV,455346,83.915.729-0,Miguel Silva Morales,ART5434,Jugo Naranja 1L,Bebidas,4,"4.166,00","16.664,00","3.166,16","19.830,16",Tarjeta Crédito,vendedor3@tienda.cl,Activo
+2024-09-14,10:54,PV-003 Kiosco Centro,FV,792352,94.293.997-3,Pablo Hernández Morales,ART4301,Pasta Dental,Cuidado Personal,5,"3.034,00","15.170,00","2.882,30","18.052,30",Efectivo,vendedor1@tienda.cl,Activo
+2024-09-15,20:26,PV-001 Tienda Principal,BOL,191466,66666666-6,Consumidor Final,ART1887,Yogurt Natural,Lácteos,4,"1.279,00","5.116,00","972,04","6.088,04",Efectivo,vendedor2@tienda.cl,Activo
+2024-09-25,21:40,PV-004 Local Barrio,FV,545126,81.276.403-9,Jorge García López,ART9838,Azúcar Blanca,Alimentos,4,"2.306,00","9.224,00","1.752,56","10.976,56",Mixto,vendedor2@tienda.cl,Activo
+2024-09-26,20:55,PV-004 Local Barrio,FV,666578,18.925.052-5,Martín Bravo Hernández,ART1204,Leche Entera 1L,Alimentos,5,"3.847,00","19.235,00","3.654,65","22.889,65",Transferencia,cajero1@tienda.cl,Activo
+2024-10-01,11:18,PV-004 Local Barrio,FV,293323,33.936.613-6,Javiera López Reyes,ART6570,Vino Tinto Reserva,Bebidas,5,"1.939,00","9.695,00","1.842,05","11.537,05",Mixto,cajero1@tienda.cl,Activo
+2024-10-02,17:57,PV-003 Kiosco Centro,FV,064971,36.503.498-2,Diego Pérez Silva,ART8841,Yogurt Natural,Lácteos,1,"2.881,00","2.881,00","547,39","3.428,39",Mixto,vendedor3@tienda.cl,Activo
+2024-10-04,16:46,PV-002 Sucursal Mall,BOL,587435,66666666-6,Consumidor Final,ART8748,Leche Entera 1L,Alimentos,2,"4.239,00","8.478,00","1.610,82","10.088,82",Tarjeta Débito,cajero1@tienda.cl,Activo
+2024-10-10,14:58,PV-001 Tienda Principal,FV,173952,55.647.771-K,Miguel Hernández Jara,ART9613,Jabón Líquido,Cuidado Personal,3,"5.220,00","15.660,00","2.975,40","18.635,40",Efectivo,vendedor2@tienda.cl,Activo
+2024-10-10,16:33,PV-002 Sucursal Mall,FV,525567,51.509.949-2,Daniela González Garrido,ART1175,Pañales Talla M,Cuidado Personal,1,"4.766,00","4.766,00","905,54","5.671,54",Tarjeta Crédito,vendedor3@tienda.cl,Activo
+2024-10-11,14:18,PV-002 Sucursal Mall,FV,358733,58.755.202-7,Luis García Reyes,ART7781,Jabón Líquido,Cuidado Personal,5,"2.449,00","12.245,00","2.326,55","14.571,55",Transferencia,vendedor3@tienda.cl,Activo
+2024-10-24,16:27,PV-003 Kiosco Centro,FV,953173,68.847.464-7,Diego Valenzuela Tapia,ART1919,Lavalozas 750ml,Limpieza,4,"2.697,00","10.788,00","2.049,72","12.837,72",Efectivo,cajero1@tienda.cl,Activo
+2024-10-25,17:39,PV-003 Kiosco Centro,FV,180265,68.702.123-1,Valentina González Reyes,ART5213,Pisco Especial,Bebidas,2,"7.776,00","15.552,00","2.954,88","18.506,88",Mixto,vendedor2@tienda.cl,Activo
+2024-10-29,17:39,PV-003 Kiosco Centro,FV,535735,19.593.704-4,María Silva Vera,ART9763,Jugo Naranja 1L,Bebidas,5,"1.854,00","9.270,00","1.761,30","11.031,30",Transferencia,vendedor3@tienda.cl,Activo
+2024-11-05,14:26,PV-002 Sucursal Mall,BOL,469299,66666666-6,Consumidor Final,ART8036,Desinfectante,Limpieza,2,"4.132,00","8.264,00","1.570,16","9.834,16",Mixto,cajero1@tienda.cl,Activo
+2024-11-17,17:50,PV-002 Sucursal Mall,FV,124000,61.672.516-5,José Muñoz Núñez,ART1747,Bolsas de Basura,Limpieza,3,"4.429,00","13.287,00","2.524,53","15.811,53",Tarjeta Débito,vendedor1@tienda.cl,Activo
+2024-11-20,15:04,PV-001 Tienda Principal,FV,414595,53.232.801-2,Daniela López Rodríguez,ART5050,Mermelada Frutilla,Alimentos,4,"3.163,00","12.652,00","2.403,88","15.055,88",Tarjeta Débito,vendedor1@tienda.cl,Activo
+2024-11-26,15:24,PV-003 Kiosco Centro,FV,945611,37.444.874-9,Rosa Silva Contreras,ART7681,Mermelada Frutilla,Alimentos,2,"4.128,00","8.256,00","1.568,64","9.824,64",Transferencia,cajero1@tienda.cl,Activo

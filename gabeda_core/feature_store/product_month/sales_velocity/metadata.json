@@ -1,0 +1,11 @@
+{
+  "feature_name": "sales_velocity",
+  "model_name": "product_month",
+  "is_common": false,
+  "args": [
+    "quantity",
+    "dt_date"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

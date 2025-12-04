@@ -1,0 +1,10 @@
+{
+  "feature_name": "quantity",
+  "model_name": "manual_save_test",
+  "is_common": false,
+  "args": [
+    "in_quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

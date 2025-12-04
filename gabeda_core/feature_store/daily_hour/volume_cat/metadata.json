@@ -1,0 +1,10 @@
+{
+  "feature_name": "volume_cat",
+  "model_name": "daily_hour",
+  "is_common": false,
+  "args": [
+    "in_quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

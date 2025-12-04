@@ -1,0 +1,10 @@
+{
+  "feature_name": "weekday_name",
+  "model_name": "daily_hour",
+  "is_common": false,
+  "args": [
+    "dt_weekday_name"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

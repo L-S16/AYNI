@@ -1,0 +1,10 @@
+{
+  "feature_name": "preferred_shopping_day",
+  "model_name": "customer_profile",
+  "is_common": false,
+  "args": [
+    "dt_weekday_name"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

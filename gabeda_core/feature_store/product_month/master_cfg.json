@@ -1,0 +1,22 @@
+{
+  "model_name": "product_month",
+  "model_seq": [
+    "total_units_sold",
+    "total_revenue",
+    "sales_velocity",
+    "product_lifecycle_stage",
+    "inventory_turnover_rate",
+    "cross_sell_frequency"
+  ],
+  "group_by": [
+    "product_id",
+    "dt_year",
+    "dt_month"
+  ],
+  "row_id": "in_trans_id",
+  "input_dataset_name": "transactions_filters",
+  "ext_cols": {
+    "dict": {},
+    "list": []
+  }
+}

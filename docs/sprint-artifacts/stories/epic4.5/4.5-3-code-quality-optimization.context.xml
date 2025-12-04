@@ -1,0 +1,116 @@
+<story-context id="4.5-3-code-quality-optimization" v="1.0">
+  <metadata>
+    <epicId>4.5</epicId>
+    <storyId>3</storyId>
+    <title>Code Quality &amp; Optimization</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-02</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4.5/4.5-3-code-quality-optimization.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer integrating gabeda_core into the MasMeCrece backend</asA>
+    <iWant>apply project Python standards (type hints, linting, optimization) to gabeda_core and fix known issues</iWant>
+    <soThat>the engine is clean, maintainable, Python 3.11+ compatible, and ready for seamless backend integration in Story 4.5-4</soThat>
+    <tasks>
+      <task id="1" priority="critical">Fix matplotlib import blocker at groupby.py:10 - Remove unused `from matplotlib.pylab import f`</task>
+      <task id="2">Set up ruff configuration matching backend (E, W, F, I, B, C4, UP, ARG001, T201)</task>
+      <task id="3">Fix all ruff linting errors across gabeda_core/src/</task>
+      <task id="4">Replace print statements with structured logging using get_logger()</task>
+      <task id="5">Add type hints to public API (GabedaContext, ConfigManager, GroupByProcessor, ModelExecutor, DataLoader, DataValidator, DependencyResolver)</task>
+      <task id="6">Run mypy validation and fix type errors</task>
+      <task id="7">Apply Python 3.11+ compatibility fixes (datetime.utcnow → datetime.now(timezone.utc), List[] → list[])</task>
+      <task id="8">Performance review of groupby.py process_group() and resolver.py DFS</task>
+      <task id="9">Remove dead code and unused imports</task>
+      <task id="10">Final validation - run Story 4.5-2 test suite, verify no regressions</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1" priority="critical">Fix matplotlib Import Issue - gabeda_core imports successfully without matplotlib, tests unblocked</criterion>
+    <criterion id="AC2">Ruff Linting Compliance - Zero errors for E, W, F, I, B, C4, UP, T201 rules</criterion>
+    <criterion id="AC3">Type Hints Added - All public API functions typed, mypy passes with zero errors, py.typed marker present</criterion>
+    <criterion id="AC4">Python 3.11+ Compatibility - No deprecated datetime.utcnow(), use list[] not List[], use X | None not Optional[X]</criterion>
+    <criterion id="AC5">Logging Standardization - All print() replaced with logger calls, log levels appropriate</criterion>
+    <criterion id="AC6">Performance Bottleneck Review - Identify O(n²) patterns, document performance, optimize at least 1 bottleneck</criterion>
+    <criterion id="AC7">Dead Code Removal - All unused imports removed, no commented-out code</criterion>
+    <criterion id="AC8">Test Suite Validation - All Story 4.5-2 tests pass, improved pass rate, no 4-case logic regressions</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/gabeda-core/architecture.md" title="gabeda_core Architecture" section="Package Structure, 4-Case Logic" snippet="6 packages, 34 modules. Core 4-case logic in groupby.py. Known issue: unused matplotlib import at line 10 causes import failure."/>
+      <doc path="docs/gabeda-core/module-map.md" title="Module Dependency Map" section="Import Hierarchy" snippet="Layer 0: utils (no deps) → Layer 1: core → Layer 2: features, preprocessing, export → Layer 3: execution. TYPE_CHECKING trick for circular imports."/>
+      <doc path="docs/sprint-artifacts/stories/epic4.5/tech-spec-epic-4.5.md" title="Epic 4.5 Tech Spec" section="Known Issues, Code Quality" snippet="Story 4.5-3 fixes matplotlib import, applies project Python standards, adds type hints. Deliverables: Clean code, optimization report."/>
+      <doc path="backend/pyproject.toml" title="Backend Ruff Configuration" section="tool.ruff.lint" snippet="Rules: E, W, F, I, B, C4, UP, ARG001, T201. Ignore E501, B008, W191, B904. Python 3.10+ target."/>
+      <doc path="gabeda_core/pyproject.toml" title="gabeda_core Configuration" section="tool.black, tool.mypy" snippet="Uses black line-length 100, mypy python 3.9, flake8 (replace with ruff). py.typed marker configured."/>
+    </docs>
+    <code>
+      <file path="gabeda_core/src/gabeda/execution/groupby.py" kind="module" symbol="GroupByProcessor" lines="1-50" reason="CRITICAL: Line 10 has unused matplotlib import. Contains 4-case logic - preserve functionality during cleanup."/>
+      <file path="gabeda_core/src/gabeda/execution/executor.py" kind="module" symbol="ModelExecutor" reason="Needs type hints for public API. Coordinates model execution."/>
+      <file path="gabeda_core/src/gabeda/core/context.py" kind="module" symbol="GabedaContext" lines="1-80" reason="Central state manager. Already has some type hints, verify completeness."/>
+      <file path="gabeda_core/src/gabeda/core/config.py" kind="module" symbol="ConfigManager" reason="Configuration handling. Needs type hints for public methods."/>
+      <file path="gabeda_core/src/gabeda/preprocessing/loaders.py" kind="module" symbol="DataLoader" reason="CSV/Excel loading. Needs type hints."/>
+      <file path="gabeda_core/src/gabeda/preprocessing/validators.py" kind="module" symbol="DataValidator" reason="Data validation. Needs type hints."/>
+      <file path="gabeda_core/src/gabeda/features/resolver.py" kind="module" symbol="DependencyResolver" lines="1-60" reason="DFS dependency resolution. Has type hints but verify completeness. Check algorithm efficiency."/>
+      <file path="gabeda_core/src/gabeda/utils/logger.py" kind="module" symbol="get_logger, setup_logging" reason="Logging utilities. Reference for print → logger conversion pattern."/>
+      <file path="gabeda_core/src/gabeda/__init__.py" kind="module" symbol="public exports" reason="Verify all exported classes are properly typed."/>
+    </code>
+    <dependencies>
+      <python>
+        <package name="gabeda_core" version="requires-python &gt;=3.9" note="Target Python 3.10+ to match backend"/>
+        <package name="pandas" version="&gt;=2.1.0"/>
+        <package name="numpy" version="&gt;=1.24.0"/>
+        <package name="openpyxl" version="&gt;=3.1.0" note="Only for Excel export, skip for API-only"/>
+        <package name="typing-extensions" version="&gt;=4.5.0"/>
+      </python>
+      <dev>
+        <package name="ruff" version="&gt;=0.2.2" note="Add to gabeda_core, matching backend config"/>
+        <package name="mypy" version="&gt;=1.0.0"/>
+        <package name="pytest" version="&gt;=7.4.0"/>
+        <package name="black" version="&gt;=23.0.0" note="Keep existing, ruff handles linting"/>
+      </dev>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="preserve-logic">DO NOT modify 4-case logic in GroupByProcessor - only fix imports, add types, improve logging</constraint>
+    <constraint type="ruff-config">Match backend ruff rules: E, W, F, I, B, C4, UP, ARG001, T201. Ignore E501, B008, W191, B904</constraint>
+    <constraint type="type-hints">Use Python 3.9+ syntax with `from __future__ import annotations`. Prefer list[] over List[], X | None over Optional[X]</constraint>
+    <constraint type="logging">Replace print() with logger calls. Use get_logger(__name__) pattern from utils/logger.py</constraint>
+    <constraint type="python-compat">Target Python 3.10+ (backend minimum). No datetime.utcnow() - use datetime.now(timezone.utc)</constraint>
+    <constraint type="testing">Run Story 4.5-2 test suite after each major change. No regressions allowed in 4-case logic.</constraint>
+    <constraint type="commits">Commit after each task for easy revert. Task 1 (matplotlib fix) MUST be first.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="get_logger" kind="function" signature="get_logger(name: str) -&gt; logging.Logger" path="gabeda_core/src/gabeda/utils/logger.py">Standard logging factory. Use for all print replacement.</interface>
+    <interface name="GabedaContext" kind="class" signature="class GabedaContext(user_config: Dict[str, Any])" path="gabeda_core/src/gabeda/core/context.py">Central state management. Primary public API class.</interface>
+    <interface name="GroupByProcessor" kind="class" signature="class GroupByProcessor(calculator: FeatureCalculator, detector: FeatureTypeDetector)" path="gabeda_core/src/gabeda/execution/groupby.py">4-case logic processor. CRITICAL - preserve all functionality.</interface>
+    <interface name="DependencyResolver" kind="class" signature="class DependencyResolver(feature_store: FeatureStore)" path="gabeda_core/src/gabeda/features/resolver.py">DFS dependency resolution. Check algorithm efficiency during performance review.</interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      gabeda_core uses pytest with coverage reporting. Tests located in gabeda_core/tests/ with unit/, integration/, validation/ subdirectories.
+      Backend uses pytest with pytest-asyncio, pytest-cov, pytest-xdist. Story 4.5-2 creates standalone test suite.
+      Run tests with: PYTHONPATH=gabeda_core/src pytest gabeda_core/tests/ -v
+    </standards>
+    <locations>
+      <location>gabeda_core/tests/unit/</location>
+      <location>gabeda_core/tests/integration/</location>
+      <location>gabeda_core/tests/validation/</location>
+    </locations>
+    <ideas>
+      <idea ac="AC1">Test gabeda import without matplotlib: `python -c "from gabeda import GroupByProcessor"`</idea>
+      <idea ac="AC2">Run `ruff check gabeda_core/src/` - should return 0 errors</idea>
+      <idea ac="AC3">Run `mypy gabeda_core/src/gabeda/ --ignore-missing-imports` - should return 0 errors</idea>
+      <idea ac="AC4">Run `python -W error::DeprecationWarning -c "import gabeda"` - no warnings</idea>
+      <idea ac="AC5">Grep for print statements: `grep -r "print(" gabeda_core/src/ | wc -l` should be 0</idea>
+      <idea ac="AC6">Manual code review of groupby.py process_group() for O(n²) patterns</idea>
+      <idea ac="AC7">Run `ruff check --select F401,F841 gabeda_core/src/` for unused imports/variables</idea>
+      <idea ac="AC8">Run full Story 4.5-2 test suite, compare pass rate before/after</idea>
+    </ideas>
+  </tests>
+</story-context>

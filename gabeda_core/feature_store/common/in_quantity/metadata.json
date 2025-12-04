@@ -1,0 +1,10 @@
+{
+  "feature_name": "in_quantity",
+  "model_name": "common",
+  "is_common": true,
+  "args": [
+    "in_quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

@@ -1,0 +1,10 @@
+{
+  "feature_name": "total_revenue",
+  "model_name": "product_month",
+  "is_common": false,
+  "args": [
+    "price_total"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

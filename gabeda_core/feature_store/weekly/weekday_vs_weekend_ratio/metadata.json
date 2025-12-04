@@ -1,0 +1,11 @@
+{
+  "feature_name": "weekday_vs_weekend_ratio",
+  "model_name": "weekly",
+  "is_common": false,
+  "args": [
+    "price_total",
+    "is_weekend"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

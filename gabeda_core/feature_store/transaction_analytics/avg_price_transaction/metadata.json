@@ -1,0 +1,11 @@
+{
+  "feature_name": "avg_price_transaction",
+  "model_name": "transaction_analytics",
+  "is_common": false,
+  "args": [
+    "quantity_sum",
+    "price_total_sum"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

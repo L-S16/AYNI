@@ -1,0 +1,10 @@
+{
+  "feature_name": "month_total_spent",
+  "model_name": "customer_profile",
+  "is_common": false,
+  "args": [
+    "price_total"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

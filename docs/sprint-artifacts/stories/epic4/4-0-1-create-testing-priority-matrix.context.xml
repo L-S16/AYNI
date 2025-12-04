@@ -1,0 +1,159 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>0-1</storyId>
+    <title>Create Testing Priority Matrix</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-0-1-create-testing-priority-matrix.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>Developer or Scrum Master</asA>
+    <iWant>a Testing Priority Matrix document that categorizes tests by criticality (CRITICAL, HIGH, MEDIUM, LOW)</iWant>
+    <soThat>I can prioritize testing efforts on what matters most and avoid blocking feature delivery with low-priority test failures</soThat>
+    <tasks>
+      <task id="1" status="pending">Create `docs/devops/testing/TESTING_PRIORITY_MATRIX.md` (AC: #1)
+        <subtask id="1.1">Create file with document header and overview section</subtask>
+        <subtask id="1.2">Add priority level definitions table (CRITICAL/HIGH/MEDIUM/LOW)</subtask>
+        <subtask id="1.3">Add coverage target guidance for each level</subtask>
+      </task>
+      <task id="2" status="pending">Add masmecrece-specific examples for each priority level (AC: #2, #3)
+        <subtask id="2.1">CRITICAL examples: RLS tenant isolation, aggregation math, JWT authentication</subtask>
+        <subtask id="2.2">HIGH examples: CSV upload→parse→save flow, company creation, login flow</subtask>
+        <subtask id="2.3">MEDIUM examples: Invalid file format handling, network errors, validation messages</subtask>
+        <subtask id="2.4">LOW examples: Loading spinners, button hover states, badge animations</subtask>
+      </task>
+      <task id="3" status="pending">Add Epic 4 testing priorities section (AC: #4)
+        <subtask id="3.1">Document Epic 4 CRITICAL tests (aggregation pipeline, RLS on transactions)</subtask>
+        <subtask id="3.2">Document Epic 4 HIGH tests (CSV parsing, column mapping)</subtask>
+        <subtask id="3.3">Document Epic 4 MEDIUM tests (format detection, error messages)</subtask>
+        <subtask id="3.4">Document Epic 4 LOW tests (UI polish, animations)</subtask>
+      </task>
+      <task id="4" status="pending">Add test deferral guidance (AC: #5)
+        <subtask id="4.1">Document when to defer tests (LOW priority, blocking feature, post-MVP)</subtask>
+        <subtask id="4.2">Document when to fix immediately (CRITICAL, HIGH with security/data impact)</subtask>
+        <subtask id="4.3">Add decision flowchart or checklist</subtask>
+      </task>
+      <task id="5" status="pending">Update testing-strategy.md to reference priority matrix (AC: #6)
+        <subtask id="5.1">Add reference to TESTING_PRIORITY_MATRIX.md in philosophy section</subtask>
+        <subtask id="5.2">Ensure coverage targets align between documents</subtask>
+      </task>
+      <task id="6" status="pending">Validation and verification
+        <subtask id="6.1">Verify document follows existing docs/devops/testing/ format</subtask>
+        <subtask id="6.2">Review against Epic 3 retrospective action item requirements</subtask>
+        <subtask id="6.3">Confirm all acceptance criteria met</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">A new document exists at `docs/devops/testing/TESTING_PRIORITY_MATRIX.md`</criterion>
+    <criterion id="AC2">The document defines 4 priority levels with clear definitions:
+      - CRITICAL: Security, data integrity, financial accuracy (100% coverage target)
+      - HIGH: Core user workflows (80% coverage target)
+      - MEDIUM: Edge cases, error handling (60% coverage target)
+      - LOW: Polish, UI details (manual or skip)</criterion>
+    <criterion id="AC3">The document includes examples for each priority level using masmecrece-specific features</criterion>
+    <criterion id="AC4">The document includes Epic 4 testing priorities as a concrete application:
+      - CRITICAL: Aggregation calculations (Story 4-6), RLS on transactions table
+      - HIGH: CSV parsing, column mapping validation
+      - MEDIUM: Format auto-detection, error messages
+      - LOW: Drag-drop animations, badge styling</criterion>
+    <criterion id="AC5">The document provides guidance on when to defer vs. fix failing tests</criterion>
+    <criterion id="AC6">The testing-strategy.md document is updated to reference the new priority matrix</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/retrospectives/epic-3-retro-2025-11-25.md</path>
+        <title>Epic 3 Retrospective</title>
+        <section>Action Items - Item #1</section>
+        <snippet>Create Testing Prioritization Matrix Document with HIGH priority. User feedback: "We spent too much time trying to fix our testing base. Something that may have helped was some kind of document that tells us 'this testing is critical', 'this is high', 'this is medium', 'this is low'"</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/retrospectives/epic-3-retro-2025-11-25.md</path>
+        <title>Epic 3 Retrospective</title>
+        <section>Testing Prioritization Matrix (Proposed)</section>
+        <snippet>Proposed matrix: CRITICAL (Security, data integrity, financial accuracy - 100%), HIGH (Core user workflows - 80%), MEDIUM (Edge cases, error handling - 60%), LOW (Polish, UI details - Manual or skip)</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>Epic 4 Technical Specification</title>
+        <section>Test Strategy Summary (lines 1562-1739)</section>
+        <snippet>Comprehensive testing requirements for CSV upload pipeline: Unit tests for format detection, Chilean POS detection, column mapping, validation, aggregation. Integration tests for upload flow, Celery processing, multi-tenant isolation. E2E tests for critical paths.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy</title>
+        <section>Test Coverage Strategy (lines 1486-1755)</section>
+        <snippet>Coverage targets by module type: Business Logic 80%+, API Endpoints 70%+, Utils 70%+, Database/ORM 60%+, Config 50%+. Document needs updating to reference new Priority Matrix.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <title>Testing Strategy</title>
+        <section>Production Testing Constraints (lines 99-279)</section>
+        <snippet>Production smoke tests only - 7-8 key scenarios. NO cleanup scripts, NO load testing, NO mass email sending. Single test user ONLY (brownbullforest@gmail.com).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <entry>
+        <path>docs/devops/testing/</path>
+        <kind>directory</kind>
+        <symbol>Target directory</symbol>
+        <lines>N/A</lines>
+        <reason>Location where TESTING_PRIORITY_MATRIX.md will be created (Task 1)</reason>
+      </entry>
+      <entry>
+        <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+        <kind>markdown</kind>
+        <symbol>TESTING_STRATEGY</symbol>
+        <lines>1486-1755</lines>
+        <reason>Existing testing doc that must be updated to reference the new priority matrix (AC#6, Task 5)</reason>
+      </entry>
+    </code>
+    <dependencies>
+      <ecosystem name="documentation">
+        <package>Markdown format (.md)</package>
+        <package>Table syntax (pipe-delimited)</package>
+        <package>Consistent with existing docs/devops/testing/ structure</package>
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint source="DevNotes">Document Location: docs/devops/testing/ follows existing documentation structure</constraint>
+    <constraint source="DevNotes">Naming Convention: Use TESTING_PRIORITY_MATRIX.md (uppercase for emphasis, consistent with TESTING_STRATEGY.md)</constraint>
+    <constraint source="DevNotes">Integration: Reference from testing-strategy.md to maintain single source of truth</constraint>
+    <constraint source="Epic3Retro">Must complete BEFORE Story 4-1 (CSV Upload) - blocking dependency</constraint>
+    <constraint source="Epic4TechSpec">Epic 4 CRITICAL tests: Aggregation pipeline (Story 4-6), RLS on transactions table - 100% coverage required</constraint>
+    <constraint source="Epic4TechSpec">Epic 4 HIGH tests: CSV parsing, column mapping validation - 80% coverage target</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>TESTING_STRATEGY.md reference</name>
+      <kind>Cross-reference</kind>
+      <signature>Add link/reference in "Test Coverage Strategy" section pointing to new TESTING_PRIORITY_MATRIX.md</signature>
+      <path>docs/devops/testing/TESTING_STRATEGY.md</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>This is a documentation story - no automated tests required. Validation is manual review of document content against acceptance criteria. Document structure should follow existing docs/devops/testing/ format conventions including markdown headers, tables, and cross-references.</standards>
+    <locations>
+      <location>docs/devops/testing/TESTING_PRIORITY_MATRIX.md (new file)</location>
+      <location>docs/devops/testing/TESTING_STRATEGY.md (update reference)</location>
+    </locations>
+    <ideas>
+      <idea acRef="AC1">Verify file exists at correct path: docs/devops/testing/TESTING_PRIORITY_MATRIX.md</idea>
+      <idea acRef="AC2">Verify document contains 4 priority levels (CRITICAL/HIGH/MEDIUM/LOW) with definitions and coverage targets</idea>
+      <idea acRef="AC3">Verify masmecrece-specific examples: RLS isolation, JWT auth, CSV upload, company creation, loading spinners</idea>
+      <idea acRef="AC4">Verify Epic 4 section includes: aggregation (CRITICAL), CSV parsing (HIGH), format detection (MEDIUM), animations (LOW)</idea>
+      <idea acRef="AC5">Verify deferral guidance section with decision criteria for when to defer vs fix tests</idea>
+      <idea acRef="AC6">Verify TESTING_STRATEGY.md contains reference to new TESTING_PRIORITY_MATRIX.md document</idea>
+    </ideas>
+  </tests>
+</story-context>

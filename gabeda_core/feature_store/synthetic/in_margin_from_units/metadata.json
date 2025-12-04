@@ -1,0 +1,12 @@
+{
+  "feature_name": "in_margin_from_units",
+  "model_name": "synthetic",
+  "is_common": false,
+  "args": [
+    "in_price_unit",
+    "in_cost_unit",
+    "in_quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

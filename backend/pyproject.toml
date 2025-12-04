@@ -25,15 +25,19 @@ dependencies = [
     "celery[redis]==5.5.3",
     "redis>=5.0.0",
     "fastapi-users[sqlalchemy]==15.0.1",
-    # NOTE: gabeda-core from GitHub - install with: uv pip install git+https://github.com/Brownbull/gabeda_core.git
-    # "gabeda-core @ git+https://github.com/Brownbull/gabeda_core.git",
     "flower>=2.0.1",
     "httpx-oauth>=0.16.1",
     "sendgrid>=6.12.5",
     "typer>=0.12.5",
     "pyyaml>=6.0.2",
     "slowapi>=0.1.9",
+    "prometheus-client>=0.20.0",
+    # gabeda_core local package dependency (analytics calculation engine)
+    "gabeda-core",
 ]
+
+[tool.uv.sources]
+gabeda-core = { path = "../gabeda_core" }
 
 [dependency-groups]
 dev = [

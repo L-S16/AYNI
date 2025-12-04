@@ -1,0 +1,32 @@
+{
+  "model_name": "weekly",
+  "model_seq": [
+    "weekly_revenue",
+    "weekly_transaction_count",
+    "weekly_unique_customers",
+    "average_daily_sales",
+    "peak_sales_day",
+    "weekday_vs_weekend_ratio",
+    "week_over_week_growth",
+    "customer_retention_rate"
+  ],
+  "group_by": [
+    "dt_year",
+    "dt_weekofyear"
+  ],
+  "row_id": "in_trans_id",
+  "input_dataset_name": "transactions_filters",
+  "external_data": {
+    "daily_attrs": {
+      "source": "daily_attrs",
+      "join_on": [
+        "dt_date"
+      ],
+      "columns": null
+    }
+  },
+  "ext_cols": {
+    "dict": {},
+    "list": []
+  }
+}

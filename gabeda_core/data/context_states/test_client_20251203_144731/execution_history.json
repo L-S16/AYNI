@@ -1,0 +1,361 @@
+[
+  {
+    "action": "loaded_from_state",
+    "original_run_id": "test_client_20251203_145254",
+    "state_dir": "data/context_states/test_client_20251203_144731",
+    "timestamp": "2025-12-03T14:58:31.263362"
+  },
+  {
+    "action": "set_dataset",
+    "name": "transactions_raw",
+    "shape": [
+      609,
+      17
+    ],
+    "columns": 17,
+    "timestamp": "2025-12-03T14:58:31.226092",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/transactions_raw.csv",
+      "original_shape": [
+        609,
+        17
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "transactions_enriched",
+    "shape": [
+      609,
+      17
+    ],
+    "columns": 17,
+    "timestamp": "2025-12-03T14:58:31.230277",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/transactions_enriched.csv",
+      "original_shape": [
+        609,
+        17
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "transactions_filters",
+    "shape": [
+      609,
+      59
+    ],
+    "columns": 59,
+    "timestamp": "2025-12-03T14:58:31.239139",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/transactions_filters.csv",
+      "original_shape": [
+        609,
+        59
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "daily_filters",
+    "shape": [
+      609,
+      13
+    ],
+    "columns": 13,
+    "timestamp": "2025-12-03T14:58:31.241828",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/daily_filters.csv",
+      "original_shape": [
+        609,
+        13
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "daily_attrs",
+    "shape": [
+      30,
+      24
+    ],
+    "columns": 24,
+    "timestamp": "2025-12-03T14:58:31.244305",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/daily_attrs.csv",
+      "original_shape": [
+        30,
+        24
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "monthly_filters",
+    "shape": [
+      609,
+      3
+    ],
+    "columns": 3,
+    "timestamp": "2025-12-03T14:58:31.245265",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/monthly_filters.csv",
+      "original_shape": [
+        609,
+        3
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "monthly_attrs",
+    "shape": [
+      1,
+      5
+    ],
+    "columns": 5,
+    "timestamp": "2025-12-03T14:58:31.246159",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/monthly_attrs.csv",
+      "original_shape": [
+        1,
+        5
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "product_daily_filters",
+    "shape": [
+      609,
+      5
+    ],
+    "columns": 5,
+    "timestamp": "2025-12-03T14:58:31.247463",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/product_daily_filters.csv",
+      "original_shape": [
+        609,
+        5
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "product_daily_attrs",
+    "shape": [
+      266,
+      10
+    ],
+    "columns": 10,
+    "timestamp": "2025-12-03T14:58:31.248587",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/product_daily_attrs.csv",
+      "original_shape": [
+        266,
+        10
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "weekly_filters",
+    "shape": [
+      609,
+      6
+    ],
+    "columns": 6,
+    "timestamp": "2025-12-03T14:58:31.249908",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/weekly_filters.csv",
+      "original_shape": [
+        609,
+        6
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "weekly_attrs",
+    "shape": [
+      5,
+      7
+    ],
+    "columns": 7,
+    "timestamp": "2025-12-03T14:58:31.250752",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/weekly_attrs.csv",
+      "original_shape": [
+        5,
+        7
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_profile_filters",
+    "shape": [
+      609,
+      6
+    ],
+    "columns": 6,
+    "timestamp": "2025-12-03T14:58:31.251896",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/customer_profile_filters.csv",
+      "original_shape": [
+        609,
+        6
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_profile_attrs",
+    "shape": [
+      15,
+      8
+    ],
+    "columns": 8,
+    "timestamp": "2025-12-03T14:58:31.253377",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/customer_profile_attrs.csv",
+      "original_shape": [
+        15,
+        8
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "daily_hour_filters",
+    "shape": [
+      609,
+      16
+    ],
+    "columns": 16,
+    "timestamp": "2025-12-03T14:58:31.256154",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/daily_hour_filters.csv",
+      "original_shape": [
+        609,
+        16
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "daily_hour_attrs",
+    "shape": [
+      301,
+      25
+    ],
+    "columns": 25,
+    "timestamp": "2025-12-03T14:58:31.258553",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/daily_hour_attrs.csv",
+      "original_shape": [
+        301,
+        25
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_daily_filters",
+    "shape": [
+      609,
+      4
+    ],
+    "columns": 4,
+    "timestamp": "2025-12-03T14:58:31.259641",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/customer_daily_filters.csv",
+      "original_shape": [
+        609,
+        4
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_daily_attrs",
+    "shape": [
+      327,
+      11
+    ],
+    "columns": 11,
+    "timestamp": "2025-12-03T14:58:31.260852",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/customer_daily_attrs.csv",
+      "original_shape": [
+        327,
+        11
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "product_month_filters",
+    "shape": [
+      609,
+      5
+    ],
+    "columns": 5,
+    "timestamp": "2025-12-03T14:58:31.261969",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/product_month_filters.csv",
+      "original_shape": [
+        609,
+        58
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "product_month_attrs",
+    "shape": [
+      10,
+      7
+    ],
+    "columns": 7,
+    "timestamp": "2025-12-03T14:58:31.263252",
+    "metadata": {
+      "loaded_from": "data/context_states/test_client_20251203_144731/datasets/product_month_attrs.csv",
+      "original_shape": [
+        10,
+        7
+      ]
+    }
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_profile_filters",
+    "shape": [
+      609,
+      58
+    ],
+    "columns": 58,
+    "timestamp": "2025-12-03T14:58:31.371150"
+  },
+  {
+    "action": "set_dataset",
+    "name": "customer_profile_attrs",
+    "shape": [
+      15,
+      8
+    ],
+    "columns": 8,
+    "timestamp": "2025-12-03T14:58:31.371439"
+  },
+  {
+    "action": "model_executed",
+    "model": "customer_profile",
+    "datasets": [
+      "customer_profile_filters",
+      "customer_profile_attrs"
+    ],
+    "input_dataset": "transactions_filters",
+    "timestamp": "2025-12-03T14:58:31.371446"
+  }
+]

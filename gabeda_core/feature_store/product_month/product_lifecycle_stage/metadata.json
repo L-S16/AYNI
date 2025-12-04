@@ -1,0 +1,10 @@
+{
+  "feature_name": "product_lifecycle_stage",
+  "model_name": "product_month",
+  "is_common": false,
+  "args": [
+    "quantity"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

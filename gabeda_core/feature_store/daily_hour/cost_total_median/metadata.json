@@ -1,0 +1,10 @@
+{
+  "feature_name": "cost_total_median",
+  "model_name": "daily_hour",
+  "is_common": false,
+  "args": [
+    "cost_total"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

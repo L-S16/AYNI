@@ -1,0 +1,358 @@
+<story-context id="bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4-8</storyId>
+    <title>Upload History and Data Lineage Tracking</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-02</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4/4-8-upload-progress-tracking-status-ui.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user</asA>
+    <iWant>to view all my past uploads and their processing status</iWant>
+    <soThat>I can track data lineage, troubleshoot issues, and understand the history of my data imports</soThat>
+    <tasks>
+      <task id="1" title="Create Upload History API endpoint">
+        <subtasks>
+          <subtask>Create GET /api/v1/data/uploads endpoint in /backend/app/api/routes/data.py</subtask>
+          <subtask>Implement query with filters: location_id, status, date_from, date_to, user_id</subtask>
+          <subtask>Add pagination parameters: limit (default 20, max 100), offset</subtask>
+          <subtask>Add ordering by uploaded_at DESC</subtask>
+          <subtask>Include computed can_download field based on file_deleted_at</subtask>
+          <subtask>Add RLS context and company isolation</subtask>
+          <subtask>Write backend tests for endpoint with filters</subtask>
+        </subtasks>
+      </task>
+      <task id="2" title="Create Upload Detail API endpoint">
+        <subtasks>
+          <subtask>Create GET /api/v1/data/uploads/{upload_id} endpoint</subtask>
+          <subtask>Return full upload record with mapping template details</subtask>
+          <subtask>Include validation results summary (valid/rejected/warning counts)</subtask>
+          <subtask>Include error_log for failed uploads</subtask>
+          <subtask>Include data date range (min/max transaction_dt from transactions)</subtask>
+          <subtask>Include transactions count for this upload</subtask>
+          <subtask>Write backend tests for detail endpoint</subtask>
+        </subtasks>
+      </task>
+      <task id="3" title="Update Upload response schemas">
+        <subtasks>
+          <subtask>Create UploadHistoryItem Pydantic schema in /backend/app/schemas/data.py</subtask>
+          <subtask>Create UploadDetailResponse schema with extended fields</subtask>
+          <subtask>Add can_download computed property</subtask>
+          <subtask>Add data_date_range field (min_date, max_date)</subtask>
+          <subtask>Add TypeScript interfaces in /frontend/src/types/upload.ts</subtask>
+        </subtasks>
+      </task>
+      <task id="4" title="Create UploadHistory page component">
+        <subtasks>
+          <subtask>Create /frontend/src/pages/UploadHistory.tsx page component</subtask>
+          <subtask>Add to React Router in App.tsx at /data/history route</subtask>
+          <subtask>Implement upload list table with columns: date, filename, location, rows, status, user</subtask>
+          <subtask>Add status badge component with color coding</subtask>
+          <subtask>Add quality score badge</subtask>
+          <subtask>Implement pagination controls</subtask>
+          <subtask>Implement empty state with illustration and CTA button</subtask>
+          <subtask>Add loading skeleton while fetching</subtask>
+        </subtasks>
+      </task>
+      <task id="5" title="Implement history filters">
+        <subtasks>
+          <subtask>Add date range picker component (from/to)</subtask>
+          <subtask>Add location dropdown filter</subtask>
+          <subtask>Add status dropdown filter</subtask>
+          <subtask>Add user filter if company has multiple users</subtask>
+          <subtask>Implement Clear filters button</subtask>
+          <subtask>Store filter state in URL query params</subtask>
+          <subtask>Write component tests for filter interactions</subtask>
+        </subtasks>
+      </task>
+      <task id="6" title="Create UploadDetailModal component">
+        <subtasks>
+          <subtask>Create /frontend/src/components/upload/UploadDetailModal.tsx</subtask>
+          <subtask>Display file info section (name, size, rows, dates)</subtask>
+          <subtask>Display validation results section</subtask>
+          <subtask>Display mapping template used (if any)</subtask>
+          <subtask>Display error details for failed uploads with Spanish messages</subtask>
+          <subtask>Add Descargar CSV original button (conditional on can_download)</subtask>
+          <subtask>Add Descargar filas rechazadas button for failed/partial uploads</subtask>
+          <subtask>Add Reintentar button for failed uploads</subtask>
+          <subtask>Display data lineage visualization</subtask>
+          <subtask>Add loading and error states</subtask>
+        </subtasks>
+      </task>
+      <task id="7" title="Implement download functionality">
+        <subtasks>
+          <subtask>Create GET /api/v1/data/uploads/{upload_id}/download endpoint</subtask>
+          <subtask>Check can_download and return 404 with Spanish message if file deleted</subtask>
+          <subtask>Stream file download with proper Content-Disposition header</subtask>
+          <subtask>Frontend: trigger download via API with auth token</subtask>
+          <subtask>Show Archivo eliminado tooltip for unavailable files</subtask>
+        </subtasks>
+      </task>
+      <task id="8" title="Add navigation and integration">
+        <subtasks>
+          <subtask>Add Historial de subidas menu item to sidebar under Data section</subtask>
+          <subtask>Add breadcrumb navigation</subtask>
+          <subtask>Add link from Upload page success state to Upload History</subtask>
+          <subtask>Update Dashboard to show View upload history link</subtask>
+        </subtasks>
+      </task>
+      <task id="9" title="Write comprehensive tests">
+        <subtasks>
+          <subtask>Backend: Test list endpoint with various filter combinations</subtask>
+          <subtask>Backend: Test detail endpoint with completed/failed/processing uploads</subtask>
+          <subtask>Backend: Test download endpoint (available and deleted file scenarios)</subtask>
+          <subtask>Backend: Test RLS isolation (user cannot see other company uploads)</subtask>
+          <subtask>Frontend: Test UploadHistory page rendering and interactions</subtask>
+          <subtask>Frontend: Test filter state management</subtask>
+          <subtask>Frontend: Test UploadDetailModal with different upload states</subtask>
+          <subtask>E2E: Navigate to history, apply filters, view details, download file</subtask>
+        </subtasks>
+      </task>
+      <task id="10" title="Spanish localization">
+        <subtasks>
+          <subtask>All UI labels in Spanish</subtask>
+          <subtask>Error messages in Spanish</subtask>
+          <subtask>Empty state message in Spanish</subtask>
+          <subtask>Tooltip content in Spanish</subtask>
+          <subtask>Date formatting in Chilean locale (DD/MM/YYYY)</subtask>
+        </subtasks>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1" title="Upload History List View">
+      <given>I navigate to Data - Upload History</given>
+      <when>I view the list</when>
+      <then>I see all uploads with: upload date/time, file name, location name, rows processed count, status badge, uploaded by, quality score badge for completed uploads</then>
+    </criterion>
+    <criterion id="AC2" title="History Filtering">
+      <given>I am viewing the Upload History page</given>
+      <when>I apply filters</when>
+      <then>I can filter by: date range picker, location dropdown, status dropdown, user dropdown. Filters apply immediately with loading state, clear filters button resets all.</then>
+    </criterion>
+    <criterion id="AC3" title="Upload Details View">
+      <given>I click on an upload in the history list</given>
+      <when>the details modal opens</when>
+      <then>I see: original file name and size, total row count and rows processed, validation results summary, processing time, mapping template used, upload mode badge, date range of data contained</then>
+    </criterion>
+    <criterion id="AC4" title="Error Details for Failed Uploads">
+      <given>I view details of a failed upload</given>
+      <when>the upload has status failed</when>
+      <then>I see: error type and message in Spanish, affected rows count, download rejected rows button, retry button</then>
+    </criterion>
+    <criterion id="AC5" title="Original CSV Download">
+      <given>I view details of an upload within 15-day retention</given>
+      <when>can_download = TRUE</when>
+      <then>I see Descargar CSV original button that downloads the file</then>
+      <given>the upload is past 15-day retention</given>
+      <when>can_download = FALSE</when>
+      <then>I see Archivo eliminado message with info tooltip explaining Chilean Law 19.628 compliance</then>
+    </criterion>
+    <criterion id="AC6" title="Data Lineage Display">
+      <given>I view upload details</given>
+      <when>the upload is completed</when>
+      <then>I see data lineage visualization showing: CSV - Validation - Transactions - Aggregates pipeline, count of transactions created, aggregation status, link to affected periods</then>
+    </criterion>
+    <criterion id="AC7" title="Pagination and Performance">
+      <given>the company has many uploads (50+)</given>
+      <when>I view Upload History</when>
+      <then>list is paginated (20 items/page), page navigation shows current/total, API response time under 500ms, newest uploads first</then>
+    </criterion>
+    <criterion id="AC8" title="Empty State">
+      <given>the company has no uploads yet</given>
+      <when>I navigate to Upload History</when>
+      <then>I see empty state with illustration, message in Spanish, and upload CTA button</then>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/stories/epic4/tech-spec-epic-4.md" relevance="high">
+        Technical specification defining AC50-56 for Upload History feature. Contains complete API contracts, database schema, and implementation workflows.
+      </doc>
+      <doc path="docs/devops/testing/TESTING_PRIORITY_MATRIX.md" relevance="high">
+        Testing priorities: MEDIUM for upload history (read-only, no data modification risk). Target 60% backend coverage, 70% frontend coverage, 1 E2E happy path.
+      </doc>
+    </docs>
+    <code>
+      <file path="backend/app/api/routes/data.py" relevance="high">
+        Existing data routes file (2032 lines). Already contains:
+        - list_uploads() at GET /data/uploads with basic pagination
+        - get_upload_status() at GET /data/status/{upload_id}
+        - preview_upload_deletion() at GET /data/uploads/{upload_id}/deletion-preview
+        - delete_upload() at DELETE /data/uploads/{upload_id}
+
+        NEEDS EXTENSION:
+        - Add filtering by date_from, date_to, location_id, status, user_id to list_uploads
+        - Create GET /data/uploads/{upload_id} detail endpoint with full metadata
+        - Create GET /data/uploads/{upload_id}/download for original CSV
+      </file>
+      <file path="backend/app/models.py" relevance="high">
+        Contains all SQLModel definitions:
+        - Upload model (lines 262-331) with status, quality_score, file_path, file_deleted_at, data_date_min, data_date_max fields
+        - Transaction model for transaction count queries
+        - MappingTemplate model for template name lookups
+        - UploadStatus enum: PENDING, VALIDATING, PROCESSING, AGGREGATING, COMPLETED, FAILED
+        - UploadMode enum: REPLACE, APPEND
+        - QualityScore enum: EXCELLENT, GOOD, FAIR, POOR
+      </file>
+      <file path="frontend/src/pages/UploadHistory.tsx" relevance="high">
+        Existing upload history page (626 lines). Already has:
+        - Table with columns: filename, location, status, rows, quality, uploaded_at
+        - STATUS_CONFIG with Spanish labels and colors
+        - QUALITY_COLORS and QUALITY_LABELS
+        - Pagination component
+        - Empty state component
+        - Upload deletion modal
+
+        NEEDS EXTENSION:
+        - Add filter controls (date range, location, status, user)
+        - Add UploadDetailModal on row click
+        - Add download original CSV functionality
+        - Add data lineage visualization
+      </file>
+      <file path="frontend/src/api/data.ts" relevance="high">
+        API client (539 lines). Already has:
+        - listUploads(page, pageSize): UploadListResponse
+        - getUploadStatus(uploadId): UploadStatusResponse
+        - previewUploadDeletion(uploadId): UploadDeletionPreviewResponse
+        - deleteUpload(uploadId, confirmationText): UploadDeletionResultResponse
+        - UploadListItem interface with id, filename, status, mode, rows_total, rows_processed, rows_rejected, quality_score, processing_time_ms, created_at, location_id, location_name, data_date_min, data_date_max
+
+        NEEDS EXTENSION:
+        - Add filter parameters to listUploads (location_id, status, date_from, date_to, user_id)
+        - Add fetchUploadDetail(uploadId) function
+        - Add downloadOriginalCSV(uploadId) function
+      </file>
+      <file path="frontend/src/types/upload.ts" relevance="medium">
+        TypeScript interfaces for upload types. May need:
+        - UploadDetailResponse interface
+        - UploadHistoryFilters interface
+      </file>
+    </code>
+    <dependencies>
+      <dependency type="story" id="4-5" status="done">
+        Background CSV Processing - Creates uploads table and processing records with all status fields
+      </dependency>
+      <dependency type="story" id="4-7" status="done">
+        File Cleanup - Implements 15-day retention and file_deleted_at logic for can_download computation
+      </dependency>
+      <dependency type="story" id="4-6" status="done">
+        Mapping Templates - Provides mapping_template_id reference for detail view
+      </dependency>
+      <dependency type="library" name="react-query">
+        @tanstack/react-query 5.90.7 - For server state management and polling
+      </dependency>
+      <dependency type="library" name="date-fns">
+        date-fns 4.1.0 - For date formatting in Chilean locale
+      </dependency>
+      <dependency type="library" name="tailwindcss">
+        Tailwind CSS - For styling components
+      </dependency>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="security">
+      RLS tenant isolation MUST be enforced - users can only see their own company uploads. Set RLS context before queries.
+    </constraint>
+    <constraint type="compliance">
+      Chilean Law 19.628 - Original CSV files deleted after 15 days. can_download computed from file_deleted_at.
+    </constraint>
+    <constraint type="performance">
+      API response time under 500ms with pagination for 50+ uploads.
+    </constraint>
+    <constraint type="localization">
+      All UI text MUST be in Spanish. Date format: DD/MM/YYYY (Chilean locale).
+    </constraint>
+    <constraint type="architecture">
+      Demo companies (is_demo=TRUE) should not have upload data but should handle empty state gracefully.
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <api method="GET" path="/api/v1/data/uploads" exists="partial">
+      <description>List uploads with filters and pagination. Partially exists - needs filter params added.</description>
+      <params>
+        <param name="page" type="int" default="1">Page number (1-indexed)</param>
+        <param name="page_size" type="int" default="20" max="100">Items per page</param>
+        <param name="location_id" type="int" optional="true">Filter by location</param>
+        <param name="status" type="UploadStatus" optional="true">Filter by status</param>
+        <param name="date_from" type="datetime" optional="true">Filter from date</param>
+        <param name="date_to" type="datetime" optional="true">Filter to date</param>
+        <param name="user_id" type="uuid" optional="true">Filter by uploader</param>
+      </params>
+      <response>UploadListResponse with uploads[], total, page, page_size</response>
+    </api>
+    <api method="GET" path="/api/v1/data/uploads/{upload_id}" exists="false">
+      <description>Get detailed upload information including transaction count and data date range.</description>
+      <response>
+        UploadDetailResponse with:
+        - All Upload fields
+        - mapping_template: {id, name, mapping_config} if used
+        - transaction_count: int
+        - data_date_min: datetime
+        - data_date_max: datetime
+        - can_download: bool
+        - validation_summary: {valid, rejected, warnings}
+      </response>
+    </api>
+    <api method="GET" path="/api/v1/data/uploads/{upload_id}/download" exists="false">
+      <description>Download original CSV file if within retention period.</description>
+      <response>FileResponse with Content-Disposition attachment header</response>
+      <errors>
+        <error code="404">Archivo eliminado - file deleted after 15-day retention</error>
+      </errors>
+    </api>
+    <component name="UploadHistory.tsx" exists="true">
+      <description>Main page component for upload history list with table, pagination, and filters.</description>
+      <extends>Add filter controls, detail modal trigger, download functionality</extends>
+    </component>
+    <component name="UploadDetailModal.tsx" exists="false">
+      <description>Modal showing full upload details with file info, validation results, error details, download buttons, and data lineage.</description>
+    </component>
+    <component name="UploadHistoryFilters.tsx" exists="false">
+      <description>Filter controls: date range picker, location dropdown, status dropdown, user dropdown, clear button.</description>
+    </component>
+    <component name="DataLineage.tsx" exists="false">
+      <description>Simple flowchart visualization: CSV - Validation - Transactions - Aggregates with status indicators.</description>
+    </component>
+  </interfaces>
+
+  <tests>
+    <standards>
+      <priority level="MEDIUM">
+        Upload history is read-only with no data modification risk. Target coverage:
+        - Backend: 60% code coverage (pytest)
+        - Frontend: 70% code coverage (vitest)
+        - E2E: 1 happy path test (navigate, filter, view details, download)
+      </priority>
+      <framework backend="pytest" frontend="vitest" e2e="playwright"/>
+      <patterns>
+        - Backend tests in backend/tests/api/test_data_upload.py (extend existing)
+        - Frontend tests in frontend/src/components/upload/__tests__/
+        - E2E tests in frontend/e2e/upload-*.spec.ts
+      </patterns>
+    </standards>
+    <locations>
+      <location path="backend/tests/api/test_data_upload.py">Extend with list/detail/download endpoint tests</location>
+      <location path="frontend/src/components/upload/__tests__/">Component tests for modal and filters</location>
+      <location path="frontend/e2e/upload-flow.spec.ts">E2E upload history flow test</location>
+    </locations>
+    <ideas>
+      <testIdea priority="HIGH">RLS isolation - verify user cannot see other company uploads</testIdea>
+      <testIdea priority="HIGH">List endpoint with multiple filter combinations</testIdea>
+      <testIdea priority="HIGH">Detail endpoint returns correct transaction count and date range</testIdea>
+      <testIdea priority="MEDIUM">Download endpoint - available file returns file, deleted file returns 404</testIdea>
+      <testIdea priority="MEDIUM">Empty state renders correctly when no uploads</testIdea>
+      <testIdea priority="MEDIUM">Pagination works correctly with 50+ uploads</testIdea>
+      <testIdea priority="MEDIUM">Filter state persists in URL query params</testIdea>
+      <testIdea priority="LOW">Detail modal displays all sections correctly</testIdea>
+      <testIdea priority="LOW">Data lineage visualization renders pipeline steps</testIdea>
+    </ideas>
+  </tests>
+</story-context>

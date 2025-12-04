@@ -2,6 +2,24 @@
 
 This folder contains SQL scripts for database maintenance and operations.
 
+## Available Scripts
+
+### [companies.sql](./companies.sql)
+Comprehensive SQL reference for company operations including:
+- SELECT queries with various filters
+- INSERT operations for manual company creation
+- UPDATE operations for modifying company data
+- DELETE operations with cascade handling
+- Cleanup and maintenance queries
+- Multi-tenant verification and RLS testing
+
+**Quick Delete Example:**
+```sql
+-- Delete company and all locations
+DELETE FROM public.locations WHERE company_id = 5;
+DELETE FROM public.companies WHERE id = 5;
+```
+
 ## User Deletion Scripts
 
 ### Quick Usage

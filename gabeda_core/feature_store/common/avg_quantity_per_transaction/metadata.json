@@ -1,0 +1,11 @@
+{
+  "feature_name": "avg_quantity_per_transaction",
+  "model_name": "common",
+  "is_common": true,
+  "args": [
+    "quantity_sum",
+    "transaction_count"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

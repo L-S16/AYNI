@@ -1,0 +1,10 @@
+{
+  "feature_name": "trans_id_count",
+  "model_name": "customer_daily",
+  "is_common": false,
+  "args": [
+    "trans_id"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

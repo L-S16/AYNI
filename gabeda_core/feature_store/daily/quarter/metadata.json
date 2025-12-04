@@ -1,0 +1,10 @@
+{
+  "feature_name": "quarter",
+  "model_name": "daily",
+  "is_common": false,
+  "args": [
+    "dt_quarter"
+  ],
+  "storage_type": "local",
+  "base_path": "feature_store"
+}

@@ -183,6 +183,12 @@ def get_current_active_superuser(current_user: CurrentUser) -> User:
 def require_role(*allowed_roles: UserRole):
     """Factory function that creates a dependency to enforce role-based access control.
 
+    **DEPRECATED for multi-company endpoints**: Use require_company_role() instead.
+    This function checks the global User.role which is NOT used in multi-company context.
+
+    For multi-company endpoints (companies/{id}/locations, etc.), use require_company_role()
+    which checks the per-company role from the UserCompany table.
+
     This decorator verifies that the current user has one of the allowed roles.
     If the user's role is not in the allowed list, it raises a 403 Forbidden error.
 
@@ -200,13 +206,6 @@ def require_role(*allowed_roles: UserRole):
         ):
             # Only owners can access billing
             pass
-
-        @router.post("/companies/{id}/locations")
-        async def add_location(
-            current_user: User = Depends(require_role(UserRole.OWNER, UserRole.MANAGER))
-        ):
-            # Owners and managers can add locations
-            pass
         ```
 
     Raises:
@@ -223,3 +222,47 @@ def require_role(*allowed_roles: UserRole):
         return current_user
 
     return role_checker
+
+
+async def check_company_role(
+    session: AsyncSession,
+    user_id: str,
+    company_id: int,
+    allowed_roles: list[str],
+) -> None:
+    """Helper to check if user has required role for a specific company.
+
+    For multi-company support (Story 3.4), roles are stored per-company in UserCompany table.
+
+    Args:
+        session: Database session
+        user_id: User's UUID
+        company_id: The company ID to check role for
+        allowed_roles: List of allowed role strings (e.g., ["owner", "manager"])
+
+    Raises:
+        HTTPException: 404 if user doesn't have access to company
+        HTTPException: 403 if user doesn't have required role for this company
+    """
+    from app.models import UserCompany
+
+    # Query user's role for this company
+    result = await session.execute(
+        select(UserCompany).where(
+            UserCompany.user_id == user_id,
+            UserCompany.company_id == company_id,
+        )
+    )
+    user_company = result.scalar_one_or_none()
+
+    if not user_company:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No tienes acceso a esta empresa",
+        )
+
+    if user_company.role not in allowed_roles:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Insufficient permissions. Required roles: {allowed_roles}",
+        )

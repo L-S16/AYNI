@@ -1,5 +1,8 @@
 {
   "dependencies": {
     "trash": "^10.0.0"
+  },
+  "devDependencies": {
+    "@seontechnologies/playwright-utils": "^3.10.0"
   }
 }

@@ -4,6 +4,7 @@
  */
 
 import { z } from 'zod'
+import { validateRUT } from './rutValidator'
 
 /**
  * Login form validation schema
@@ -83,6 +84,46 @@ export const resetPasswordSchema = z.object({
 })
 
 export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>
+
+/**
+ * Company creation form validation schema
+ */
+export const companyCreateSchema = z.object({
+  name: z
+    .string()
+    .min(1, 'Nombre de empresa es requerido')
+    .min(2, 'Nombre debe tener al menos 2 caracteres')
+    .max(255, 'Nombre debe tener menos de 255 caracteres'),
+  country: z
+    .string()
+    .min(1, 'País es requerido')
+    .length(2, 'Código de país debe ser de 2 caracteres'),
+  identifier: z
+    .string()
+    .min(1, 'Identificador es requerido')
+    .max(50, 'Identificador debe tener menos de 50 caracteres'),
+  industry: z
+    .string()
+    .max(100, 'Industria debe tener menos de 100 caracteres')
+    .optional(),
+  timezone: z
+    .string()
+    .min(1, 'Zona horaria es requerida')
+    .default('America/Santiago'),
+}).superRefine((data, ctx) => {
+  // Validate RUT for Chilean companies
+  if (data.country === 'CL' && data.identifier) {
+    if (!validateRUT(data.identifier)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'RUT inválido. Verifica el formato y dígito verificador',
+        path: ['identifier'],
+      })
+    }
+  }
+})
+
+export type CompanyCreateFormData = z.infer<typeof companyCreateSchema>
 
 /**
  * Password strength calculator

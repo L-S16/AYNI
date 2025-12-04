@@ -32,12 +32,14 @@ dependencies = [
     "pyyaml>=6.0.2",
     "slowapi>=0.1.9",
     "prometheus-client>=0.20.0",
-    # gabeda_core local package dependency (analytics calculation engine)
-    "gabeda-core",
+    # Note: gabeda-core is optional for production deployments
+    # It's installed locally via dev dependencies but not required for Railway
 ]
 
-[tool.uv.sources]
-gabeda-core = { path = "../gabeda_core" }
+# gabeda-core is only available in local development (monorepo structure)
+# In Railway deployment, gabeda_core is not available and enrichment is disabled
+# [tool.uv.sources]
+# gabeda-core = { path = "../gabeda_core" }
 
 [dependency-groups]
 dev = [
@@ -99,6 +101,8 @@ keep-runtime-typing = true
 # Allow unused arguments in monitoring endpoints (RBAC dependency injection)
 "app/api/v1/endpoints/monitoring.py" = ["ARG001"]
 "app/api/v1/endpoints/tasks.py" = ["ARG001"]
+# Allow print statements in gabeda library logger (intentional console output)
+"app/lib/gabeda/utils/logger.py" = ["T201"]
 
 [tool.coverage.run]
 source = ["app"]

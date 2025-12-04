@@ -1,8 +1,8 @@
 """
-GabedaService: Backend integration layer for gabeda_core analytics engine.
+GabedaService: Backend integration layer for gabeda analytics engine.
 
 Story 4.5-4: Create Backend Integration Layer
-- Wraps gabeda_core components for FastAPI backend usage
+- Wraps gabeda components for FastAPI backend usage
 - Uses hardcoded features approach (see docs/gabeda-core/execution-approaches.md)
 - Provides clean API for transaction enrichment
 
@@ -12,8 +12,8 @@ Main Entry Points:
 - GabedaService.get_monthly_aggregation_features() - Get hardcoded feature definitions
 
 Dependencies:
-- gabeda-core (local package from ../gabeda_core)
-- pandas, numpy (via gabeda-core)
+- gabeda (bundled in app/lib/gabeda)
+- pandas, numpy
 """
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
-# gabeda_core imports (installed as local package via pyproject.toml)
-from gabeda import (
+# gabeda library imports (now bundled in backend/app/lib/gabeda)
+from app.lib.gabeda import (
     DependencyResolver,
     FeatureAnalyzer,
     FeatureCalculator,
@@ -106,7 +106,7 @@ INFERABLE_COLUMNS: list[str] = [
 
 class GabedaService:
     """
-    Wrapper service for gabeda_core analytics engine.
+    Wrapper service for gabeda analytics engine.
 
     Provides a clean interface for:
     - Enriching raw transactions with calculated features
@@ -129,7 +129,7 @@ class GabedaService:
 
     def __init__(self) -> None:
         """
-        Initialize GabedaService with required gabeda_core components.
+        Initialize GabedaService with required gabeda components.
 
         Components initialized:
         - FeatureStore: Feature definition storage (used for hardcoded approach)
@@ -140,10 +140,10 @@ class GabedaService:
         - ModelExecutor: Orchestrates model execution
         - DependencyResolver: Resolves feature execution order
         """
-        logger.info("Initializing GabedaService with gabeda_core components")
+        logger.info("Initializing GabedaService with gabeda components")
 
         try:
-            # Initialize gabeda_core components
+            # Initialize gabeda components
             self.feature_store = FeatureStore()
             self.detector = FeatureTypeDetector()
             self.analyzer = FeatureAnalyzer(self.feature_store, self.detector)
@@ -352,7 +352,7 @@ class GabedaService:
         This method:
         1. Maps backend columns to gabeda_core format
         2. Validates required columns exist
-        3. Initializes gabeda context with data
+        3. Initializes gabeda context with data (if available)
         4. Returns DataFrame ready for aggregation
 
         Args:

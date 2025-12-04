@@ -470,18 +470,14 @@ async def create_mapping_template(
 
         company_id = user_company_record.company_id
 
-    # Check if template name already exists for this company
+    # Check if template name already exists for this company - upsert behavior
     existing_result = await session.execute(
         select(MappingTemplate).where(
             MappingTemplate.company_id == company_id,
             MappingTemplate.name == template_data.name,
         )
     )
-    if existing_result.scalars().first():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Ya existe una plantilla con el nombre '{template_data.name}'",
-        )
+    existing_template = existing_result.scalars().first()
 
     # If marking as default, unset other defaults for this location
     if template_data.is_default and template_data.location_id:
@@ -493,26 +489,40 @@ async def create_mapping_template(
             )
         )
         for other_template in defaults_result.scalars():
-            other_template.is_default = False
-            session.add(other_template)
+            if not existing_template or other_template.id != existing_template.id:
+                other_template.is_default = False
+                session.add(other_template)
 
-    # Create new mapping template
-    new_template = MappingTemplate(
-        company_id=company_id,
-        location_id=template_data.location_id,
-        name=template_data.name,
-        mapping_config=template_data.mapping_config,
-        format_config=template_data.format_config,
-        detected_pos_system=template_data.detected_pos_system,
-        is_default=template_data.is_default,
-        last_used_at=None,
-        created_at=datetime.utcnow(),
-        updated_at=datetime.utcnow(),
-    )
+    if existing_template:
+        # Update existing template (upsert behavior)
+        existing_template.location_id = template_data.location_id
+        existing_template.mapping_config = template_data.mapping_config
+        existing_template.format_config = template_data.format_config
+        existing_template.detected_pos_system = template_data.detected_pos_system
+        existing_template.is_default = template_data.is_default
+        existing_template.updated_at = datetime.utcnow()
+        session.add(existing_template)
+        await session.commit()
+        await session.refresh(existing_template)
+        new_template = existing_template
+    else:
+        # Create new mapping template
+        new_template = MappingTemplate(
+            company_id=company_id,
+            location_id=template_data.location_id,
+            name=template_data.name,
+            mapping_config=template_data.mapping_config,
+            format_config=template_data.format_config,
+            detected_pos_system=template_data.detected_pos_system,
+            is_default=template_data.is_default,
+            last_used_at=None,
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow(),
+        )
 
-    session.add(new_template)
-    await session.commit()
-    await session.refresh(new_template)
+        session.add(new_template)
+        await session.commit()
+        await session.refresh(new_template)
 
     # Build response
     response_data = MappingTemplateResponse(
@@ -564,35 +574,62 @@ async def get_mapping_templates(
     # Set tenant context for RLS
     await set_tenant_context(session, current_user.tenant_id)
 
-    # Get user's company_id
-    from app.models import UserCompany
+    from app.models import Location, UserCompany
 
-    result = await session.execute(
-        select(UserCompany).where(
-            UserCompany.user_id == current_user.id,
-        )
-    )
-    user_company_record = result.scalars().first()
-
-    if not user_company_record:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tiene acceso a ninguna empresa",
-        )
-
-    company_id = user_company_record.company_id
-
-    # Build query - get templates for this company
-    query = select(MappingTemplate).where(
-        MappingTemplate.company_id == company_id,
-    )
-
-    # Filter by location_id if provided
+    # Determine company context based on location_id (multi-company support)
     if location_id is not None:
+        # Get company from the location
+        location = await session.get(Location, location_id)
+        if not location:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tiene acceso a esta ubicación",
+            )
+
+        # Verify user has access to this location's company
+        result = await session.execute(
+            select(UserCompany).where(
+                UserCompany.user_id == current_user.id,
+                UserCompany.company_id == location.company_id,
+            )
+        )
+        user_company_record = result.scalars().first()
+
+        if not user_company_record:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tiene acceso a esta ubicación",
+            )
+
+        company_id = location.company_id
+
+        # Build query - get templates for this company
         # Include templates that are either global (no location) or for this specific location
-        query = query.where(
+        query = select(MappingTemplate).where(
+            MappingTemplate.company_id == company_id,
             (MappingTemplate.location_id == location_id)
-            | (MappingTemplate.location_id.is_(None))
+            | (MappingTemplate.location_id.is_(None)),
+        )
+    else:
+        # No location specified - get templates from ALL user's companies
+        result = await session.execute(
+            select(UserCompany).where(
+                UserCompany.user_id == current_user.id,
+            )
+        )
+        user_company_records = result.scalars().all()
+
+        if not user_company_records:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tiene acceso a ninguna empresa",
+            )
+
+        company_ids = [uc.company_id for uc in user_company_records]
+
+        # Build query - get templates for all user's companies
+        query = select(MappingTemplate).where(
+            MappingTemplate.company_id.in_(company_ids),
         )
 
     # Order by default first, then by last used

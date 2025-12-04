@@ -13,18 +13,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
-import CompanySwitcher from '../CompanySwitcher';
-import { useCompanyStore } from '../../../store/companyStore';
+import { CompanySwitcher } from '../CompanySwitcher';
+import { useCompanyStore, useSelectedCompany } from '../../../store/companyStore';
 
 // Mock the company store
 vi.mock('../../../store/companyStore', () => ({
   useCompanyStore: vi.fn(),
-}));
-
-// Mock the API module
-vi.mock('../../../api/companies', () => ({
-  getMyCompanies: vi.fn(),
-  switchCompany: vi.fn(),
+  useSelectedCompany: vi.fn(),
 }));
 
 // Mock react-router-dom's useNavigate
@@ -89,7 +84,12 @@ describe('CompanySwitcher Component Tests', () => {
       companies: mockCompanies,
       switchCompany: vi.fn(),
       loadCompanies: vi.fn(),
+      isLoading: false,
+      error: null,
     });
+
+    // Mock useSelectedCompany to return the first company
+    (useSelectedCompany as any).mockReturnValue(mockCompanies[0]);
   });
 
   describe('AC#1: Company Switcher Dropdown Display', () => {
@@ -219,6 +219,8 @@ describe('CompanySwitcher Component Tests', () => {
         companies: singleCompany,
         switchCompany: vi.fn(),
         loadCompanies: vi.fn(),
+        isLoading: false,
+        error: null,
       });
 
       render(<CompanySwitcher />, { wrapper: createWrapper() });
@@ -247,6 +249,8 @@ describe('CompanySwitcher Component Tests', () => {
         companies: singleCompany,
         switchCompany: vi.fn(),
         loadCompanies: vi.fn(),
+        isLoading: false,
+        error: null,
       });
 
       render(<CompanySwitcher />, { wrapper: createWrapper() });
@@ -273,7 +277,10 @@ describe('CompanySwitcher Component Tests', () => {
         companies: [],
         switchCompany: vi.fn(),
         loadCompanies: vi.fn(),
+        isLoading: true,
+        error: null,
       });
+      (useSelectedCompany as any).mockReturnValue(null);
 
       render(<CompanySwitcher />, { wrapper: createWrapper() });
 
@@ -295,8 +302,10 @@ describe('CompanySwitcher Component Tests', () => {
         companies: [],
         switchCompany: vi.fn(),
         loadCompanies: vi.fn(),
+        isLoading: false,
         error: 'Failed to load companies',
       });
+      (useSelectedCompany as any).mockReturnValue(null);
 
       render(<CompanySwitcher />, { wrapper: createWrapper() });
 
@@ -325,6 +334,8 @@ describe('CompanySwitcher Component Tests', () => {
         companies: mockCompanies,
         switchCompany: mockSwitchCompany,
         loadCompanies: vi.fn(),
+        isLoading: false,
+        error: null,
       });
 
       render(<CompanySwitcher />, { wrapper: createWrapper() });

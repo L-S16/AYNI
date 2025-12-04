@@ -25,8 +25,8 @@ describe('FormatOverride', () => {
     columnName: 'Total',
     detectedNumberFormat: 'chilean',
     detectedDateFormat: 'DD/MM/YYYY',
-    numberConfidence: 'HIGH' as const,
-    dateConfidence: 'HIGH' as const,
+    numberConfidence: 'high' as const,
+    dateConfidence: 'high' as const,
     sampleParses: mockSampleParses,
     onFormatChange: vi.fn(),
   };
@@ -38,19 +38,19 @@ describe('FormatOverride', () => {
     expect(screen.getByText('Detected formats based on sample data analysis')).toBeInTheDocument();
   });
 
-  it('displays HIGH confidence badges correctly', () => {
+  it('displays high confidence badges correctly', () => {
     render(<FormatOverride {...defaultProps} />);
 
-    const badges = screen.getAllByText('HIGH');
+    const badges = screen.getAllByText('high');
     expect(badges).toHaveLength(2); // One for number, one for date
   });
 
-  it('displays LOW confidence warning', () => {
+  it('displays low confidence warning', () => {
     render(
       <FormatOverride
         {...defaultProps}
-        numberConfidence="LOW"
-        dateConfidence="LOW"
+        numberConfidence="low"
+        dateConfidence="low"
       />
     );
 
@@ -195,13 +195,13 @@ describe('FormatOverride', () => {
     });
 
     it('shows low confidence warning only for shown format sections', () => {
-      // With dataType="number", date confidence LOW should NOT trigger warning
+      // With dataType="number", date confidence low should NOT trigger warning
       render(
         <FormatOverride
           {...defaultProps}
           dataType="number"
-          numberConfidence="HIGH"
-          dateConfidence="LOW"
+          numberConfidence="high"
+          dateConfidence="low"
         />
       );
 
@@ -213,8 +213,8 @@ describe('FormatOverride', () => {
         <FormatOverride
           {...defaultProps}
           dataType="number"
-          numberConfidence="LOW"
-          dateConfidence="HIGH"
+          numberConfidence="low"
+          dateConfidence="high"
         />
       );
 

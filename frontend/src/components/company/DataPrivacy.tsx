@@ -25,7 +25,7 @@ interface DataPrivacyProps {
 export function DataPrivacy({ companyName }: DataPrivacyProps) {
   const navigate = useNavigate()
   const { logout } = useAuth()
-  const { selectedCompanyId, clearSelectedCompany } = useCompanyStore()
+  const { selectedCompanyId, clearCompanyState } = useCompanyStore()
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
@@ -53,7 +53,7 @@ export function DataPrivacy({ companyName }: DataPrivacyProps) {
 
   const handleDeleteSuccess = () => {
     // Clear company selection
-    clearSelectedCompany()
+    clearCompanyState()
 
     // Close modal
     setIsDeleteModalOpen(false)

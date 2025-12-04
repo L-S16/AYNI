@@ -69,10 +69,12 @@ export function ProcessingStatus({ uploadId, onComplete, onError }: ProcessingSt
   const { data: status, error, isError } = useQuery({
     queryKey: ['upload-status', uploadId],
     queryFn: () => getUploadStatus(uploadId),
-    refetchInterval: (data) => {
+    refetchInterval: (query) => {
       // Stop polling when completed or failed (including enrichment failure)
+      // Note: react-query v5 passes Query object, data is in query.state.data
       const terminalStates: UploadStatus[] = ['COMPLETED', 'FAILED', 'ENRICHMENT_FAILED']
-      if (data?.status && terminalStates.includes(data.status)) {
+      const currentStatus = query.state.data?.status
+      if (currentStatus && terminalStates.includes(currentStatus)) {
         return false
       }
       return 2000 // Poll every 2 seconds

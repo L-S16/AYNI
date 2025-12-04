@@ -67,13 +67,14 @@ class RateLimitService:
             Dict with requests_per_hour and requests_per_day
         """
         # Check database for custom limits
-        result = await session.exec(
+        # Use execute() for compatibility with both SQLModel and SQLAlchemy sessions
+        result = await session.execute(
             select(CompanyRateLimit).where(
                 CompanyRateLimit.company_id == company_id,
                 CompanyRateLimit.endpoint == endpoint,
             )
         )
-        custom_limit = result.first()
+        custom_limit = result.scalars().first()
 
         if custom_limit:
             return {
@@ -290,13 +291,14 @@ class RateLimitService:
             Created or updated CompanyRateLimit record
         """
         # Check for existing limit
-        result = await session.exec(
+        # Use execute() for compatibility with both SQLModel and SQLAlchemy sessions
+        result = await session.execute(
             select(CompanyRateLimit).where(
                 CompanyRateLimit.company_id == company_id,
                 CompanyRateLimit.endpoint == endpoint,
             )
         )
-        existing = result.first()
+        existing = result.scalars().first()
 
         if existing:
             # Update existing

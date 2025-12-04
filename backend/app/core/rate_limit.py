@@ -231,10 +231,11 @@ def company_rate_limit(endpoint: str, fallback_limit: str = "5/hour"):  # noqa: 
             from app.services.rate_limit_service import get_rate_limit_service
 
             # Get company_id from user
-            user_company_result = await session.exec(
+            # Use execute() for compatibility with both SQLModel and SQLAlchemy sessions
+            user_company_result = await session.execute(
                 select(UserCompany).where(UserCompany.user_id == current_user.id)
             )
-            user_company = user_company_result.first()
+            user_company = user_company_result.scalars().first()
 
             if not user_company:
                 # No company - use IP-based limiting

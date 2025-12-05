@@ -22,6 +22,7 @@ PGPASSWORD=<password> psql -h <host> -U postgres -d railway
 | [03-delete-company.sql](03-delete-company.sql) | Delete a company and all related data |
 | [04-delete-user.sql](04-delete-user.sql) | Delete a user completely |
 | [05-inspect-data.sql](05-inspect-data.sql) | Useful queries to inspect data before operations |
+| [06-find-orphans.sql](06-find-orphans.sql) | Find orphan records, NULL FKs, and data integrity issues |
 
 ## Important Notes
 

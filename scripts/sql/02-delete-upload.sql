@@ -22,7 +22,7 @@ SELECT
 FROM uploads u
 JOIN companies c ON u.company_id = c.id
 JOIN locations l ON u.location_id = l.id
-WHERE u.company_id = 1  -- Replace with actual company_id
+WHERE u.company_id = 2  -- Replace with actual company_id
 ORDER BY u.uploaded_at DESC;
 
 -- Find uploads by status (e.g., failed or stuck)
@@ -38,7 +38,7 @@ SELECT
     u.status,
     COUNT(t.id) as transaction_count
 FROM uploads u
-LEFT JOIN transactions t ON t.upload_id = u.id
+LEFT JOIN transaction t ON t.upload_id = u.id
 WHERE u.company_id = 1  -- Replace with actual company_id
 GROUP BY u.id, u.file_name, u.status
 ORDER BY u.uploaded_at DESC;
@@ -50,16 +50,30 @@ ORDER BY u.uploaded_at DESC;
 
 BEGIN;
 
+-- Check count
+select count(1) from transaction
+where upload_id = 1;
+
+-- CHECK uploads
+select distinct(upload_id) from transaction;
+
 -- First, delete transactions for this upload
-DELETE FROM transactions
-WHERE upload_id = UPLOAD_ID;  -- Replace UPLOAD_ID
+DELETE FROM transaction
+where upload_id = 1;  -- Replace UPLOAD_ID
+
+-- Check count
+select count(1) from uploads
+where id = 2;
+
+-- check distinct uploads
+select distinct(id) from uploads;
 
 -- Then, delete the upload record
 DELETE FROM uploads
-WHERE id = UPLOAD_ID;  -- Replace UPLOAD_ID
+WHERE id = 1;  -- Replace UPLOAD_ID
 
 -- Verify deletion
-SELECT 'Deleted upload' as action, UPLOAD_ID as upload_id;
+SELECT 'Deleted upload' as action, 2 as upload_id;
 
 COMMIT;
 -- Or ROLLBACK; if something went wrong

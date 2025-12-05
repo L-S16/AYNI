@@ -50,5 +50,5 @@ SELECT id, email, is_active, tenant_id FROM "user" WHERE email = 'user@example.c
 SELECT id, name, tenant_id FROM companies WHERE name ILIKE '%company%';
 
 -- Find uploads for a company
-SELECT id, filename, status, created_at FROM uploads WHERE company_id = X;
+SELECT id, file_name, status, uploaded_at FROM uploads WHERE company_id = X;
 ```

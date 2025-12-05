@@ -88,18 +88,19 @@ ORDER BY deleted_at NULLS FIRST;
 -- Recent uploads with status
 SELECT
     u.id,
-    u.filename,
+    u.file_name,
     u.status,
-    u.row_count,
-    u.error_message,
-    u.created_at,
+    u.rows_total,
+    u.rows_processed,
+    u.error_log,
+    u.uploaded_at,
     u.aggregated_at,
     c.name as company_name,
     l.name as location_name
 FROM uploads u
 JOIN companies c ON u.company_id = c.id
 JOIN locations l ON u.location_id = l.id
-ORDER BY u.created_at DESC
+ORDER BY u.uploaded_at DESC
 LIMIT 50;
 
 -- Uploads by status (find problematic ones)
@@ -109,18 +110,18 @@ GROUP BY status
 ORDER BY count DESC;
 
 -- Failed or stuck uploads
-SELECT id, filename, status, error_message, created_at
+SELECT id, file_name, status, error_log, uploaded_at
 FROM uploads
 WHERE status IN ('FAILED', 'VALIDATION_FAILED', 'PROCESSING', 'AGGREGATING')
-ORDER BY created_at DESC;
+ORDER BY uploaded_at DESC;
 
 -- Orphan uploads (no transactions)
-SELECT u.id, u.filename, u.status, u.created_at
+SELECT u.id, u.file_name, u.status, u.uploaded_at
 FROM uploads u
 LEFT JOIN transactions t ON t.upload_id = u.id
 WHERE t.id IS NULL
   AND u.status = 'COMPLETED'
-ORDER BY u.created_at DESC;
+ORDER BY u.uploaded_at DESC;
 
 -- ===================
 -- TRANSACTIONS
@@ -141,13 +142,13 @@ ORDER BY transaction_count DESC;
 -- Transaction count by upload
 SELECT
     u.id as upload_id,
-    u.filename,
+    u.file_name,
     u.status,
     COUNT(t.id) as transaction_count
 FROM uploads u
 LEFT JOIN transactions t ON t.upload_id = u.id
-GROUP BY u.id, u.filename, u.status
-ORDER BY u.created_at DESC
+GROUP BY u.id, u.file_name, u.status
+ORDER BY u.uploaded_at DESC
 LIMIT 50;
 
 -- ===================

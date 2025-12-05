@@ -36,8 +36,11 @@ Guide for managing Railway costs during development and scaling for production t
 | **Postgres** | 0.5 vCPU | 256 MB | OFF | 1 |
 | **Redis** | 0.5 vCPU | 256 MB | OFF | 1 |
 | **ayni-backend** | 1 vCPU | 512 MB | ON | 1 |
-| **ayni-celery-worker** | 1 vCPU | 512 MB | OFF | 1 |
+| **ayni-celery-worker** | 1 vCPU | **1 GB** | OFF | 1 |
 | **ayni-flower** | 0.5 vCPU | 256 MB | ON | 1 |
+
+> **Note:** Celery worker needs 1 GB minimum because gabeda_core enrichment
+> loads transactions into pandas DataFrames, which requires ~2-3x data size in memory.
 
 ### How to Configure
 

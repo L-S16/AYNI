@@ -455,6 +455,57 @@ railway rollback --service ayni-backend
 4. Find the working deployment
 5. Click **"Redeploy"** from that commit
 
+### PostgreSQL Enum Migrations (CRITICAL)
+
+**Problem:** When you add new values to a Python `Enum` class, the PostgreSQL enum type is NOT automatically updated. This causes silent failures in production.
+
+**The Error:**
+```
+sqlalchemy.exc.DataError: invalid input value for enum uploadstatus: "ENRICHING"
+```
+
+**Symptoms:**
+- Local development works (SQLAlchemy recreates enums with `create_all()`)
+- Production fails (existing enum type missing new values)
+- Error only appears in Celery worker logs (not API response)
+
+**Prevention - ALWAYS create a migration when adding enum values:**
+
+```bash
+cd backend
+uv run alembic revision -m "add_NEW_VALUE_to_enum_name"
+```
+
+**Migration Template:**
+```python
+def upgrade():
+    conn = op.get_bind()
+    result = conn.execute(sa.text("""
+        SELECT enumlabel FROM pg_enum
+        WHERE enumtypid = (SELECT oid FROM pg_type WHERE typname = 'your_enum_name')
+    """))
+    existing_values = {row[0] for row in result}
+
+    if 'NEW_VALUE' not in existing_values:
+        op.execute(sa.text("ALTER TYPE your_enum_name ADD VALUE 'NEW_VALUE' AFTER 'PREVIOUS_VALUE'"))
+```
+
+**Debugging - Check enum values in production:**
+```bash
+source .venv/bin/activate
+python -c "
+import psycopg
+conn = psycopg.connect('postgresql://...')
+cur = conn.cursor()
+cur.execute('SELECT enumlabel FROM pg_enum WHERE enumtypid = (SELECT oid FROM pg_type WHERE typname = \\'uploadstatus\\')')
+for row in cur.fetchall(): print(row[0])
+"
+```
+
+**Full Documentation:** [docs/troubleshooting/enum-migration-pitfall.md](docs/troubleshooting/enum-migration-pitfall.md)
+
+---
+
 ### Database Migration Rollback
 
 ⚠️ **CAUTION**: Database rollbacks are potentially destructive. Always test in staging first.

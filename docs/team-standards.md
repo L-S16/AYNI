@@ -286,6 +286,34 @@ uv run alembic revision --autogenerate -m "description"
 uv run alembic upgrade head
 ```
 
+### Enum Migrations (CRITICAL)
+
+**Source:** Story 4.5-8 - Production Incident 2025-12-05
+
+**THE PROBLEM:** When you add new values to a Python `Enum` class, the PostgreSQL enum type is NOT automatically updated. This causes **silent failures** in production (works locally, fails in production).
+
+**ALWAYS create a migration when adding enum values:**
+
+```bash
+uv run alembic revision -m "add_NEW_VALUE_to_enum_name"
+```
+
+**Migration Pattern:**
+```python
+def upgrade():
+    conn = op.get_bind()
+    result = conn.execute(sa.text("""
+        SELECT enumlabel FROM pg_enum
+        WHERE enumtypid = (SELECT oid FROM pg_type WHERE typname = 'your_enum_name')
+    """))
+    existing_values = {row[0] for row in result}
+
+    if 'NEW_VALUE' not in existing_values:
+        op.execute(sa.text("ALTER TYPE your_enum_name ADD VALUE 'NEW_VALUE' AFTER 'PREVIOUS_VALUE'"))
+```
+
+**Reference:** [docs/troubleshooting/enum-migration-pitfall.md](troubleshooting/enum-migration-pitfall.md)
+
 ### Cleanup Script
 
 **Source:** Epic 3 Retrospective
@@ -358,6 +386,7 @@ Before requesting review:
 3. TypeScript compilation passes
 4. Task checkboxes updated in story file
 5. Acceptance criteria verified
+6. **If enum values added:** Migration created for PostgreSQL enum type (see [Enum Migrations](#enum-migrations-critical))
 
 ### Definition of Done
 
@@ -431,6 +460,7 @@ Before starting epic:
 
 | Date | Source | Changes |
 |------|--------|---------|
+| 2025-12-05 | Story 4.5-8 Production Incident | Added Enum Migrations (CRITICAL) section, updated Code Review Checklist |
 | 2025-12-03 | Epic 4.5 Retrospective | Initial document created |
 | 2025-12-03 | Epic 4 Learnings | DELETE body → query params, FormatOverride state priority |
 | 2025-11-25 | Epic 3 Retrospective | Testing Priority Matrix, cleanup script standards |

@@ -1,8 +1,9 @@
 # Flower Railway Deployment Troubleshooting
 
-**Status**: IN PROGRESS
+**Status**: ✅ RESOLVED
 **Last Updated**: 2025-12-05
 **Story**: 4-11 Epic 4 Deployment and Verification (Follow-up)
+**Resolution Date**: 2025-12-05
 
 ## Current Issue
 
@@ -164,10 +165,103 @@ curl -s -u "admin:928236543" https://ayni-flower-production.up.railway.app/
 railway logs --service ayni-flower
 ```
 
-## Next Steps
+## Resolution (2025-12-05)
 
-1. [ ] Fix port configuration in Railway UI (5555 → 8080 or vice versa)
-2. [ ] Remove or fix healthcheck path
-3. [ ] Verify Config File path is being used
-4. [ ] Redeploy and test
-5. [ ] If still failing, try Option B (direct settings without config file)
+### What Fixed It
+
+1. **Hardcoded port 5555** in `railway.flower.json` to match Railway Networking configuration
+2. **Disabled healthcheck** by setting `healthcheckPath: null` (Flower has no `/health` endpoint)
+3. **Ensured Config File path** in Railway UI pointed to `/backend/railway.flower.json`
+
+### Final Working Configuration
+
+**File**: `/backend/railway.flower.json`
+```json
+{
+  "$schema": "https://railway.app/railway.schema.json",
+  "deploy": {
+    "startCommand": "uv sync && uv run celery -b $REDIS_URL flower --address=0.0.0.0 --port=5555 --basic_auth=$FLOWER_BASIC_AUTH --persistent=True",
+    "healthcheckPath": null,
+    "healthcheckTimeout": null,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 10
+  }
+}
+```
+
+### Railway UI Settings Required
+
+| Setting | Value |
+|---------|-------|
+| Root Directory | `/backend` |
+| Config File (Config-as-code) | `/backend/railway.flower.json` |
+| Public Networking Port | 5555 |
+| Healthcheck Path | (empty/null - set via config file) |
+
+### Verification
+
+```bash
+# Without auth - returns 401 (expected)
+curl -s https://ayni-flower-production.up.railway.app/
+# Output: Access denied
+
+# With auth - returns Flower dashboard HTML
+curl -s -u "admin:928236543" https://ayni-flower-production.up.railway.app/
+# Output: <!doctype html><html>... Flower dashboard ...
+```
+
+**Dashboard URL**: https://ayni-flower-production.up.railway.app/
+**Credentials**: Set via `FLOWER_BASIC_AUTH` environment variable
+
+## Lessons Learned (For Retrospective)
+
+### Key Takeaways
+
+1. **Railway port configuration is NOT automatic for all services**
+   - The `$PORT` env var is set by Railway (usually 8080)
+   - BUT the Networking → Port setting can be different (e.g., 5555)
+   - If these don't match, you get 502 errors
+   - **Standard**: Always verify Networking port matches the port your app listens on
+
+2. **Config file path must be explicitly set per service**
+   - Railway auto-detects `railway.json` in root directory
+   - For multi-service repos, each service needs its own config file
+   - Set the path in Config-as-code → Railway Config File
+   - **Standard**: Use naming convention `railway.<service>.json`
+
+3. **Healthchecks can block deployments silently**
+   - If your app doesn't have the expected healthcheck endpoint, Railway marks it unhealthy
+   - Set `healthcheckPath: null` in config to disable
+   - Or implement a `/health` endpoint in your app
+   - **Standard**: Always verify healthcheck compatibility before deploying
+
+4. **Flower-specific requirements**
+   - Use `celery flower` subcommand (not standalone `flower` binary)
+   - Use `-b $REDIS_URL` for broker (not `--broker`)
+   - Use `--address=0.0.0.0` to bind to all interfaces
+   - Use `--persistent=True` to keep task history
+   - Basic auth format: `--basic_auth=user:password`
+
+### Debugging Strategy That Worked
+
+1. Check deployment status (SUCCESS doesn't mean app is healthy)
+2. Check deployment logs for startup messages
+3. Compare Networking port vs app listening port
+4. Check if healthcheck is failing
+5. Verify config file is being read (check `configFile` in deployment meta)
+
+## Commits Related to This Fix
+
+| Commit | Description |
+|--------|-------------|
+| `e997b77` | **FINAL FIX**: port 5555, disable healthcheck |
+| `f792fa8` | Added nixpacks.flower.toml alternative |
+| `14efc29` | Added xheaders for reverse proxy |
+| `d97134f` | Added --persistent flag |
+| `c84e539` | Debug PORT variable logging |
+| `a7ffb77` | Use -b flag for broker |
+| `2f6fae9` | Use celery flower subcommand |
+| `880ac97` | Attempt standalone flower (failed) |
+| `ebd9adf` | Initial railway.flower.json |
+
+Total debugging time: ~2 hours across multiple iterations

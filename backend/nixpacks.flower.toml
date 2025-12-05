@@ -1,0 +1,8 @@
+[phases.setup]
+nixPkgs = ["python312"]
+
+[phases.install]
+cmds = ["pip install uv && uv sync"]
+
+[start]
+cmd = "uv run celery -b $REDIS_URL flower --address=0.0.0.0 --port=$PORT --basic_auth=$FLOWER_BASIC_AUTH --persistent=True"

@@ -40,6 +40,7 @@ celery_app.conf.update(
     # Worker settings
     worker_prefetch_multiplier=4,
     worker_max_tasks_per_child=1000,
+    worker_concurrency=2,  # Limit workers to prevent OOM in Railway (2GB limit)
     # Monitoring and events (enable for Flower and task tracking)
     worker_send_task_events=True,
     task_send_sent_event=True,

@@ -86,7 +86,7 @@ COMMIT;
 BEGIN;
 
 -- Delete transactions for multiple uploads
-DELETE FROM transactions
+DELETE FROM transaction
 WHERE upload_id IN (1, 2, 3);  -- Replace with actual upload IDs
 
 -- Delete the uploads
@@ -103,7 +103,7 @@ COMMIT;
 BEGIN;
 
 -- First, delete all transactions for the company
-DELETE FROM transactions
+DELETE FROM transaction
 WHERE company_id = 1;  -- Replace with actual company_id
 
 -- Then, delete all uploads for the company

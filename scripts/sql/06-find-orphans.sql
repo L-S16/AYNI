@@ -19,7 +19,7 @@ SELECT
     t.company_id,
     t.location_id,
     c.name as company_name
-FROM transactions t
+FROM transaction t
 LEFT JOIN companies c ON t.company_id = c.id
 WHERE t.upload_id IS NULL
 ORDER BY t.transaction_dt DESC
@@ -30,7 +30,7 @@ SELECT
     c.id as company_id,
     c.name as company_name,
     COUNT(t.id) as orphan_transaction_count
-FROM transactions t
+FROM transaction t
 JOIN companies c ON t.company_id = c.id
 WHERE t.upload_id IS NULL
 GROUP BY c.id, c.name
@@ -42,7 +42,7 @@ SELECT
     t.upload_id,
     t.transaction_id,
     t.company_id
-FROM transactions t
+FROM transaction t
 LEFT JOIN uploads u ON t.upload_id = u.id
 WHERE t.upload_id IS NOT NULL
   AND u.id IS NULL
@@ -50,13 +50,13 @@ LIMIT 100;
 
 -- Transactions referencing non-existent companies
 SELECT t.id, t.company_id, t.transaction_id
-FROM transactions t
+FROM transaction t
 LEFT JOIN companies c ON t.company_id = c.id
 WHERE c.id IS NULL;
 
 -- Transactions referencing non-existent locations
 SELECT t.id, t.location_id, t.transaction_id
-FROM transactions t
+FROM transaction t
 LEFT JOIN locations l ON t.location_id = l.id
 WHERE l.id IS NULL;
 
@@ -102,7 +102,7 @@ SELECT
     u.rows_total,
     u.uploaded_at
 FROM uploads u
-LEFT JOIN transactions t ON t.upload_id = u.id
+LEFT JOIN transaction t ON t.upload_id = u.id
 WHERE u.status = 'COMPLETED'
   AND t.id IS NULL
 ORDER BY u.uploaded_at DESC;
@@ -116,7 +116,7 @@ SELECT
     COUNT(t.id) as actual_transactions,
     u.rows_total - COUNT(t.id) as difference
 FROM uploads u
-LEFT JOIN transactions t ON t.upload_id = u.id
+LEFT JOIN transaction t ON t.upload_id = u.id
 WHERE u.status = 'COMPLETED'
   AND u.rows_total IS NOT NULL
 GROUP BY u.id, u.file_name, u.rows_total, u.rows_processed
@@ -142,7 +142,7 @@ SELECT
 FROM locations l
 JOIN companies c ON l.company_id = c.id
 LEFT JOIN uploads u ON u.location_id = l.id
-LEFT JOIN transactions t ON t.location_id = l.id
+LEFT JOIN transaction t ON t.location_id = l.id
 WHERE u.id IS NULL
   AND t.id IS NULL
 ORDER BY l.created_at;
@@ -173,12 +173,12 @@ SELECT
     c.name,
     c.deleted_at,
     (SELECT COUNT(*) FROM uploads WHERE company_id = c.id) as upload_count,
-    (SELECT COUNT(*) FROM transactions WHERE company_id = c.id) as transaction_count
+    (SELECT COUNT(*) FROM transaction WHERE company_id = c.id) as transaction_count
 FROM companies c
 WHERE c.deleted_at IS NOT NULL
   AND (
     (SELECT COUNT(*) FROM uploads WHERE company_id = c.id) > 0
-    OR (SELECT COUNT(*) FROM transactions WHERE company_id = c.id) > 0
+    OR (SELECT COUNT(*) FROM transaction WHERE company_id = c.id) > 0
   );
 
 -- ===================
@@ -313,10 +313,10 @@ WHERE c.id IS NULL;
 
 -- Quick summary of all orphan issues
 SELECT 'Transactions with NULL upload_id' as issue, COUNT(*) as count
-FROM transactions WHERE upload_id IS NULL
+FROM transaction WHERE upload_id IS NULL
 UNION ALL
 SELECT 'Transactions with invalid upload_id', COUNT(*)
-FROM transactions t LEFT JOIN uploads u ON t.upload_id = u.id
+FROM transaction t LEFT JOIN uploads u ON t.upload_id = u.id
 WHERE t.upload_id IS NOT NULL AND u.id IS NULL
 UNION ALL
 SELECT 'Uploads stuck in processing', COUNT(*)

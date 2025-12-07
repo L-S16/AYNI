@@ -1,0 +1,333 @@
+<story-context id="4.5-8-wire-enrichment-trigger-production" v="1.0">
+  <metadata>
+    <epicId>4.5</epicId>
+    <storyId>8</storyId>
+    <title>Wire Enrichment Trigger in Production</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-05</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4.5/4.5-8-wire-enrichment-trigger-production.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>development team completing the data pipeline</asA>
+    <iWant>verify and fix the enrichment trigger so it executes in production after CSV upload</iWant>
+    <soThat>uploaded transaction data is enriched and aggregated, enabling Epic 5 dashboards to display analytics</soThat>
+    <tasks>
+      <task id="1" ac="1">
+        <description>Verify trigger code in process_csv_task</description>
+        <subtasks>
+          <subtask>1.1: Read backend/app/workers/tasks.py around line 1124</subtask>
+          <subtask>1.2: Confirm enrich_data_task.delay(upload_id) is called after CSV processing</subtask>
+          <subtask>1.3: Check if there's a conditional that might skip the call</subtask>
+          <subtask>1.4: Add debug logging before and after the call if missing</subtask>
+        </subtasks>
+      </task>
+      <task id="2" ac="1,5">
+        <description>Verify Celery worker configuration</description>
+        <subtasks>
+          <subtask>2.1: Check celery_app.py includes enrichment_tasks in autodiscover</subtask>
+          <subtask>2.2: Verify Railway Celery worker is running and processing queues</subtask>
+          <subtask>2.3: Check Flower dashboard for task visibility</subtask>
+          <subtask>2.4: Test with manual task dispatch: enrich_data_task.delay(test_upload_id)</subtask>
+        </subtasks>
+      </task>
+      <task id="3" ac="2">
+        <description>Debug enrichment task execution</description>
+        <subtasks>
+          <subtask>3.1: Read enrichment.py around line 289 - check status validation</subtask>
+          <subtask>3.2: Verify valid statuses include COMPLETED (post-CSV processing status)</subtask>
+          <subtask>3.3: Check RLS context setting (line 304-307) works in Celery context</subtask>
+          <subtask>3.4: Add structured logging at each step for production debugging</subtask>
+          <subtask>3.5: Test GabedaService initialization with production dependencies</subtask>
+        </subtasks>
+      </task>
+      <task id="4" ac="2,6">
+        <description>Verify column mapping</description>
+        <subtasks>
+          <subtask>4.1: Read gabeda_service.py DEFAULT_COLUMN_MAPPING (line 76-86)</subtask>
+          <subtask>4.2: Verify mapping matches Transaction model columns</subtask>
+          <subtask>4.3: Add logging for column mapping validation</subtask>
+          <subtask>4.4: Handle missing optional columns gracefully (e.g., cost_total)</subtask>
+        </subtasks>
+      </task>
+      <task id="5" ac="3">
+        <description>Verify aggregation trigger</description>
+        <subtasks>
+          <subtask>5.1: Read enrichment.py around line 522 - trigger_incremental_aggregation()</subtask>
+          <subtask>5.2: Verify incremental_aggregation.py is imported and called</subtask>
+          <subtask>5.3: Check aggregate table population</subtask>
+          <subtask>5.4: Verify growth percentage calculation logic</subtask>
+        </subtasks>
+      </task>
+      <task id="6" ac="4">
+        <description>End-to-end production test</description>
+        <subtasks>
+          <subtask>6.1: Upload test CSV file in production</subtask>
+          <subtask>6.2: Monitor Flower dashboard for task execution</subtask>
+          <subtask>6.3: Query aggregate tables via Railway psql</subtask>
+          <subtask>6.4: Document results (rows, values, timing)</subtask>
+        </subtasks>
+      </task>
+      <task id="7" ac="1-6">
+        <description>Fix any issues found</description>
+        <subtasks>
+          <subtask>7.1: Implement fixes based on debugging</subtask>
+          <subtask>7.2: Add missing logging/error handling</subtask>
+          <subtask>7.3: Test locally before deploying</subtask>
+          <subtask>7.4: Create PR with fix</subtask>
+        </subtasks>
+      </task>
+      <task id="8" ac="6">
+        <description>Documentation</description>
+        <subtasks>
+          <subtask>8.1: Document the issue and fix in this story</subtask>
+          <subtask>8.2: Update troubleshooting guide if needed</subtask>
+          <subtask>8.3: Add monitoring recommendations</subtask>
+        </subtasks>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1" name="Trigger Verification">
+      <description>Given a CSV file is uploaded and processed successfully, When process_csv_task completes, Then enrich_data_task.delay(upload_id) is called and the task appears in Celery queue (visible in Flower dashboard).</description>
+      <priority>CRITICAL</priority>
+    </criterion>
+    <criterion id="AC2" name="Enrichment Execution">
+      <description>Given enrich_data_task receives a task, When it executes, Then: Upload status transitions COMPLETED → ENRICHING; Transaction records are enriched with calculated features (hour, dt_weekday, is_morning, etc.); enriched_at timestamp is set on transactions; Upload status transitions ENRICHING → ENRICHED.</description>
+      <priority>CRITICAL</priority>
+    </criterion>
+    <criterion id="AC3" name="Aggregation Trigger">
+      <description>Given enrichment completes successfully, When trigger_incremental_aggregation() is called, Then: Upload status transitions ENRICHED → AGGREGATING; Aggregate tables are populated (aggregates_daily, aggregates_weekly, aggregates_monthly, etc.); Upload status transitions AGGREGATING → COMPLETED; aggregated_at timestamp is set on upload.</description>
+      <priority>CRITICAL</priority>
+    </criterion>
+    <criterion id="AC4" name="End-to-End Verification">
+      <description>Given a test CSV is uploaded in production, When the pipeline completes, Then: Query SELECT COUNT(*) FROM aggregates_monthly WHERE company_id = X returns rows > 0; Revenue values (revenue_sum) are correct based on uploaded data; Growth percentages are calculated (if previous period data exists).</description>
+      <priority>HIGH</priority>
+    </criterion>
+    <criterion id="AC5" name="Flower Monitoring">
+      <description>Given Celery tasks are executing, When I check Flower dashboard, Then: I can see enrich_data_task in task history; Task status shows SUCCESS (or FAILURE with error details); Processing time and retries are visible.</description>
+      <priority>HIGH</priority>
+    </criterion>
+    <criterion id="AC6" name="Error Logging">
+      <description>Given any failures occur, When debugging, Then: Railway logs show structured error messages with upload_id, company_id; GabedaService initialization errors are logged (not silent); Column mapping mismatches are logged with expected vs actual columns.</description>
+      <priority>HIGH</priority>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/gabeda-core/backend-integration.md</path>
+        <title>gabeda_core Backend Integration</title>
+        <section>Full document - Column Mapping, Data Flow</section>
+        <snippet>The integration layer (GabedaService) bridges raw transaction data from CSV uploads to the gabeda_core analytics engine. Key: two-stage column mapping system.</snippet>
+      </doc>
+      <doc>
+        <path>docs/gabeda-core/architecture.md</path>
+        <title>gabeda_core Architecture Document</title>
+        <section>4-Case Logic, Data Flow</section>
+        <snippet>gabeda_core is a Python analytics calculation engine with an innovative 4-case logic system. 6 packages, 34 modules, Python ≥3.9 compatible.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4.5/4.5-5-implement-enrichment-celery-task.md</path>
+        <title>Story 4.5.5: Implement Enrichment Celery Task</title>
+        <section>Implementation details, Code Review notes</section>
+        <snippet>19/19 tests passing. AC#7 noted: trigger mechanism not implemented. This is the gap this debugging story addresses.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4.5/4.5-6-re-enable-aggregation-with-enriched-data.md</path>
+        <title>Story 4.5.6: Re-enable Aggregation with Enriched Data</title>
+        <section>Implementation details, Aggregation trigger</section>
+        <snippet>Re-enabled trigger_aggregation() in enrichment.py. Status flow: ENRICHED → AGGREGATING → COMPLETED. Nightly task at 3 AM UTC.</snippet>
+      </doc>
+      <doc>
+        <path>docs/devops/testing/TESTING_PRIORITY_MATRIX.md</path>
+        <title>Testing Priority Matrix</title>
+        <section>Priority Level Definitions</section>
+        <snippet>CRITICAL: Security, data integrity, financial accuracy - 100% coverage. HIGH: Core user workflows - 80% coverage. This story's ACs are CRITICAL/HIGH.</snippet>
+      </doc>
+      <doc>
+        <path>docs/troubleshooting/flower-railway-deployment.md</path>
+        <title>Flower Railway Deployment Troubleshooting</title>
+        <section>Flower Dashboard Access</section>
+        <snippet>Flower dashboard for Celery task monitoring. Port 5555, credentials documented.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <file>
+        <path>backend/app/workers/tasks.py</path>
+        <kind>celery-task</kind>
+        <symbol>process_csv_task</symbol>
+        <lines>1118-1124</lines>
+        <reason>CRITICAL: This is where enrich_data_task.delay(upload_id) is called after CSV processing completes. Verify this executes in production.</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/enrichment_tasks/enrichment.py</path>
+        <kind>celery-task</kind>
+        <symbol>enrich_data_task</symbol>
+        <lines>236-620</lines>
+        <reason>CRITICAL: Main enrichment task. Status validation at line 289-294, RLS context at 304-307, GabedaService call at 400-424, aggregation trigger at 516-527.</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/enrichment_tasks/enrichment.py</path>
+        <kind>helper</kind>
+        <symbol>_calculate_enriched_features</symbol>
+        <lines>123-180</lines>
+        <reason>Calculates enriched features for transactions (hour, weekday, is_morning, is_weekend, etc.).</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/enrichment_tasks/enrichment.py</path>
+        <kind>helper</kind>
+        <symbol>update_enrichment_progress</symbol>
+        <lines>70-98</lines>
+        <reason>Updates Redis progress tracking for enrichment task. Key pattern: enrichment:{upload_id}:progress.</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/celery_app.py</path>
+        <kind>config</kind>
+        <symbol>celery_app.autodiscover_tasks</symbol>
+        <lines>70-71</lines>
+        <reason>Autodiscover must include enrichment_tasks for task registration. Line 71: ["app.workers", "app.workers.enrichment_tasks"].</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/celery_app.py</path>
+        <kind>config</kind>
+        <symbol>CELERY_BEAT_SCHEDULE</symbol>
+        <lines>50-68</lines>
+        <reason>Contains nightly-aggregation task at 3 AM UTC. Verify enabled in production.</reason>
+      </file>
+      <file>
+        <path>backend/app/services/gabeda_service.py</path>
+        <kind>service</kind>
+        <symbol>GabedaService</symbol>
+        <lines>107-200</lines>
+        <reason>Wrapper for gabeda_core engine. DEFAULT_COLUMN_MAPPING at lines 76-86 critical for column name translation.</reason>
+      </file>
+      <file>
+        <path>backend/app/services/gabeda_service.py</path>
+        <kind>config</kind>
+        <symbol>DEFAULT_COLUMN_MAPPING</symbol>
+        <lines>76-86</lines>
+        <reason>Maps backend columns (transaction_dt, product_id, etc.) to gabeda_core columns (in_dt, in_product_id, etc.).</reason>
+      </file>
+      <file>
+        <path>backend/app/services/incremental_aggregation.py</path>
+        <kind>service</kind>
+        <symbol>trigger_incremental_aggregation</symbol>
+        <lines>1-80</lines>
+        <reason>Called after enrichment to run multi-temporal aggregation. Populates 6 aggregate tables.</reason>
+      </file>
+      <file>
+        <path>backend/app/services/aggregation_service.py</path>
+        <kind>service</kind>
+        <symbol>AggregationService</symbol>
+        <lines>1-615</lines>
+        <reason>Aggregation logic for hourly/daily/weekly/monthly/quarterly/yearly aggregates. Uses Transaction data with enriched fields.</reason>
+      </file>
+      <file>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>UploadStatus</symbol>
+        <lines>varies</lines>
+        <reason>Enum with statuses: PENDING, PROCESSING, COMPLETED, ENRICHING, ENRICHED, ENRICHMENT_FAILED, AGGREGATING.</reason>
+      </file>
+      <file>
+        <path>backend/app/models.py</path>
+        <kind>model</kind>
+        <symbol>Transaction</symbol>
+        <lines>varies</lines>
+        <reason>Transaction model with enriched fields (hour, dt_weekday, is_morning, is_weekend, dt_quarter, etc.).</reason>
+      </file>
+      <file>
+        <path>backend/tests/workers/test_enrichment_task.py</path>
+        <kind>test</kind>
+        <symbol>TestEnrichmentTask</symbol>
+        <lines>1-516</lines>
+        <reason>19 unit tests for enrichment task. Reference for debugging patterns.</reason>
+      </file>
+      <file>
+        <path>backend/tests/workers/test_enrichment_aggregation_integration.py</path>
+        <kind>test</kind>
+        <symbol>Integration tests</symbol>
+        <lines>1-397</lines>
+        <reason>6 integration tests verifying enrichment→aggregation pipeline. 3 code-level, 3 skipped (DB isolation).</reason>
+      </file>
+    </code>
+    <dependencies>
+      <python>
+        <package name="celery" version="5.5.3">Task queue for CSV processing, enrichment, aggregation</package>
+        <package name="redis" version=">=5.0.0">Progress tracking, caching, Celery broker</package>
+        <package name="pandas" version=">=2.0.0">DataFrame processing for gabeda_core</package>
+        <package name="numpy" version=">=1.24.0">Numerical operations for analytics</package>
+        <package name="flower" version=">=2.0.1">Celery monitoring dashboard</package>
+        <package name="prometheus-client" version=">=0.20.0">Metrics for monitoring</package>
+      </python>
+      <internal>
+        <package name="gabeda_core">Analytics engine in /gabeda_core/src/gabeda/. Installed locally via PYTHONPATH.</package>
+      </internal>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="pattern" source="architecture">
+      <description>Status Flow: PENDING → PROCESSING → COMPLETED → ENRICHING → ENRICHED → AGGREGATING → COMPLETED. Follow exactly.</description>
+    </constraint>
+    <constraint type="security" source="RLS">
+      <description>RLS context MUST be set before any database operations: SELECT set_config('app.current_tenant', company_id, false)</description>
+    </constraint>
+    <constraint type="security" source="demo-block">
+      <description>Demo company uploads MUST be blocked from enrichment (security requirement at enrichment.py:297-301)</description>
+    </constraint>
+    <constraint type="error-handling" source="story-4.5-5">
+      <description>GabedaValidationError should NOT retry (invalid data). GabedaProcessingError SHOULD retry (transient failures).</description>
+    </constraint>
+    <constraint type="non-fatal" source="story-4.5-6">
+      <description>Aggregation failure is non-fatal. If aggregation fails, data is still enriched and usable. Log error but continue.</description>
+    </constraint>
+    <constraint type="logging" source="team-standards">
+      <description>Use structured logging with extra={upload_id, company_id, task_id} for all log statements.</description>
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="enrich_data_task" kind="celery-task">
+      <signature>@celery_app.task(bind=True, max_retries=3, time_limit=900) def enrich_data_task(self, upload_id: int) -> dict</signature>
+      <path>backend/app/workers/enrichment_tasks/enrichment.py</path>
+    </interface>
+    <interface name="trigger_incremental_aggregation" kind="function">
+      <signature>def trigger_incremental_aggregation(company_id: int, location_id: int, upload_id: int) -> dict</signature>
+      <path>backend/app/services/incremental_aggregation.py</path>
+    </interface>
+    <interface name="GabedaService.enrich_transactions" kind="method">
+      <signature>def enrich_transactions(self, df: pd.DataFrame, company_id: str, mapping_config: dict = None) -> pd.DataFrame</signature>
+      <path>backend/app/services/gabeda_service.py</path>
+    </interface>
+    <interface name="update_enrichment_progress" kind="function">
+      <signature>def update_enrichment_progress(upload_id: int, status: str, rows_processed: int, rows_total: int, current_step: str, started_at: datetime = None) -> None</signature>
+      <path>backend/app/workers/enrichment_tasks/enrichment.py</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Testing follows TESTING_PRIORITY_MATRIX.md: CRITICAL tests (RLS, security, data integrity) require 100% coverage. HIGH tests (core workflows, enrichment pipeline) require 80% coverage. Use pytest with pytest-asyncio for async tests. Prefer real database tests over mocks per team strategy. Structured logging in all test assertions for debugging.
+    </standards>
+    <locations>
+      <location>backend/tests/workers/test_enrichment_task.py</location>
+      <location>backend/tests/workers/test_enrichment_aggregation_integration.py</location>
+      <location>backend/tests/services/test_gabeda_service.py</location>
+      <location>backend/tests/services/test_aggregation_service.py</location>
+      <location>backend/tests/services/test_incremental_aggregation.py</location>
+    </locations>
+    <ideas>
+      <idea ac="1" priority="CRITICAL">Test that process_csv_task calls enrich_data_task.delay(upload_id) after COMPLETED status. Mock Celery task and verify .delay() called.</idea>
+      <idea ac="2" priority="CRITICAL">Test enrichment task status transitions: COMPLETED → ENRICHING → ENRICHED. Verify Transaction.enriched_at is set.</idea>
+      <idea ac="3" priority="CRITICAL">Test aggregation trigger: verify trigger_incremental_aggregation called after ENRICHED. Check aggregate tables populated.</idea>
+      <idea ac="4" priority="HIGH">E2E test: upload CSV, wait for pipeline, query aggregates. Verify revenue_sum matches expected from CSV data.</idea>
+      <idea ac="5" priority="HIGH">Manual test with Flower: upload CSV, monitor task in dashboard, verify SUCCESS status.</idea>
+      <idea ac="6" priority="HIGH">Test error logging: trigger GabedaValidationError, verify structured log with upload_id/company_id.</idea>
+    </ideas>
+  </tests>
+</story-context>

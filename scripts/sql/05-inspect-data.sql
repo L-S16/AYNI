@@ -65,7 +65,7 @@ SELECT
     c.deleted_at,
     (SELECT COUNT(*) FROM locations WHERE company_id = c.id) as locations,
     (SELECT COUNT(*) FROM uploads WHERE company_id = c.id) as uploads,
-    (SELECT COUNT(*) FROM transactions WHERE company_id = c.id) as transactions
+    (SELECT COUNT(*) FROM transaction WHERE company_id = c.id) as transactions
 FROM companies c
 ORDER BY c.created_at DESC
 LIMIT 50;

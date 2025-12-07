@@ -1,0 +1,276 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4.5</epicId>
+    <storyId>9</storyId>
+    <title>Epic 4.5 Deployment and Verification</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-05</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic4.5/4.5-9-epic-4.5-deployment-and-verification.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>development team</asA>
+    <iWant>deploy all Epic 4.5 changes to production and verify the enrichment→aggregation pipeline works end-to-end</iWant>
+    <soThat>users can upload CSV files and see their data reflected in dashboards (Epic 5 ready)</soThat>
+    <tasks>
+      <task id="1" title="Pre-deployment verification" ac="1">
+        <subtask id="1.1">Run all backend tests locally (uv run pytest)</subtask>
+        <subtask id="1.2">Run TypeScript check (npx tsc --noEmit)</subtask>
+        <subtask id="1.3">Verify Story 4.5-8 fix is complete and tested</subtask>
+        <subtask id="1.4">Review all staged changes</subtask>
+      </task>
+      <task id="2" title="Git - Stage and commit" ac="1">
+        <subtask id="2.1">git status to review all changes</subtask>
+        <subtask id="2.2">git add relevant files</subtask>
+        <subtask id="2.3">Commit with message summarizing Epic 4.5 completion</subtask>
+        <subtask id="2.4">Push to origin</subtask>
+      </task>
+      <task id="3" title="Create and merge PR" ac="1">
+        <subtask id="3.1">Create PR from current branch to main</subtask>
+        <subtask id="3.2">Verify CI checks pass</subtask>
+        <subtask id="3.3">Merge PR</subtask>
+        <subtask id="3.4">Verify Railway auto-deploy triggers</subtask>
+      </task>
+      <task id="4" title="Monitor deployment" ac="2">
+        <subtask id="4.1">Watch Railway deployment logs</subtask>
+        <subtask id="4.2">Verify health check passes</subtask>
+        <subtask id="4.3">Verify Celery worker starts</subtask>
+        <subtask id="4.4">Check Flower dashboard accessibility</subtask>
+      </task>
+      <task id="5" title="Smoke test - Upload and enrichment" ac="3">
+        <subtask id="5.1">Login to production frontend</subtask>
+        <subtask id="5.2">Upload test CSV file</subtask>
+        <subtask id="5.3">Monitor status transitions in UI</subtask>
+        <subtask id="5.4">Check Flower for enrich_data_task execution</subtask>
+        <subtask id="5.5">Verify final status is COMPLETED</subtask>
+      </task>
+      <task id="6" title="Smoke test - Verify aggregates" ac="4">
+        <subtask id="6.1">Connect to production database via Railway</subtask>
+        <subtask id="6.2">Query aggregates_monthly table</subtask>
+        <subtask id="6.3">Verify revenue_sum, transaction_count are populated</subtask>
+        <subtask id="6.4">Query aggregates_daily for daily breakdown</subtask>
+        <subtask id="6.5">Document row counts and sample values</subtask>
+      </task>
+      <task id="7" title="Verify dashboard readiness" ac="5">
+        <subtask id="7.1">Test aggregate query endpoints</subtask>
+        <subtask id="7.2">Verify RLS scoping (company isolation)</subtask>
+        <subtask id="7.3">Confirm data format matches Epic 5 requirements</subtask>
+      </task>
+      <task id="8" title="Documentation" ac="6">
+        <subtask id="8.1">Update story with deployment details</subtask>
+        <subtask id="8.2">Record any issues and resolutions</subtask>
+        <subtask id="8.3">Update sprint-status.yaml to mark done</subtask>
+        <subtask id="8.4">Note Epic 5 readiness status</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1" title="Git Branch Management">
+      Given all Epic 4.5 changes (including 4.5-8 fix) are complete, When I prepare for deployment, Then I commit all changes with a comprehensive commit message, push to origin, and create a PR to merge into main.
+    </criterion>
+    <criterion id="AC2" title="Backend Deployment">
+      Given the backend is deployed to Railway, When the deployment completes, Then:
+      - Health check passes (/health returns 200)
+      - Celery worker is running and visible in Flower
+      - All enrichment-related endpoints are accessible
+    </criterion>
+    <criterion id="AC3" title="Smoke Test - Enrichment Pipeline">
+      Given production is deployed, When I upload a test CSV file, Then:
+      - CSV processes successfully (status → COMPLETED)
+      - Enrichment task executes (status → ENRICHING → ENRICHED)
+      - Aggregation runs (status → AGGREGATING → COMPLETED)
+      - Flower shows task execution history
+    </criterion>
+    <criterion id="AC4" title="Smoke Test - Aggregated Data">
+      Given the pipeline completes, When I query aggregate tables, Then:
+      - aggregates_daily has rows for uploaded data date range
+      - aggregates_monthly has rows with revenue_sum > 0
+      - aggregates_yearly has summary data
+      - Growth percentages calculated (if previous period data exists)
+    </criterion>
+    <criterion id="AC5" title="Smoke Test - Dashboard Readiness">
+      Given aggregates are populated, When I verify dashboard endpoints, Then:
+      - API can query aggregates by company_id
+      - Data is correctly scoped by RLS
+      - Response format matches Epic 5 expectations
+    </criterion>
+    <criterion id="AC6" title="Production Verification">
+      Given all smoke tests pass, When I verify the deployment, Then I document:
+      - Deployment date and commit SHA
+      - Task execution times (enrichment, aggregation)
+      - Any issues encountered and resolutions
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4.5/tech-spec-epic-4.5.md</path>
+        <title>Epic 4.5 Tech Spec - gabeda_core Integration</title>
+        <section>Stories and Objectives</section>
+        <snippet>Epic 4.5 integrates gabeda_core analytics engine into backend. 7 stories covering analysis, testing, optimization, integration, enrichment pipeline, and aggregation re-enablement.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/stories/epic4.5/4.5-8-wire-enrichment-trigger-production.md</path>
+        <title>Story 4.5-8: Wire Enrichment Trigger</title>
+        <section>Completion Notes</section>
+        <snippet>ROOT CAUSE: Missing DB enum values (ENRICHING, ENRICHED, ENRICHMENT_FAILED). FIX: Migration 2494092621ea. Deployed commit 927679f. All Railway services SUCCESS.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture/deployment-architecture.md</path>
+        <title>Deployment Architecture</title>
+        <section>Production Deployment</section>
+        <snippet>Backend on Railway (uvicorn + Celery worker), Frontend on Render. Auto-deploy on push to main. Health check at /health endpoint.</snippet>
+      </doc>
+      <doc>
+        <path>docs/gabeda-core/architecture.md</path>
+        <title>gabeda_core Architecture</title>
+        <section>Data Flow Diagram</section>
+        <snippet>Pipeline: CSV → DataLoader → DataValidator → SchemaProcessor → SyntheticEnricher → GroupByProcessor (4-case logic) → filters_df/attrs_df → Backend Service.</snippet>
+      </doc>
+      <doc>
+        <path>docs/troubleshooting/flower-railway-deployment.md</path>
+        <title>Flower Railway Deployment</title>
+        <section>Configuration</section>
+        <snippet>Flower monitoring dashboard for Celery tasks. Port 5555, healthcheck disabled. Access: https://ayni-flower-production.up.railway.app/</snippet>
+      </doc>
+    </docs>
+    <code>
+      <file>
+        <path>backend/app/workers/tasks.py</path>
+        <kind>celery-task</kind>
+        <symbol>process_csv_task</symbol>
+        <lines>1118-1124</lines>
+        <reason>Calls enrich_data_task.delay(upload_id) after CSV processing completes</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/enrichment_tasks/enrichment.py</path>
+        <kind>celery-task</kind>
+        <symbol>enrich_data_task</symbol>
+        <lines>236-600</lines>
+        <reason>Main enrichment task - transforms transactions through gabeda_core, triggers aggregation</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/enrichment_tasks/enrichment.py</path>
+        <kind>function</kind>
+        <symbol>trigger_incremental_aggregation</symbol>
+        <lines>518-526</lines>
+        <reason>Called after enrichment to populate aggregate tables</reason>
+      </file>
+      <file>
+        <path>backend/app/services/incremental_aggregation.py</path>
+        <kind>service</kind>
+        <symbol>IncrementalAggregationService</symbol>
+        <lines>1-500</lines>
+        <reason>Populates aggregates_daily, aggregates_weekly, aggregates_monthly tables</reason>
+      </file>
+      <file>
+        <path>backend/app/services/gabeda_service.py</path>
+        <kind>service</kind>
+        <symbol>GabedaService</symbol>
+        <lines>76-86</lines>
+        <reason>Wrapper for gabeda_core with column mapping (DEFAULT_COLUMN_MAPPING)</reason>
+      </file>
+      <file>
+        <path>backend/app/workers/celery_app.py</path>
+        <kind>config</kind>
+        <symbol>app.autodiscover_tasks</symbol>
+        <lines>71</lines>
+        <reason>Autodiscovers enrichment_tasks package for Celery worker registration</reason>
+      </file>
+      <file>
+        <path>backend/app/alembic/versions/2494092621ea_add_enrichment_enum_values_to_.py</path>
+        <kind>migration</kind>
+        <symbol>upgrade</symbol>
+        <lines>1-50</lines>
+        <reason>Story 4.5-8 fix - adds ENRICHING, ENRICHED, ENRICHMENT_FAILED to uploadstatus enum</reason>
+      </file>
+      <file>
+        <path>backend/app/models/upload.py</path>
+        <kind>model</kind>
+        <symbol>UploadStatus</symbol>
+        <lines>1-50</lines>
+        <reason>Enum with status values: PENDING, VALIDATING, PROCESSING, ENRICHING, ENRICHED, AGGREGATING, COMPLETED, FAILED</reason>
+      </file>
+    </code>
+    <dependencies>
+      <backend>
+        <package name="fastapi" version=">=0.104.0">Web framework</package>
+        <package name="celery" version=">=5.3.0">Task queue for enrichment/aggregation</package>
+        <package name="redis" version=">=5.0.0">Celery broker and result backend</package>
+        <package name="flower" version=">=2.0.0">Celery monitoring dashboard</package>
+        <package name="pandas" version=">=2.1.0">Data processing (gabeda_core dependency)</package>
+        <package name="numpy" version=">=1.24.0">Numerical operations (gabeda_core dependency)</package>
+        <package name="sqlalchemy" version=">=2.0.0">ORM with async support</package>
+        <package name="alembic" version=">=1.12.0">Database migrations</package>
+        <package name="gabeda-core" version="local">Feature calculation engine (local path dependency)</package>
+      </backend>
+      <infrastructure>
+        <service name="Railway" type="PaaS">Backend API, Celery worker, Flower, PostgreSQL, Redis</service>
+        <service name="Render" type="Static">Frontend hosting</service>
+        <service name="PostgreSQL" version="17.5">Database with RLS</service>
+        <service name="Redis" version="7">Celery broker, caching</service>
+      </infrastructure>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="deployment">Railway auto-deploys on push to main branch - verify CI passes before merge</constraint>
+    <constraint type="database">No schema changes in 4.5-9 - migration 2494092621ea already deployed in 4.5-8</constraint>
+    <constraint type="rollback">Railway supports instant rollback via dashboard if deployment fails</constraint>
+    <constraint type="health">Backend must pass /health check within 100ms for Railway deployment success</constraint>
+    <constraint type="celery">Celery worker must register enrich_data_task for pipeline to execute</constraint>
+    <constraint type="rls">All aggregate queries must be scoped by company_id via RLS</constraint>
+    <constraint type="demo">Demo companies (is_demo=true) are blocked from enrichment</constraint>
+  </constraints>
+  <interfaces>
+    <interface>
+      <name>Health Check</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /health → {"status": "ok", "database": "connected", "redis": "connected"}</signature>
+      <path>backend/app/main.py</path>
+    </interface>
+    <interface>
+      <name>Upload Status</name>
+      <kind>REST endpoint</kind>
+      <signature>GET /api/v1/data/uploads/{upload_id} → Upload with status field</signature>
+      <path>backend/app/api/routes/data.py</path>
+    </interface>
+    <interface>
+      <name>Flower Dashboard</name>
+      <kind>Web UI</kind>
+      <signature>https://ayni-flower-production.up.railway.app/ (admin:928236543)</signature>
+      <path>N/A (Railway service)</path>
+    </interface>
+    <interface>
+      <name>Railway Logs</name>
+      <kind>CLI</kind>
+      <signature>railway logs --service ayni-backend | ayni-celery-worker | ayni-flower</signature>
+      <path>N/A (Railway CLI)</path>
+    </interface>
+    <interface>
+      <name>Production Database</name>
+      <kind>PostgreSQL</kind>
+      <signature>railway run psql or PGPASSWORD=xxx psql -h host -U user -d db</signature>
+      <path>N/A (Railway managed)</path>
+    </interface>
+  </interfaces>
+  <tests>
+    <standards>This is a deployment/verification story - no new automated tests required. Verification is done via smoke tests (manual CSV upload) and database queries to confirm aggregate tables are populated. Use production URLs for testing. Document all verification steps and results in story file.</standards>
+    <locations>
+      <location>backend/tests/workers/test_enrichment_task.py - Enrichment task unit tests (19 tests)</location>
+      <location>backend/tests/services/test_incremental_aggregation.py - Aggregation tests (42 tests)</location>
+      <location>Production environment - Manual smoke tests via frontend</location>
+    </locations>
+    <ideas>
+      <idea ac="2">Verify health check returns 200 with all services connected</idea>
+      <idea ac="3">Upload test CSV, monitor status transitions through ENRICHING → ENRICHED → AGGREGATING → COMPLETED</idea>
+      <idea ac="4">Query aggregates_monthly: SELECT * FROM aggregates_monthly WHERE company_id = X ORDER BY period_start DESC LIMIT 12</idea>
+      <idea ac="4">Verify revenue_sum matches sum of uploaded transaction totals</idea>
+      <idea ac="5">Verify RLS: Query as different user, confirm no cross-company data leakage</idea>
+      <idea ac="6">Document deployment SHA, task execution times in story Completion Notes</idea>
+    </ideas>
+  </tests>
+</story-context>

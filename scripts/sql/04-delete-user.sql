@@ -85,7 +85,7 @@ BEGIN
     DELETE FROM aggregates_yearly WHERE company_id IN (SELECT id FROM companies WHERE tenant_id = v_tenant_id);
 
     -- Delete all transactions
-    DELETE FROM transactions WHERE company_id IN (SELECT id FROM companies WHERE tenant_id = v_tenant_id);
+    DELETE FROM transaction WHERE company_id IN (SELECT id FROM companies WHERE tenant_id = v_tenant_id);
 
     -- Delete all uploads
     DELETE FROM uploads WHERE company_id IN (SELECT id FROM companies WHERE tenant_id = v_tenant_id);
@@ -138,7 +138,7 @@ DELETE FROM aggregates_weekly WHERE company_id IN (10, 11);
 DELETE FROM aggregates_monthly WHERE company_id IN (10, 11);
 DELETE FROM aggregates_quarterly WHERE company_id IN (10, 11);
 DELETE FROM aggregates_yearly WHERE company_id IN (10, 11);
-DELETE FROM transactions WHERE company_id IN (10, 11);
+DELETE FROM transaction WHERE company_id IN (10, 11);
 DELETE FROM uploads WHERE company_id IN (10, 11);
 DELETE FROM mapping_templates WHERE company_id IN (10, 11);
 DELETE FROM company_rate_limits WHERE company_id IN (10, 11);

@@ -23,7 +23,7 @@ SELECT
     c.name,
     (SELECT COUNT(*) FROM locations WHERE company_id = c.id) as locations,
     (SELECT COUNT(*) FROM uploads WHERE company_id = c.id) as uploads,
-    (SELECT COUNT(*) FROM transactions WHERE company_id = c.id) as transactions,
+    (SELECT COUNT(*) FROM transaction WHERE company_id = c.id) as transactions,
     (SELECT COUNT(*) FROM aggregates_monthly WHERE company_id = c.id) as monthly_aggregates,
     (SELECT COUNT(*) FROM mapping_templates WHERE company_id = c.id) as templates
 FROM companies c
@@ -61,7 +61,7 @@ DELETE FROM aggregates_quarterly WHERE company_id = 1;
 DELETE FROM aggregates_yearly WHERE company_id = 1;
 
 -- 2. Delete all transactions
-DELETE FROM transactions WHERE company_id = 1;
+DELETE FROM transaction WHERE company_id = 1;
 
 -- 3. Delete all uploads
 DELETE FROM uploads WHERE company_id = 1;
@@ -102,7 +102,7 @@ DELETE FROM aggregates_weekly WHERE company_id IN (SELECT id FROM demo_companies
 DELETE FROM aggregates_monthly WHERE company_id IN (SELECT id FROM demo_companies);
 DELETE FROM aggregates_quarterly WHERE company_id IN (SELECT id FROM demo_companies);
 DELETE FROM aggregates_yearly WHERE company_id IN (SELECT id FROM demo_companies);
-DELETE FROM transactions WHERE company_id IN (SELECT id FROM demo_companies);
+DELETE FROM transaction WHERE company_id IN (SELECT id FROM demo_companies);
 DELETE FROM uploads WHERE company_id IN (SELECT id FROM demo_companies);
 DELETE FROM mapping_templates WHERE company_id IN (SELECT id FROM demo_companies);
 DELETE FROM company_rate_limits WHERE company_id IN (SELECT id FROM demo_companies);

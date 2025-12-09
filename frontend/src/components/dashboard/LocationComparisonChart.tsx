@@ -223,7 +223,11 @@ export function LocationComparisonChart({
             <LabelList
               dataKey="revenue_pct"
               position="right"
-              formatter={(value: number) => `${value.toFixed(1)}%`}
+              formatter={(value) => {
+                if (typeof value === 'number') return `${value.toFixed(1)}%`
+                if (typeof value === 'string') return `${value}%`
+                return ''
+              }}
               fontSize={11}
               fill="#374151"
             />

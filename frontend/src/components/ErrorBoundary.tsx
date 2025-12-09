@@ -9,7 +9,7 @@
  * AC#10: Accessibility
  */
 
-import { Component, ReactNode, ErrorInfo } from 'react'
+import { Component, type ReactNode, type ErrorInfo } from 'react'
 
 export interface ErrorBoundaryProps {
   /** Child components to render */

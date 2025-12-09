@@ -193,7 +193,7 @@ export async function getAnnualDashboardData(
  * @returns Array of available years
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function getAvailableYears(companyId: number): Promise<number[]> {
+export async function getAvailableYears(_companyId: number): Promise<number[]> {
   // For now, return current year and 2 previous years as default
   // TODO: Call backend endpoint with companyId to get actual data years
   const currentYear = new Date().getFullYear()

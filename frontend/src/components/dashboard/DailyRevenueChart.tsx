@@ -26,8 +26,13 @@ import {
   Tooltip,
   ReferenceDot,
 } from 'recharts'
-import type { TooltipProps } from 'recharts'
 import type { DailyDataPoint } from '../../api/analytics'
+
+interface CustomTooltipProps {
+  active?: boolean
+  payload?: Array<{ payload: DailyDataPoint; value: number }>
+  label?: string
+}
 
 interface DailyRevenueChartProps {
   /** Daily data points (28-31 days) */
@@ -65,7 +70,7 @@ function formatYAxisTick(value: number): string {
 /**
  * Custom tooltip component (AC#2)
  */
-function CustomTooltip({ active, payload, label }: TooltipProps<number, string>) {
+function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) {
     return null
   }

@@ -8,7 +8,75 @@
  * AC#2: Demo Dashboard Option
  */
 
-import type { AnnualDashboardResponse, MonthlyDashboardResponse } from '../api/analytics'
+// Demo-specific types (simplified versions for demo mode display)
+interface DemoLocation {
+  location_id: number
+  location_name: string
+  revenue: number
+  transactions: number
+  avg_ticket: number
+  has_data: boolean
+  trend: number
+}
+
+interface DemoMonthlyData {
+  month: number
+  month_name: string
+  revenue: number
+  transactions: number
+  has_data: boolean
+}
+
+interface DemoTopProduct {
+  product_name: string
+  quantity: number
+  revenue: number
+}
+
+interface DemoDailyData {
+  day: number
+  date: string
+  revenue: number
+  transactions: number
+  avg_ticket: number
+  has_data: boolean
+}
+
+interface DemoCacheInfo {
+  cached: boolean
+  cache_key: string
+}
+
+interface DemoSummary {
+  total_revenue: number
+  total_transactions: number
+  avg_transaction_value: number
+  months_with_data?: number
+  days_with_data?: number
+  yoy_growth?: number
+  mom_growth?: number
+}
+
+export interface DemoAnnualDashboardData {
+  year: number
+  company_id: number
+  summary: DemoSummary
+  monthly_data: DemoMonthlyData[]
+  locations: DemoLocation[]
+  cache_info: DemoCacheInfo
+}
+
+export interface DemoMonthlyDashboardData {
+  year: number
+  month: number
+  month_name: string
+  company_id: number
+  summary: DemoSummary
+  daily_data: DemoDailyData[]
+  top_products: DemoTopProduct[]
+  locations: DemoLocation[]
+  cache_info: DemoCacheInfo
+}
 
 /**
  * Demo location data for annual dashboard
@@ -75,7 +143,7 @@ const demoTopProducts = [
 /**
  * Get demo annual dashboard data
  */
-export function getDemoAnnualDashboard(year: number): AnnualDashboardResponse {
+export function getDemoAnnualDashboard(year: number): DemoAnnualDashboardData {
   const currentDate = new Date()
   const currentMonth = year === currentDate.getFullYear() ? currentDate.getMonth() + 1 : 12
 
@@ -141,7 +209,7 @@ function generateDemoDailyData(year: number, month: number): Array<{
 /**
  * Get demo monthly dashboard data
  */
-export function getDemoMonthlyDashboard(year: number, month: number): MonthlyDashboardResponse {
+export function getDemoMonthlyDashboard(year: number, month: number): DemoMonthlyDashboardData {
   const monthNames = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
     'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',

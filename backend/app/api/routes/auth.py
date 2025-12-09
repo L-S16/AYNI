@@ -969,9 +969,9 @@ async def google_callback(
             "token_type": "bearer",
         }
     )
-    redirect_url = f"{frontend_host}/oauth/callback?{redirect_params}"
+    redirect_url = f"{frontend_host}/auth/callback?{redirect_params}"
 
-    logger.info(f"Redirecting OAuth user to frontend: {frontend_host}/oauth/callback")
+    logger.info(f"Redirecting OAuth user to frontend: {frontend_host}/auth/callback")
 
     return RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
 

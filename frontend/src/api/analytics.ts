@@ -107,7 +107,7 @@ export interface LocationMetrics {
   revenue: number
   transaction_count: number
   avg_transaction: number
-  growth_pct: number
+  growth_pct: number | null // null when no previous year data for comparison
 }
 
 export interface DashboardData {

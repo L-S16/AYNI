@@ -74,7 +74,8 @@ function CustomTooltip({
     }).format(value)
   }
 
-  const formatPercent = (value: number) => {
+  const formatPercent = (value: number | null | undefined) => {
+    if (value == null) return 'N/A'
     const sign = value >= 0 ? '+' : ''
     return `${sign}${value.toFixed(1)}%`
   }
@@ -102,7 +103,11 @@ function CustomTooltip({
           <span className="font-medium">Crecimiento:</span>{' '}
           <span
             className={
-              location.growth_pct >= 0 ? 'text-green-600' : 'text-red-600'
+              location.growth_pct == null
+                ? 'text-gray-500'
+                : location.growth_pct >= 0
+                  ? 'text-green-600'
+                  : 'text-red-600'
             }
           >
             {formatPercent(location.growth_pct)}

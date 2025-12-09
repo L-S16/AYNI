@@ -44,15 +44,17 @@ export function LocationCard({
     return new Intl.NumberFormat('es-CL').format(value)
   }
 
-  const formatPercent = (value: number) => {
+  const formatPercent = (value: number | null | undefined) => {
+    if (value == null) return 'N/A'
     const sign = value >= 0 ? '+' : ''
     return `${sign}${value.toFixed(1)}%`
   }
 
-  const isPositiveGrowth = location.growth_pct >= 0
+  const isPositiveGrowth = (location.growth_pct ?? 0) >= 0
 
   // Get alert color based on growth percentage
   const getAlertColor = () => {
+    if (location.growth_pct == null) return 'neutral'
     if (location.growth_pct >= 0) return 'success'
     if (location.growth_pct >= -10) return 'warning'
     return 'critical'
@@ -163,7 +165,9 @@ export function LocationCard({
                 ? 'text-green-500'
                 : alertLevel === 'warning'
                   ? 'text-amber-500'
-                  : 'text-red-500'
+                  : alertLevel === 'neutral'
+                    ? 'text-gray-400'
+                    : 'text-red-500'
             }`}
             fill="currentColor"
             viewBox="0 0 20 20"
@@ -188,7 +192,9 @@ export function LocationCard({
                 ? 'text-green-600'
                 : alertLevel === 'warning'
                   ? 'text-amber-600'
-                  : 'text-red-600'
+                  : alertLevel === 'neutral'
+                    ? 'text-gray-500'
+                    : 'text-red-600'
             }`}
           >
             {formatPercent(location.growth_pct)}

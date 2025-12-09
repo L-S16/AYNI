@@ -75,7 +75,15 @@ export default function Dashboard() {
         const demoStatus = await getDemoStatus()
 
         // Load company - pass company_id if available
-        const companyData = await getMyCompany(companyId)
+        let companyData = null
+        try {
+          companyData = await getMyCompany(companyId)
+        } catch (companyErr) {
+          // If company load fails (e.g., 403 for stale cached company_id),
+          // try loading without company_id to get user's default company
+          console.warn('Failed to load specified company, trying default:', companyErr)
+          companyData = await getMyCompany()
+        }
 
         if (companyData) {
           setCompany(companyData)

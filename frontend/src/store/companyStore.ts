@@ -71,10 +71,17 @@ export const useCompanyStore = create<CompanyState>()(
           const companies = response.data.data
           set({ companies, isLoading: false })
 
-          // If no company selected and user has companies, select first one
+          // Validate selectedCompanyId - reset if not in user's company list
           const currentId = get().selectedCompanyId
-          if (!currentId && companies.length > 0) {
-            set({ selectedCompanyId: companies[0].id })
+          const companyIds = companies.map((c) => c.id)
+
+          if (!currentId || !companyIds.includes(currentId)) {
+            // No company selected OR selected company not accessible - select first available
+            if (companies.length > 0) {
+              set({ selectedCompanyId: companies[0].id })
+            } else {
+              set({ selectedCompanyId: null })
+            }
           }
         } catch (error) {
           console.error('Failed to load companies:', error)

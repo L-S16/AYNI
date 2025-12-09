@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 5-5 Location Breakdown Panel Multi-Location Support
+  Epic 5: Dashboard Analytics & Visualizations
+  Generated: 2025-12-07
+
+  This context file provides the dev agent with all necessary codebase context
+  to implement enhanced multi-location support with filtering and comparison.
+-->
+<story-context story-id="5-5" epic="5">
+  <metadata>
+    <title>Location Breakdown Panel Multi-Location Support</title>
+    <status>drafted</status>
+    <dependencies>
+      <dependency story="5-2">Annual Dashboard Frontend UI</dependency>
+      <dependency story="5-4">Monthly Dashboard Frontend UI</dependency>
+    </dependencies>
+  </metadata>
+
+  <existing-implementation>
+    <!-- LocationBreakdownSection from AnnualDashboard -->
+    <component name="LocationBreakdownSection" path="frontend/src/components/dashboard/AnnualDashboard.tsx">
+      <description>Current location breakdown implementation - needs enhancement</description>
+      <code>
+```typescript
+/**
+ * Location breakdown section for multi-location companies (AC#5)
+ */
+function LocationBreakdownSection({
+  locations,
+  onLocationClick,
+}: {
+  locations: LocationSummary[]
+  onLocationClick?: (locationId: number) => void
+}) {
+  // Sort by primary first, then by revenue
+  const sortedLocations = [...locations].sort((a, b) => {
+    if (a.is_primary && !b.is_primary) return -1
+    if (!a.is_primary && b.is_primary) return 1
+    return b.revenue - a.revenue
+  })
+
+  return (
+    <div className="bg-gray-50 rounded-lg p-6">
+      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+        <svg className="w-5 h-5 mr-2 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        Mis Locales ({locations.length})
+      </h3>
+      <p className="text-sm text-gray-600 mb-4">
+        Haz clic en un local para ver sus métricas detalladas
+      </p>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {sortedLocations.map((location, index) => (
+          <LocationSummaryCard
+            key={location.id}
+            location={location}
+            rank={index + 1}
+            onClick={onLocationClick}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+```
+      </code>
+    </component>
+
+    <!-- LocationSummaryCard from AnnualDashboard -->
+    <component name="LocationSummaryCard" path="frontend/src/components/dashboard/AnnualDashboard.tsx">
+      <description>Location card with rank, revenue, and percentage bar</description>
+      <code>
+```typescript
+function LocationSummaryCard({
+  location,
+  rank,
+  onClick,
+}: {
+  location: LocationSummary
+  rank: number
+  onClick?: (locationId: number) => void
+}) {
+  const handleClick = () => {
+    if (onClick) {
+      onClick(location.id)
+    }
+  }
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('es-CL', {
+      style: 'currency',
+      currency: 'CLP',
+      minimumFractionDigits: 0,
+    }).format(value)
+  }
+
+  return (
+    <button
+      onClick={handleClick}
+      className="bg-white rounded-lg shadow p-4 hover:shadow-md transition-shadow text-left w-full group"
+      type="button"
+    >
+      {/* Header with rank and name */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center">
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sky-100 text-sky-800 text-xs font-bold mr-2">
+            #{rank}
+          </span>
+          <h4 className="font-semibold text-gray-900 group-hover:text-sky-600 transition-colors">
+            {location.name}
+          </h4>
+        </div>
+        {location.is_primary && (
+          <span className="text-xs px-2 py-0.5 bg-sky-100 text-sky-800 rounded-full">
+            Principal
+          </span>
+        )}
+      </div>
+
+      {/* Revenue */}
+      <p className="text-lg font-bold text-gray-900 mb-1">
+        {formatCurrency(location.revenue)}
+      </p>
+
+      {/* Percentage bar */}
+      <div className="flex items-center">
+        <div className="flex-1 bg-gray-200 rounded-full h-2 mr-2">
+          <div
+            className="bg-sky-500 h-2 rounded-full"
+            style={{ width: `${Math.min(location.revenue_pct, 100)}%` }}
+          />
+        </div>
+        <span className="text-sm text-gray-600">
+          {location.revenue_pct.toFixed(1)}%
+        </span>
+      </div>
+    </button>
+  )
+}
+```
+      </code>
+    </component>
+
+    <!-- LocationBreakdownPanel standalone component -->
+    <component name="LocationBreakdownPanel" path="frontend/src/components/dashboard/LocationBreakdownPanel.tsx">
+      <description>Standalone location breakdown panel used in Dashboard.tsx</description>
+      <usage-in-dashboard file="frontend/src/pages/Dashboard.tsx">
+```typescript
+{/* Location Breakdown Panel - AC#1, AC#3 */}
+{dashboardData?.location_breakdown && (
+  <LocationBreakdownPanel
+    locations={dashboardData.location_breakdown}
+    onLocationClick={handleLocationClick}
+  />
+)}
+```
+      </usage-in-dashboard>
+    </component>
+  </existing-implementation>
+
+  <url-state-patterns>
+    <!-- Location filtering via URL -->
+    <pattern name="location-filter-url">
+      <description>URL-based location filtering pattern from Dashboard.tsx</description>
+      <code file="frontend/src/pages/Dashboard.tsx">
+```typescript
+// Get company_id and location_id from URL query params (AC#4)
+const companyIdParam = searchParams.get('company_id')
+const locationIdParam = searchParams.get('location_id')
+const companyId = companyIdParam ? parseInt(companyIdParam, 10) : (storeCompanyId ?? undefined)
+const locationId = locationIdParam ? parseInt(locationIdParam, 10) : null
+
+// Handle location click to drill down (AC#2)
+const handleLocationClick = (selectedLocationId: number) => {
+  const params = new URLSearchParams(searchParams)
+  params.set('location_id', selectedLocationId.toString())
+  setSearchParams(params)
+}
+
+// Handle return to company view (AC#5)
+const handleReturnToCompanyView = () => {
+  const params = new URLSearchParams(searchParams)
+  params.delete('location_id')
+  setSearchParams(params)
+}
+```
+      </code>
+    </pattern>
+  </url-state-patterns>
+
+  <api-contracts>
+    <!-- LocationSummary Schema -->
+    <schema name="LocationSummary">
+      <source file="frontend/src/api/analytics.ts">
+```typescript
+export interface LocationSummary {
+  id: number
+  name: string
+  is_primary: boolean
+  revenue: number
+  revenue_pct: number // Percentage of total company revenue
+}
+```
+      </source>
+    </schema>
+
+    <!-- LocationMonthlyData Schema (for monthly view) -->
+    <schema name="LocationMonthlyData">
+      <source file="backend/app/schemas/analytics.py">
+```python
+class LocationMonthlyData(BaseModel):
+    """Schema for location comparison data in monthly dashboard (AC#4)."""
+
+    location_id: int = Field(..., description="Location ID")
+    name: str = Field(..., description="Location name")
+    revenue: float = Field(..., description="Monthly revenue for this location")
+    revenue_formatted: str = Field(..., description="Revenue formatted as Chilean currency")
+    transactions: int = Field(..., description="Transaction count for the month")
+    growth_pct: float | None = Field(default=None)
+    rank: int = Field(..., ge=1, description="Rank by revenue among locations")
+```
+      </source>
+    </schema>
+  </api-contracts>
+
+  <enhancements-needed>
+    <!-- Rank Badge Styling -->
+    <enhancement name="rank-badge-styling">
+      <description>Gold/Silver/Bronze rank badges for top 3 locations</description>
+      <code>
+```typescript
+const getRankBadgeStyle = (rank: number) => {
+  switch (rank) {
+    case 1: return 'bg-yellow-100 text-yellow-800 border-yellow-500'; // Gold
+    case 2: return 'bg-gray-100 text-gray-600 border-gray-400';       // Silver
+    case 3: return 'bg-orange-100 text-orange-700 border-orange-400'; // Bronze
+    default: return 'bg-gray-50 text-gray-500 border-gray-300';
+  }
+}
+```
+      </code>
+    </enhancement>
+
+    <!-- Growth percentage display -->
+    <enhancement name="growth-display">
+      <description>Add growth percentage with arrow indicator to LocationCard</description>
+      <fields-to-add>
+        <field>growth_pct: number | null</field>
+        <field>growth_direction: 'up' | 'down' | 'flat' | null</field>
+      </fields-to-add>
+    </enhancement>
+
+    <!-- Location comparison chart -->
+    <enhancement name="comparison-chart">
+      <description>Horizontal bar chart showing relative revenue contribution</description>
+      <library>Recharts</library>
+      <component-to-create>LocationComparisonChart.tsx</component-to-create>
+    </enhancement>
+
+    <!-- Selected state for filtered location -->
+    <enhancement name="selected-state">
+      <description>Visual indicator when location is selected/filtered</description>
+      <css-classes>ring-2 ring-sky-500 bg-sky-50</css-classes>
+    </enhancement>
+
+    <!-- Ver Todos button -->
+    <enhancement name="clear-filter-button">
+      <description>Button to clear location filter and show all locations</description>
+      <spanish-text>Ver Todos</spanish-text>
+    </enhancement>
+  </enhancements-needed>
+
+  <files-to-create-or-modify>
+    <file path="frontend/src/components/dashboard/LocationBreakdownPanel.tsx" action="enhance">
+      <description>Make standalone, add chart, conditional rendering for single location</description>
+    </file>
+    <file path="frontend/src/components/dashboard/LocationCard.tsx" action="create">
+      <description>Standalone location card component with enhanced features</description>
+    </file>
+    <file path="frontend/src/components/dashboard/LocationComparisonChart.tsx" action="create">
+      <description>Horizontal bar chart for location comparison using Recharts</description>
+    </file>
+    <file path="frontend/src/components/dashboard/DashboardBreadcrumb.tsx" action="modify">
+      <description>Show location name in breadcrumb when filtered</description>
+    </file>
+  </files-to-create-or-modify>
+
+  <testing-standards>
+    <test-framework>Vitest</test-framework>
+    <test-location>frontend/src/components/dashboard/__tests__/</test-location>
+    <coverage-requirements>
+      <requirement>Test conditional rendering (hide for single location)</requirement>
+      <requirement>Test rank badge assignment (1st, 2nd, 3rd)</requirement>
+      <requirement>Test primary location indicator</requirement>
+      <requirement>Test LocationComparisonChart percentage calculation</requirement>
+      <requirement>Test URL parameter handling for location filter</requirement>
+    </coverage-requirements>
+  </testing-standards>
+
+  <spanish-ui-strings>
+    <strings>
+      <string key="panel_title">Mis Locales ({count})</string>
+      <string key="panel_description">Haz clic en un local para ver sus métricas detalladas</string>
+      <string key="primary_badge">Principal</string>
+      <string key="clear_filter">Ver Todos</string>
+      <string key="compare_button">Comparar Locales</string>
+    </strings>
+  </spanish-ui-strings>
+</story-context>

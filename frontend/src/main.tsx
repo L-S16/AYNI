@@ -4,16 +4,23 @@ import * as Sentry from '@sentry/react'
 import { Toaster } from 'react-hot-toast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { setCompanyStoreQueryClient } from './store/companyStore'
+import { initWebVitals } from './utils/webVitals'
 import './i18n' // Initialize i18n
 import './index.css'
 import App from './App.tsx'
 
-// Initialize React Query client
+// Story 5.8 AC#1: Initialize Web Vitals performance monitoring
+initWebVitals()
+
+// Initialize React Query client with optimized caching (Story 5.8 AC#3)
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes
-      retry: 1,
+      staleTime: 5 * 60 * 1000, // 5 minutes - data is considered fresh
+      gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache (formerly cacheTime)
+      refetchOnWindowFocus: true, // Refetch on tab focus for freshness
+      retry: 3, // Retry failed requests
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000), // Exponential backoff
     },
   },
 })

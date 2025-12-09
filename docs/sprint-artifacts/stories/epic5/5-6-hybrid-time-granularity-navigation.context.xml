@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 5-6 Hybrid Time Granularity Navigation
+  Epic 5: Dashboard Analytics & Visualizations
+  Generated: 2025-12-07
+
+  This context file provides the dev agent with all necessary codebase context
+  to implement the hybrid time navigation system (annual/monthly/daily).
+-->
+<story-context story-id="5-6" epic="5">
+  <metadata>
+    <title>Hybrid Time Granularity Navigation</title>
+    <status>drafted</status>
+    <dependencies>
+      <dependency story="5-2">Annual Dashboard Frontend UI</dependency>
+      <dependency story="5-4">Monthly Dashboard Frontend UI</dependency>
+    </dependencies>
+  </metadata>
+
+  <existing-navigation-patterns>
+    <!-- URL State Management -->
+    <pattern name="url-state">
+      <description>URL-based view and period state management</description>
+      <code file="frontend/src/pages/Dashboard.tsx">
+```typescript
+// Story 5.2: View state for annual/monthly dashboard (Task 10.2)
+const viewParam = searchParams.get('view')
+const yearParam = searchParams.get('year')
+const currentYear = new Date().getFullYear()
+const selectedYear = yearParam ? parseInt(yearParam, 10) : currentYear
+// Show annual dashboard when not drilling into a specific location
+const showAnnualDashboard = !locationId
+```
+      </code>
+      <note>URL pattern: /dashboard?view=annual&year=2025&month=12&location_id=7</note>
+    </pattern>
+
+    <!-- Year Selector -->
+    <pattern name="year-selector">
+      <description>Year dropdown selector from AnnualDashboard</description>
+      <code file="frontend/src/components/dashboard/AnnualDashboard.tsx">
+```typescript
+// Year state - from URL or props or current year
+const yearParam = searchParams.get('year')
+const [selectedYear, setSelectedYear] = useState<number>(
+  yearParam ? parseInt(yearParam, 10) : (initialYear ?? getCurrentYear())
+)
+
+// Available years for selector (AC#7)
+const availableYears = useMemo(() => {
+  const currentYear = getCurrentYear()
+  return [currentYear, currentYear - 1, currentYear - 2]
+}, [])
+
+// Handle year change (AC#7)
+const handleYearChange = (year: number) => {
+  setSelectedYear(year)
+  const params = new URLSearchParams(searchParams)
+  params.set('year', year.toString())
+  setSearchParams(params)
+}
+
+{/* Year Selector (AC#7) */}
+<div className="flex items-center space-x-2">
+  <label htmlFor="year-select" className="text-sm font-medium text-gray-700">
+    Año:
+  </label>
+  <select
+    id="year-select"
+    value={selectedYear}
+    onChange={(e) => handleYearChange(parseInt(e.target.value, 10))}
+    className="block w-28 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500 text-sm"
+  >
+    {availableYears.map((year) => (
+      <option key={year} value={year}>
+        {year}
+      </option>
+    ))}
+  </select>
+</div>
+```
+      </code>
+    </pattern>
+
+    <!-- Month Click Navigation -->
+    <pattern name="month-navigation">
+      <description>Navigation from month card to monthly view</description>
+      <code file="frontend/src/components/dashboard/AnnualDashboard.tsx">
+```typescript
+// Handle month click for navigation (AC#4)
+const handleMonthClick = (month: number) => {
+  if (onMonthClick) {
+    onMonthClick(selectedYear, month)
+  } else {
+    // Default behavior: update URL params
+    const params = new URLSearchParams(searchParams)
+    params.set('year', selectedYear.toString())
+    params.set('month', month.toString())
+    params.set('view', 'monthly')
+    setSearchParams(params)
+  }
+}
+```
+      </code>
+    </pattern>
+  </existing-navigation-patterns>
+
+  <existing-breadcrumb>
+    <!-- DashboardBreadcrumb Component -->
+    <component name="DashboardBreadcrumb" path="frontend/src/components/dashboard/DashboardBreadcrumb.tsx">
+      <description>Current breadcrumb supporting annual and monthly views</description>
+      <interface>
+```typescript
+interface DashboardBreadcrumbProps {
+  companyName: string
+  locationName?: string | null
+  year?: number | null
+  monthName?: string | null
+  view?: 'company' | 'annual' | 'monthly' | 'location'
+  onCompanyClick: () => void
+  onYearClick?: () => void
+}
+```
+      </interface>
+      <full-code>
+```typescript
+export function DashboardBreadcrumb({
+  companyName,
+  locationName,
+  year,
+  monthName,
+  view = 'company',
+  onCompanyClick,
+  onYearClick,
+}: DashboardBreadcrumbProps) {
+  // Determine if Dashboard should be clickable
+  const isDashboardClickable = view !== 'company' && view !== 'annual'
+  // Determine if year should be shown and clickable
+  const showYear = year && (view === 'annual' || view === 'monthly')
+  const isYearClickable = view === 'monthly' && onYearClick
+
+  return (
+    <nav className="mb-4" aria-label="Breadcrumb">
+      <ol className="flex items-center space-x-2 text-sm">
+        {/* Dashboard */}
+        <li>
+          <button
+            onClick={onCompanyClick}
+            className={`${
+              isDashboardClickable
+                ? 'text-sky-600 hover:text-sky-700'
+                : 'text-gray-900 font-medium'
+            } transition-colors`}
+            type="button"
+          >
+            Dashboard
+          </button>
+        </li>
+
+        {/* Year (Story 5.2 - Annual View) */}
+        {showYear && (
+          <>
+            <BreadcrumbSeparator />
+            <li>
+              {isYearClickable ? (
+                <button
+                  onClick={onYearClick}
+                  className="text-sky-600 hover:text-sky-700 transition-colors"
+                  type="button"
+                >
+                  {year}
+                </button>
+              ) : (
+                <span className="text-gray-900 font-medium">{year}</span>
+              )}
+            </li>
+          </>
+        )}
+
+        {/* Month (Story 5.2 - Monthly View) */}
+        {monthName && view === 'monthly' && (
+          <>
+            <BreadcrumbSeparator />
+            <li>
+              <span className="text-gray-900 font-medium">{monthName}</span>
+            </li>
+          </>
+        )}
+      </ol>
+    </nav>
+  )
+}
+```
+      </full-code>
+    </component>
+  </existing-breadcrumb>
+
+  <spanish-month-names>
+    <utility>
+```typescript
+const SPANISH_MONTHS = [
+  'Enero', 'Febrero', 'Marzo', 'Abril',
+  'Mayo', 'Junio', 'Julio', 'Agosto',
+  'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+]
+
+const getSpanishMonthName = (month: number) => SPANISH_MONTHS[month - 1]
+```
+    </utility>
+    <note>Backend returns month_name in Spanish, but frontend may need this for navigation</note>
+  </spanish-month-names>
+
+  <components-to-create>
+    <!-- TimeNavigationTabs -->
+    <component name="TimeNavigationTabs">
+      <description>Tab buttons for Annual/Monthly/Daily view switching</description>
+      <design>
+```
+[ Anual ]  [ Mensual ]  [ Diario ]
+   ↑           ↑            ↑
+ active    inactive    disabled/placeholder
+```
+      </design>
+      <props>
+```typescript
+interface TimeNavigationTabsProps {
+  activeView: 'annual' | 'monthly' | 'daily'
+  onViewChange: (view: 'annual' | 'monthly' | 'daily') => void
+  disabledViews?: ('annual' | 'monthly' | 'daily')[]
+}
+```
+      </props>
+    </component>
+
+    <!-- PeriodNavigationArrows -->
+    <component name="PeriodNavigationArrows">
+      <description>Previous/Next period navigation arrows</description>
+      <design>
+```
+[◀ Nov] [Ene ▶]  or  [◀ 2024] [2026 ▶]
+```
+      </design>
+      <props>
+```typescript
+interface PeriodNavigationArrowsProps {
+  view: 'annual' | 'monthly'
+  year: number
+  month?: number // only for monthly view
+  onPrevious: () => void
+  onNext: () => void
+  canGoNext: boolean // false if period is in future
+}
+```
+      </props>
+      <boundary-logic>
+```typescript
+const canNavigateNext = (view: string, year: number, month?: number) => {
+  const now = new Date()
+  if (view === 'annual') return year < now.getFullYear()
+  if (view === 'monthly') {
+    const current = new Date(year, month! - 1)
+    return current < now
+  }
+  return false
+}
+```
+      </boundary-logic>
+    </component>
+
+    <!-- QuickActionsMenu -->
+    <component name="QuickActionsMenu">
+      <description>Dropdown with quick navigation shortcuts</description>
+      <menu-items>
+        <item key="today" label="Hoy" target="daily view for current date" />
+        <item key="this_month" label="Este Mes" target="monthly view for current month" />
+        <item key="this_year" label="Este Año" target="annual view for current year" />
+        <item key="last_30_days" label="Últimos 30 Días" target="placeholder for future" />
+      </menu-items>
+    </component>
+
+    <!-- YearSelector -->
+    <component name="YearSelector">
+      <description>Standalone year dropdown (extract from AnnualDashboard)</description>
+      <note>Mark years without data as "Sin datos"</note>
+    </component>
+
+    <!-- MonthSelector -->
+    <component name="MonthSelector">
+      <description>Month dropdown or calendar picker for monthly view</description>
+      <note>Spanish month names, mark months with/without data</note>
+    </component>
+  </components-to-create>
+
+  <keyboard-navigation>
+    <pattern name="keyboard-shortcuts">
+      <description>Keyboard navigation support</description>
+      <code>
+```typescript
+useEffect(() => {
+  const handleKeyDown = (e: KeyboardEvent) => {
+    // Don't trigger if user is typing in an input
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      return
+    }
+
+    if (e.key === 'ArrowLeft') navigateToPreviousPeriod()
+    if (e.key === 'ArrowRight') navigateToNextPeriod()
+    if (e.key === 'Escape') navigateUp() // monthly -> annual
+  }
+
+  window.addEventListener('keydown', handleKeyDown)
+  return () => window.removeEventListener('keydown', handleKeyDown)
+}, [currentPeriod])
+```
+      </code>
+    </pattern>
+  </keyboard-navigation>
+
+  <navigation-layout>
+    <mockup>
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Dashboard > 2025 > Diciembre          [◀ Nov] [Ene ▶]  [⚡]    │
+│  ─────────────────────────────────────────────────────────────  │
+│  [ Anual ]  [ Mensual ]  [ Diario ]         ▼ 2025  ▼ Diciembre │
+└─────────────────────────────────────────────────────────────────┘
+     ↑            ↑            ↑               ↑         ↑
+  Breadcrumb  Period Nav  Quick Actions   Year Sel  Month Sel
+```
+    </mockup>
+  </navigation-layout>
+
+  <files-to-create>
+    <file path="frontend/src/components/dashboard/TimeNavigationTabs.tsx" action="create" />
+    <file path="frontend/src/components/dashboard/PeriodNavigationArrows.tsx" action="create" />
+    <file path="frontend/src/components/dashboard/QuickActionsMenu.tsx" action="create" />
+    <file path="frontend/src/components/dashboard/YearSelector.tsx" action="create" />
+    <file path="frontend/src/components/dashboard/MonthSelector.tsx" action="create" />
+    <file path="frontend/src/components/dashboard/DashboardBreadcrumb.tsx" action="enhance" />
+  </files-to-create>
+
+  <testing-standards>
+    <test-framework>Vitest</test-framework>
+    <test-location>frontend/src/components/dashboard/__tests__/</test-location>
+    <coverage-requirements>
+      <requirement>Test TimeNavigationTabs renders correctly and highlights active</requirement>
+      <requirement>Test DashboardBreadcrumb generates correct links for all view types</requirement>
+      <requirement>Test PeriodNavigationArrows boundary conditions (disable future)</requirement>
+      <requirement>Test QuickActionsMenu navigation targets calculate current date</requirement>
+      <requirement>Test keyboard shortcuts trigger correct navigation</requirement>
+    </coverage-requirements>
+  </testing-standards>
+
+  <accessibility-requirements>
+    <requirements>
+      <requirement>All interactive elements keyboard accessible</requirement>
+      <requirement>Focus indicators visible (ring-2 ring-blue-500)</requirement>
+      <requirement>ARIA labels on navigation buttons</requirement>
+      <requirement>Screen reader announcements for view changes</requirement>
+    </requirements>
+  </accessibility-requirements>
+
+  <spanish-ui-strings>
+    <strings>
+      <string key="tab_annual">Anual</string>
+      <string key="tab_monthly">Mensual</string>
+      <string key="tab_daily">Diario</string>
+      <string key="today">Hoy</string>
+      <string key="this_month">Este Mes</string>
+      <string key="this_year">Este Año</string>
+      <string key="last_30_days">Últimos 30 Días</string>
+      <string key="year_label">Año:</string>
+      <string key="no_data_marker">Sin datos</string>
+    </strings>
+  </spanish-ui-strings>
+</story-context>

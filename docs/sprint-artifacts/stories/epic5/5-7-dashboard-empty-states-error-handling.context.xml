@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 5-7 Dashboard Empty States & Error Handling
+  Epic 5: Dashboard Analytics & Visualizations
+  Generated: 2025-12-07
+
+  This context file provides the dev agent with all necessary codebase context
+  to implement empty states, error handling, and graceful degradation.
+-->
+<story-context story-id="5-7" epic="5">
+  <metadata>
+    <title>Dashboard Empty States &amp; Error Handling</title>
+    <status>drafted</status>
+    <dependencies>
+      <dependency story="5-2">Annual Dashboard Frontend UI</dependency>
+      <dependency story="5-4">Monthly Dashboard Frontend UI</dependency>
+    </dependencies>
+  </metadata>
+
+  <existing-error-handling>
+    <!-- Error State from AnnualDashboard -->
+    <component name="ErrorState" path="frontend/src/components/dashboard/AnnualDashboard.tsx">
+      <description>Current error handling pattern with retry</description>
+      <code>
+```typescript
+// Error state with retry option (Task 2.5)
+if (error) {
+  return (
+    <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+      <svg className="w-12 h-12 text-red-400 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <h3 className="text-lg font-semibold text-red-800 mb-2">
+        Error al cargar el dashboard
+      </h3>
+      <p className="text-red-600 mb-4">
+        {error.message || 'No se pudieron cargar los datos'}
+      </p>
+      <button
+        onClick={() => refetch()}
+        className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+      >
+        Reintentar
+      </button>
+    </div>
+  )
+}
+```
+      </code>
+    </component>
+
+    <!-- No Data State from AnnualDashboard -->
+    <component name="NoDataState" path="frontend/src/components/dashboard/AnnualDashboard.tsx">
+      <description>Current no-data state for a year</description>
+      <code>
+```typescript
+// No data state
+if (!data) {
+  return (
+    <div className="bg-gray-50 border border-gray-200 rounded-lg p-12 text-center">
+      <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+      <h3 className="text-xl font-semibold text-gray-900 mb-2">
+        Sin datos para {selectedYear}
+      </h3>
+      <p className="text-gray-600">
+        No hay datos disponibles para el año seleccionado.
+      </p>
+    </div>
+  )
+}
+```
+      </code>
+    </component>
+
+    <!-- MonthlyCard No Data State -->
+    <component name="MonthlyCardNoData" path="frontend/src/components/dashboard/MonthlyCard.tsx">
+      <description>No-data card variant for months without data</description>
+      <code>
+```typescript
+// Handle "no data" state (AC#2)
+if (!has_data) {
+  return (
+    <div
+      className={`
+        bg-gray-50 rounded-lg p-4 border-2 border-dashed border-gray-200
+        ${isCurrentMonth ? 'ring-2 ring-sky-500 ring-offset-2' : ''}
+      `}
+    >
+      <div className="text-center">
+        <h3 className="text-sm font-semibold text-gray-500 mb-2">
+          {month_name}
+        </h3>
+        <p className="text-gray-400 text-sm">Sin datos</p>
+      </div>
+    </div>
+  )
+}
+```
+      </code>
+    </component>
+  </existing-error-handling>
+
+  <existing-skeleton-loaders>
+    <!-- AnnualDashboardSkeleton -->
+    <component name="AnnualDashboardSkeleton" path="frontend/src/components/dashboard/AnnualDashboard.tsx">
+      <description>Skeleton loading state for annual dashboard</description>
+      <code>
+```typescript
+function AnnualDashboardSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      {/* Header skeleton */}
+      <div className="flex items-center justify-between">
+        <div className="h-8 bg-gray-200 rounded w-48" />
+        <div className="h-10 bg-gray-200 rounded w-28" />
+      </div>
+
+      {/* Summary skeleton */}
+      <div className="bg-white rounded-lg shadow p-6">
+        <div className="h-6 bg-gray-200 rounded w-32 mb-4" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-gray-100 rounded-lg p-4">
+              <div className="h-4 bg-gray-200 rounded w-24 mb-2" />
+              <div className="h-8 bg-gray-200 rounded w-32 mb-2" />
+              <div className="h-4 bg-gray-200 rounded w-20" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Monthly cards skeleton */}
+      <div className="bg-white rounded-lg shadow p-6">
+        <div className="h-6 bg-gray-200 rounded w-40 mb-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="bg-gray-100 rounded-lg p-4">
+              <div className="h-4 bg-gray-200 rounded w-16 mb-3" />
+              <div className="h-6 bg-gray-200 rounded w-24 mb-2" />
+              <div className="h-4 bg-gray-200 rounded w-12" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+```
+      </code>
+    </component>
+  </existing-skeleton-loaders>
+
+  <react-query-config>
+    <!-- Existing retry and cache config -->
+    <config file="frontend/src/hooks/useAnnualDashboard.ts">
+```typescript
+return useQuery({
+  queryKey: ['annual-dashboard', companyId, year, locationId],
+  queryFn: async () => {
+    if (!companyId) {
+      throw new Error('Company ID is required')
+    }
+    const response = await getAnnualDashboardData(companyId, year, locationId)
+    return response.data
+  },
+  enabled: enabled && !!companyId,
+  staleTime: 5 * 60 * 1000, // 5 minutes - data is considered fresh
+  gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache (formerly cacheTime)
+  refetchOnWindowFocus: true,
+  retry: 2,
+})
+```
+    </config>
+    <enhanced-config>
+```typescript
+// Enhanced config for better error handling
+const { data, isLoading, isError, refetch } = useQuery({
+  queryKey: ['dashboard', 'annual', year],
+  queryFn: () => getAnnualDashboard(companyId, year),
+  retry: 3,
+  retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 30000), // Exponential backoff
+  staleTime: 5 * 60 * 1000, // 5 minutes
+  gcTime: 30 * 60 * 1000, // 30 minutes
+  // Show stale data while revalidating on error
+  useErrorBoundary: false,
+})
+```
+    </enhanced-config>
+  </react-query-config>
+
+  <components-to-create>
+    <!-- EmptyStateWelcome -->
+    <component name="EmptyStateWelcome">
+      <description>Welcome empty state for new users with no data</description>
+      <design>
+```
+┌────────────────────────────────────────────────────────────────┐
+│                                                                │
+│                          📊                                    │
+│                                                                │
+│               ¡Bienvenido a tu Dashboard!                      │
+│                                                                │
+│    Aquí verás el rendimiento de tu negocio una vez            │
+│    que subas tus datos de ventas.                              │
+│                                                                │
+│              ┌─────────────────────┐                           │
+│              │   📤 Subir Datos    │                           │
+│              └─────────────────────┘                           │
+│                                                                │
+│              [Ver Dashboard Demo →]                            │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
+```
+      </design>
+      <props>
+```typescript
+interface EmptyStateWelcomeProps {
+  onUploadClick: () => void
+  onDemoClick: () => void
+}
+```
+      </props>
+    </component>
+
+    <!-- EmptyPeriod -->
+    <component name="EmptyPeriod">
+      <description>Empty state for periods without transaction data</description>
+      <props>
+```typescript
+interface EmptyPeriodProps {
+  periodType: 'year' | 'month' | 'day'
+  periodLabel: string // e.g., "Diciembre 2025", "2025"
+  onNavigateOther?: () => void
+}
+```
+      </props>
+    </component>
+
+    <!-- ErrorDisplay -->
+    <component name="ErrorDisplay">
+      <description>Reusable error display component with retry</description>
+      <props>
+```typescript
+interface ErrorDisplayProps {
+  error: Error | null
+  onRetry: () => void
+  showCachedDataWarning?: boolean
+}
+```
+      </props>
+    </component>
+
+    <!-- ErrorBoundary -->
+    <component name="ErrorBoundary">
+      <description>React Error Boundary to catch component crashes</description>
+      <code>
+```typescript
+import { Component, ReactNode } from 'react'
+
+interface ErrorBoundaryProps {
+  children: ReactNode
+  fallback?: ReactNode
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean
+  error: Error | null
+}
+
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props)
+    this.state = { hasError: false, error: null }
+  }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error }
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('ErrorBoundary caught error:', error, errorInfo)
+    // TODO: Log to monitoring service
+  }
+
+  handleReload = () => {
+    window.location.reload()
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback || (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-8 text-center">
+          <h3 className="text-lg font-semibold text-red-800 mb-2">
+            Algo salió mal
+          </h3>
+          <p className="text-red-600 mb-4">
+            Ha ocurrido un error inesperado.
+          </p>
+          <button
+            onClick={this.handleReload}
+            className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+          >
+            Recargar
+          </button>
+        </div>
+      )
+    }
+
+    return this.props.children
+  }
+}
+```
+      </code>
+    </component>
+  </components-to-create>
+
+  <hooks-to-create>
+    <!-- useOnlineStatus -->
+    <hook name="useOnlineStatus">
+      <description>Hook for detecting network online/offline status</description>
+      <code>
+```typescript
+import { useState, useEffect } from 'react'
+
+export const useOnlineStatus = () => {
+  const [isOnline, setIsOnline] = useState(navigator.onLine)
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true)
+    const handleOffline = () => setIsOnline(false)
+
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [])
+
+  return isOnline
+}
+```
+      </code>
+    </hook>
+  </hooks-to-create>
+
+  <spanish-error-messages>
+    <messages>
+```typescript
+const ERROR_MESSAGES = {
+  NETWORK_ERROR: 'No pudimos conectar con el servidor',
+  TIMEOUT: 'La solicitud tardó demasiado',
+  SERVER_ERROR: 'Hubo un problema en el servidor',
+  UNKNOWN: 'Ocurrió un error inesperado',
+}
+
+const EMPTY_STATE_MESSAGES = {
+  NEW_USER: '¡Bienvenido a tu Dashboard!',
+  NEW_USER_SUBTITLE: 'Aquí verás el rendimiento de tu negocio una vez que subas tus datos de ventas.',
+  NO_DATA_PERIOD: 'Sin datos para este período',
+  NO_DATA_SUGGESTION: 'Prueba otro período o sube más datos',
+  STALE_DATA: 'Datos de hace {hours} horas',
+  OFFLINE: 'Sin conexión a internet',
+  DEMO_BANNER: 'Estás viendo datos de demostración',
+  EXIT_DEMO: 'Volver a mi empresa',
+}
+
+const BUTTON_LABELS = {
+  UPLOAD_DATA: 'Subir Datos',
+  VIEW_DEMO: 'Ver Dashboard Demo',
+  RETRY: 'Intentar de nuevo',
+  RELOAD: 'Recargar',
+  REFRESH: 'Actualizar',
+}
+```
+    </messages>
+  </spanish-error-messages>
+
+  <conditional-rendering-logic>
+    <pattern>
+```typescript
+// Dashboard.tsx - Priority order for rendering
+// 1. Loading → Show skeletons
+// 2. Error → Show error display (with cached data if available)
+// 3. No data (new user) → Show welcome empty state
+// 4. No data for period → Show period empty state
+// 5. Data exists → Show dashboard
+
+if (isLoading) return <DashboardSkeleton />
+if (isError) return <ErrorDisplay error={error} onRetry={refetch} />
+if (!hasAnyData) return <EmptyStateWelcome />
+if (periodHasNoData) return <EmptyPeriod period={period} />
+return <Dashboard data={data} />
+```
+    </pattern>
+  </conditional-rendering-logic>
+
+  <files-to-create>
+    <file path="frontend/src/components/dashboard/EmptyStateWelcome.tsx" action="create" />
+    <file path="frontend/src/components/dashboard/EmptyPeriod.tsx" action="create" />
+    <file path="frontend/src/components/dashboard/ErrorDisplay.tsx" action="create" />
+    <file path="frontend/src/components/dashboard/DashboardSkeleton.tsx" action="create" />
+    <file path="frontend/src/components/ErrorBoundary.tsx" action="create" />
+    <file path="frontend/src/hooks/useOnlineStatus.ts" action="create" />
+  </files-to-create>
+
+  <testing-standards>
+    <test-framework>Vitest</test-framework>
+    <test-location>frontend/src/components/dashboard/__tests__/</test-location>
+    <coverage-requirements>
+      <requirement>Test EmptyStateWelcome renders CTAs correctly</requirement>
+      <requirement>Test EmptyPeriod displays correct Spanish message</requirement>
+      <requirement>Test ErrorDisplay retry functionality</requirement>
+      <requirement>Test skeleton components match final component dimensions</requirement>
+      <requirement>Test offline detection works</requirement>
+      <requirement>Test ErrorBoundary catches and displays errors</requirement>
+    </coverage-requirements>
+  </testing-standards>
+
+  <accessibility-requirements>
+    <requirements>
+      <requirement>Meaningful alt text for illustrations</requirement>
+      <requirement>ARIA live regions announce state changes</requirement>
+      <requirement>CTAs are properly labeled</requirement>
+      <requirement>Focus management works correctly after state changes</requirement>
+    </requirements>
+  </accessibility-requirements>
+</story-context>

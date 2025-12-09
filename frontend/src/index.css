@@ -15,3 +15,61 @@
 .animate-shimmer {
   animation: shimmer 2s infinite;
 }
+
+/* Story 5.8 AC#10 - Mobile Performance Optimizations */
+/* Touch-friendly tap targets: minimum 44px for iOS accessibility */
+@media (pointer: coarse) {
+  /* Increase touch target size for buttons and interactive elements */
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Faster touch feedback - remove 300ms delay */
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* Prevent text selection on touch (for UI elements) */
+  .no-touch-select {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Smoother scrolling on touch devices */
+  .scroll-container {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+}
+
+/* Reduce motion for users who prefer it (accessibility + performance) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Story 5.8 - Chart container styles for mobile */
+.chart-container {
+  /* Prevent accidental zoom on double-tap */
+  touch-action: pan-x pan-y;
+}
+
+/* Hide scrollbars on mobile while keeping scroll functionality */
+@media (max-width: 640px) {
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

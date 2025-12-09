@@ -1,5 +1,7 @@
 /**
  * Login page component with React Hook Form, Zod validation, and i18n
+ * Story 5.8: Dashboard Performance Optimization (Task 6)
+ * - AC#7: Cache warmup on login (prefetch dashboard data)
  */
 
 import { useForm } from 'react-hook-form'
@@ -7,6 +9,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../hooks/useAuth'
+import { useDashboardPrefetch } from '../hooks/useDashboardPrefetch'
+import { useCompanyStore } from '../store/companyStore'
 import { loginSchema, type LoginFormData } from '../utils/validation'
 import { showSuccess, showError } from '../utils/toast'
 import { AuthLayout } from '../components/auth/AuthLayout'
@@ -19,6 +23,8 @@ export default function Login() {
   const { t } = useTranslation()
   const { login, loginWithGoogle, clearError } = useAuth()
   const navigate = useNavigate()
+  const { prefetchDashboard } = useDashboardPrefetch()
+  const { selectedCompanyId } = useCompanyStore()
 
   const {
     register,
@@ -35,6 +41,13 @@ export default function Login() {
     try {
       await login(data.email, data.password)
       showSuccess(t('auth.login.success'))
+
+      // Story 5.8 AC#7: Cache warmup on login (non-blocking)
+      // Prefetch dashboard data for first visit to be instant
+      if (selectedCompanyId) {
+        prefetchDashboard(selectedCompanyId)
+      }
+
       // Redirect to dashboard on successful login
       navigate('/dashboard')
     } catch (err: unknown) {

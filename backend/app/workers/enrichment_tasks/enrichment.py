@@ -559,6 +559,43 @@ def enrich_data_task(self, upload_id: int) -> dict[str, Any]:
             session.add(upload)
             session.commit()
 
+            # Step 11: Invalidate dashboard caches for this company (AC#8 Story 5.8)
+            # This ensures next dashboard request fetches fresh data
+            try:
+                import asyncio
+
+                from app.services.cache import DashboardCacheService
+
+                # Run async cache invalidation in sync context
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                try:
+                    invalidated_count = loop.run_until_complete(
+                        DashboardCacheService.invalidate_company_caches(
+                            upload.company_id
+                        )
+                    )
+                    logger.info(
+                        "Dashboard cache invalidated after enrichment",
+                        extra={
+                            "upload_id": upload_id,
+                            "company_id": upload.company_id,
+                            "keys_invalidated": invalidated_count,
+                        },
+                    )
+                finally:
+                    loop.close()
+            except Exception as cache_error:
+                # Cache invalidation failure is non-fatal
+                logger.warning(
+                    "Dashboard cache invalidation failed (non-fatal)",
+                    extra={
+                        "upload_id": upload_id,
+                        "company_id": upload.company_id,
+                        "error": str(cache_error),
+                    },
+                )
+
             # Calculate total processing time
             total_processing_time_ms = int((time.time() - start_time) * 1000)
 

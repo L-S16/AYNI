@@ -1,0 +1,222 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>5</epicId>
+    <storyId>3</storyId>
+    <title>Monthly Dashboard Backend API</title>
+    <status>draft</status>
+    <generatedAt>2025-12-07</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic5/5-3-monthly-dashboard-backend-api.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer integrating dashboard features</asA>
+    <iWant>a backend API endpoint that returns monthly dashboard data with daily revenue breakdown, product performance, and location comparison</iWant>
+    <soThat>the frontend can display detailed monthly analytics with drill-down from the annual view</soThat>
+    <tasks>
+      <task id="1" ac="1,2,3,4,6">Create Pydantic schemas for monthly dashboard
+        <subtask id="1.1">Create DailyDataPoint schema with date, revenue, transactions, avg_ticket, vs_prev_day_pct</subtask>
+        <subtask id="1.2">Create ProductPerformance schema with product_name, quantity_sold, revenue, revenue_pct, rank</subtask>
+        <subtask id="1.3">Create LocationMonthlyData schema for location comparison</subtask>
+        <subtask id="1.4">Create MonthlyComparison schema for year-over-year data</subtask>
+        <subtask id="1.5">Create MonthlyDashboardResponse combining all above schemas</subtask>
+      </task>
+      <task id="2" ac="1,2,3,4,5,6,8">Implement AnalyticsService monthly methods
+        <subtask id="2.1">Add get_monthly_dashboard(company_id, year, month, location_id?) method</subtask>
+        <subtask id="2.2">Query aggregates_daily table for daily data points</subtask>
+        <subtask id="2.3">Aggregate product performance from daily transactions or product aggregates</subtask>
+        <subtask id="2.4">Calculate per-location comparison when location_id is None</subtask>
+        <subtask id="2.5">Implement year-over-year comparison lookup</subtask>
+        <subtask id="2.6">Handle months with no data gracefully (empty arrays, zero values)</subtask>
+        <subtask id="2.7">Calculate vs_prev_day_pct for each daily data point</subtask>
+      </task>
+      <task id="3" ac="1,9">Create monthly dashboard API endpoint
+        <subtask id="3.1">Add GET /api/v1/analytics/dashboard/monthly endpoint to analytics router</subtask>
+        <subtask id="3.2">Add query parameter validation (company_id required, year/month valid range)</subtask>
+        <subtask id="3.3">Add verify_company_access() check before any data retrieval (IDOR protection)</subtask>
+        <subtask id="3.4">Return MonthlyDashboardResponse with proper content type</subtask>
+      </task>
+      <task id="4" ac="7">Implement Redis caching layer
+        <subtask id="4.1">Create cache key builder: dashboard:{company_id}:monthly:{year}:{month}:{location_id}</subtask>
+        <subtask id="4.2">Check Redis cache before database query</subtask>
+        <subtask id="4.3">Store response in Redis with 1h TTL on cache miss</subtask>
+        <subtask id="4.4">Add X-Cache: HIT/MISS response header</subtask>
+      </task>
+      <task id="5" ac="1,2,3,8">Unit tests
+        <subtask id="5.1">Test get_monthly_dashboard returns correct schema</subtask>
+        <subtask id="5.2">Test daily data points calculation and ordering</subtask>
+        <subtask id="5.3">Test top products ranking (limit to 10, sorted by revenue)</subtask>
+        <subtask id="5.4">Test month with no data returns empty arrays</subtask>
+        <subtask id="5.5">Test Spanish month name generation (Enero, Febrero, etc.)</subtask>
+      </task>
+      <task id="6" ac="1,4,5,9">Integration tests
+        <subtask id="6.1">Test endpoint returns valid response with seeded data</subtask>
+        <subtask id="6.2">Test location filtering returns only specified location</subtask>
+        <subtask id="6.3">Test location comparison includes all company locations</subtask>
+        <subtask id="6.4">Test IDOR protection (403 for unauthorized company)</subtask>
+        <subtask id="6.5">Test Redis cache hit/miss headers</subtask>
+      </task>
+      <task id="7" ac="10">API documentation and response validation
+        <subtask id="7.1">Add OpenAPI docstrings with example responses</subtask>
+        <subtask id="7.2">Validate response against MonthlyDashboardResponse schema</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1" title="Monthly Dashboard Endpoint">Given I am authenticated with company access, When I call GET /api/v1/analytics/dashboard/monthly?company_id=1&amp;year=2025&amp;month=12, Then I receive a MonthlyDashboardResponse containing: company_id, year, month, month_name (Spanish), summary[] with 3 key metrics (total sales, growth %, avg ticket), daily_data[] with 28-31 data points for the month, last_updated timestamp</ac>
+    <ac id="2" title="Daily Data Points">Given the month has transaction data, When the response includes daily_data, Then each DailyDataPoint contains: date (YYYY-MM-DD format), revenue (decimal), transactions (integer count), avg_ticket (decimal), vs_prev_day_pct (decimal, % change from previous day)</ac>
+    <ac id="3" title="Top Products">Given the month has product data, When the response includes top_products, Then it contains up to 10 ProductPerformance items with: product_name, quantity_sold, revenue, revenue_pct (% of total monthly revenue), rank (1-10)</ac>
+    <ac id="4" title="Location Comparison">Given a company with 2+ locations, When the endpoint is called without location_id, Then location_comparison[] contains per-location monthly data: location_id, name, revenue, growth_pct, rank</ac>
+    <ac id="5" title="Location Filtering">Given location_id query parameter is provided, When the endpoint processes the request, Then all data is filtered to that specific location only</ac>
+    <ac id="6" title="Year-over-Year Comparison">Given the same month exists in the previous year, When the response includes vs_last_year, Then it contains: previous_year_revenue, change_pct, change_direction</ac>
+    <ac id="7" title="Redis Caching">Given a successful API response, When the same request is made within 1 hour, Then: Response is served from Redis cache, Response header includes X-Cache: HIT, Cache key pattern: dashboard:{company_id}:monthly:{year}:{month}:{location_id}</ac>
+    <ac id="8" title="No Data Handling">Given a month with no transaction data, When the endpoint is called, Then: Response returns with empty daily_data[] and top_products[], summary metrics show zero values, Response status is 200 (not 404)</ac>
+    <ac id="9" title="Security - IDOR Protection">Given I do NOT have access to company_id=999, When I call the endpoint with that company_id, Then I receive HTTP 403 Forbidden</ac>
+    <ac id="10" title="Performance">Given the endpoint is called, When response is returned, Then p95 response time is &lt;500ms</ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc type="tech-spec" path="docs/sprint-artifacts/stories/epic5/tech-spec-epic-5.md" relevance="high">
+        Epic 5 Technical Specification - defines MonthlyDashboardResponse schema structure,
+        API endpoint specifications, and aggregates_daily query patterns
+      </doc>
+      <doc type="architecture" path="docs/architecture.md" relevance="medium">
+        System architecture - defines API layer patterns, service layer patterns, Redis caching strategy
+      </doc>
+      <doc type="story" path="docs/sprint-artifacts/stories/epic5/5-1-annual-dashboard-backend-api.md" relevance="high">
+        Story 5.1 (DONE) - Reference implementation for annual dashboard. Follow same patterns for:
+        - Schema structure (AlertLevel, DashboardSummaryMetric, MonthlyCardData)
+        - Service function signature (get_annual_dashboard → get_monthly_dashboard)
+        - Cache key pattern (dashboard:{company_id}:annual:{year}:{location_id})
+        - Test patterns (unit tests for pure functions, integration tests for API)
+      </doc>
+    </docs>
+    <code>
+      <file path="backend/app/schemas/analytics.py" action="extend" relevance="high">
+        Add new schemas: DailyDataPoint, ProductPerformance, LocationMonthlyData,
+        MonthlyComparison, MonthlyDashboardResponse, MonthlyDashboardApiResponse.
+        REUSE existing: AlertLevel, DashboardSummaryMetric (from Story 5.1)
+      </file>
+      <file path="backend/app/services/analytics.py" action="extend" relevance="high">
+        Add get_monthly_dashboard() function following Story 5.1 pattern.
+        REUSE existing: _format_clp(), _calculate_alert_level(), _calculate_growth_direction(),
+        _get_cached_dashboard(), _set_cached_dashboard(), MONTH_NAMES_ES
+        Query AggregateDaily (not AggregateMonthly) for daily data points.
+      </file>
+      <file path="backend/app/api/v1/endpoints/analytics.py" action="extend" relevance="high">
+        Add GET /dashboard/monthly endpoint following /dashboard/annual pattern.
+        Include X-Cache header, Response object for headers, same auth pattern.
+      </file>
+      <file path="backend/app/models.py" action="reference" relevance="high">
+        AggregateDaily model (line 869): company_id, location_id, period_start,
+        revenue_sum, transaction_count, avg_transaction_value.
+        AggregateMonthly model (line 901): Same structure but monthly granularity.
+      </file>
+      <file path="backend/app/core/redis.py" action="reference" relevance="medium">
+        RedisClient.get_client() for cache operations.
+      </file>
+    </code>
+    <dependencies>
+      <dependency type="model">AggregateDaily - primary data source for daily_data[]</dependency>
+      <dependency type="model">AggregateMonthly - for location comparison totals and YoY</dependency>
+      <dependency type="service">get_company_for_tenant() - IDOR protection</dependency>
+      <dependency type="service">get_location_for_company() - location validation</dependency>
+      <dependency type="cache">RedisClient - 1h TTL caching</dependency>
+      <dependency type="story">Story 5.1 DONE - Annual dashboard (reference implementation)</dependency>
+      <dependency type="story">Story 5.2 PENDING - Annual dashboard frontend (consumer of this API)</dependency>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="timezone">All date calculations use America/Santiago timezone</constraint>
+    <constraint type="currency">Format as Chilean Peso: $X.XXX.XXX (periods as thousands separator)</constraint>
+    <constraint type="language">Month names in Spanish: Enero, Febrero, ..., Diciembre</constraint>
+    <constraint type="performance">p95 response time &lt;500ms (cache miss), &lt;50ms (cache hit)</constraint>
+    <constraint type="security">Verify company_id belongs to current user's tenant_id before any data access</constraint>
+    <constraint type="cache">Redis cache TTL: 3600 seconds (1 hour)</constraint>
+    <constraint type="pagination">No pagination needed - max 31 daily records per month</constraint>
+  </constraints>
+
+  <interfaces>
+    <endpoint method="GET" path="/api/v1/analytics/dashboard/monthly">
+      <params>
+        <param name="company_id" type="int" required="true">Company ID (validated against tenant)</param>
+        <param name="year" type="int" required="false" default="current_year">Year (e.g., 2025)</param>
+        <param name="month" type="int" required="true" range="1-12">Month number</param>
+        <param name="location_id" type="int" required="false">Optional location filter</param>
+      </params>
+      <response code="200">MonthlyDashboardApiResponse</response>
+      <response code="401">Unauthorized - missing/invalid token</response>
+      <response code="403">Forbidden - IDOR protection (wrong tenant)</response>
+      <response code="404">Company or location not found</response>
+      <headers>
+        <header name="X-Cache">HIT or MISS</header>
+      </headers>
+    </endpoint>
+    <schema name="MonthlyDashboardResponse">
+      <field name="company_id" type="int"/>
+      <field name="company_name" type="str"/>
+      <field name="year" type="int"/>
+      <field name="month" type="int"/>
+      <field name="month_name" type="str">Spanish month name</field>
+      <field name="summary" type="list[DashboardSummaryMetric]">3 summary metrics</field>
+      <field name="daily_data" type="list[DailyDataPoint]">28-31 daily records</field>
+      <field name="top_products" type="list[ProductPerformance]">Up to 10 products</field>
+      <field name="location_comparison" type="list[LocationMonthlyData] | None">Multi-location only</field>
+      <field name="vs_last_year" type="MonthlyComparison | None">YoY comparison if data exists</field>
+      <field name="location_id" type="int | None">Location filter if applied</field>
+      <field name="last_updated" type="datetime"/>
+    </schema>
+    <schema name="DailyDataPoint">
+      <field name="date" type="str">YYYY-MM-DD format</field>
+      <field name="day_of_week" type="str">Spanish day name (Lunes, Martes, etc.)</field>
+      <field name="revenue" type="float"/>
+      <field name="revenue_formatted" type="str">Chilean format</field>
+      <field name="transactions" type="int"/>
+      <field name="avg_ticket" type="float"/>
+      <field name="vs_prev_day_pct" type="float | None"/>
+      <field name="alert_level" type="AlertLevel"/>
+      <field name="has_data" type="bool"/>
+    </schema>
+    <schema name="ProductPerformance">
+      <field name="rank" type="int">1-10</field>
+      <field name="product_name" type="str"/>
+      <field name="quantity_sold" type="int"/>
+      <field name="revenue" type="float"/>
+      <field name="revenue_formatted" type="str"/>
+      <field name="revenue_pct" type="float">% of monthly total</field>
+    </schema>
+  </interfaces>
+
+  <tests>
+    <standards>
+      <standard>pytest with @pytest.mark.asyncio for all async tests</standard>
+      <standard>Unit tests: Test pure functions (formatting, calculations) without DB</standard>
+      <standard>Integration tests: Use async_client fixture with seeded AggregateDaily data</standard>
+      <standard>Follow Story 5.1 test patterns in test_analytics_annual.py and test_dashboard_analytics.py</standard>
+      <standard>IDOR tests: Create 2 tenants, verify cross-tenant access returns 403/404</standard>
+    </standards>
+    <locations>
+      <location type="unit">backend/tests/services/test_analytics_monthly.py (NEW)</location>
+      <location type="integration">backend/tests/api/test_dashboard_analytics.py (EXTEND)</location>
+    </locations>
+    <ideas>
+      <test ac="1">test_monthly_dashboard_returns_correct_structure</test>
+      <test ac="2">test_daily_data_points_ordered_by_date</test>
+      <test ac="2">test_vs_prev_day_pct_calculation</test>
+      <test ac="3">test_top_products_limited_to_10</test>
+      <test ac="3">test_top_products_sorted_by_revenue_desc</test>
+      <test ac="4">test_location_comparison_multi_location_company</test>
+      <test ac="5">test_location_filter_returns_single_location_data</test>
+      <test ac="6">test_yoy_comparison_when_previous_year_data_exists</test>
+      <test ac="6">test_yoy_comparison_null_when_no_previous_year</test>
+      <test ac="7">test_cache_hit_returns_x_cache_hit_header</test>
+      <test ac="7">test_cache_miss_returns_x_cache_miss_header</test>
+      <test ac="8">test_empty_month_returns_200_with_zero_values</test>
+      <test ac="9">test_idor_protection_returns_403_for_other_tenant</test>
+      <test ac="10">test_response_time_under_500ms</test>
+    </ideas>
+  </tests>
+</story-context>

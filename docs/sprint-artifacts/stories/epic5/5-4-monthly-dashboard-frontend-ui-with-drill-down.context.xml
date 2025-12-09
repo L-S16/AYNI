@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 5-4 Monthly Dashboard Frontend UI with Drill-Down
+  Epic 5: Dashboard Analytics & Visualizations
+  Generated: 2025-12-07
+
+  This context file provides the dev agent with all necessary codebase context
+  to implement the monthly dashboard frontend UI with drill-down capabilities.
+-->
+<story-context story-id="5-4" epic="5">
+  <metadata>
+    <title>Monthly Dashboard Frontend UI with Drill-Down</title>
+    <status>drafted</status>
+    <dependencies>
+      <dependency story="5-3">Monthly Dashboard Backend API</dependency>
+      <dependency story="5-2">Annual Dashboard Frontend UI</dependency>
+    </dependencies>
+  </metadata>
+
+  <tech-stack>
+    <frontend>
+      <framework>React 19 + TypeScript</framework>
+      <styling>Tailwind CSS</styling>
+      <charts>Recharts</charts>
+      <state>React Query (@tanstack/react-query)</state>
+      <routing>react-router-dom</routing>
+    </frontend>
+  </tech-stack>
+
+  <existing-patterns>
+    <!-- React Query Configuration Pattern -->
+    <pattern name="react-query-config">
+      <description>Standard React Query hook pattern with caching</description>
+      <code-reference file="frontend/src/hooks/useAnnualDashboard.ts">
+```typescript
+import { useQuery } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
+
+export function useAnnualDashboard({
+  companyId,
+  year,
+  locationId,
+  enabled = true,
+}: UseAnnualDashboardOptions): UseQueryResult<AnnualDashboardData, Error> {
+  return useQuery({
+    queryKey: ['annual-dashboard', companyId, year, locationId],
+    queryFn: async () => {
+      if (!companyId) {
+        throw new Error('Company ID is required')
+      }
+      const response = await getAnnualDashboardData(companyId, year, locationId)
+      return response.data
+    },
+    enabled: enabled && !!companyId,
+    staleTime: 5 * 60 * 1000, // 5 minutes - data is considered fresh
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache (formerly cacheTime)
+    refetchOnWindowFocus: true,
+    retry: 2,
+  })
+}
+```
+      </code-reference>
+    </pattern>
+
+    <!-- Chilean Number Formatting -->
+    <pattern name="chilean-formatting">
+      <description>Chilean currency and percentage formatting</description>
+      <code-reference file="frontend/src/components/dashboard/AnnualDashboard.tsx">
+```typescript
+// Format currency: $1.234.567
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat('es-CL', {
+    style: 'currency',
+    currency: 'CLP',
+    minimumFractionDigits: 0,
+  }).format(value)
+}
+```
+      </code-reference>
+      <code-reference file="frontend/src/components/dashboard/MonthlyCard.tsx">
+```typescript
+// Format growth percentage with sign and decimal (AC#2)
+// Chilean format: +12,5% or -8,2%
+function formatGrowthPercent(value: number): string {
+  const sign = value >= 0 ? '+' : ''
+  return `${sign}${value.toFixed(1).replace('.', ',')}%`
+}
+```
+      </code-reference>
+    </pattern>
+
+    <!-- Skeleton Loading Pattern -->
+    <pattern name="skeleton-loading">
+      <description>Skeleton loading states for dashboard components</description>
+      <code-reference file="frontend/src/components/dashboard/AnnualDashboard.tsx">
+```typescript
+function AnnualDashboardSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      {/* Header skeleton */}
+      <div className="flex items-center justify-between">
+        <div className="h-8 bg-gray-200 rounded w-48" />
+        <div className="h-10 bg-gray-200 rounded w-28" />
+      </div>
+
+      {/* Summary skeleton */}
+      <div className="bg-white rounded-lg shadow p-6">
+        <div className="h-6 bg-gray-200 rounded w-32 mb-4" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-gray-100 rounded-lg p-4">
+              <div className="h-4 bg-gray-200 rounded w-24 mb-2" />
+              <div className="h-8 bg-gray-200 rounded w-32 mb-2" />
+              <div className="h-4 bg-gray-200 rounded w-20" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+```
+      </code-reference>
+    </pattern>
+  </existing-patterns>
+
+  <api-contracts>
+    <!-- Monthly Dashboard Response Schema -->
+    <schema name="MonthlyDashboardResponse">
+      <source file="backend/app/schemas/analytics.py">
+```python
+class MonthlyDashboardResponse(BaseModel):
+    """Schema for monthly dashboard response (AC#1-6, AC#8)."""
+
+    company_id: int = Field(..., description="Company ID")
+    company_name: str = Field(..., description="Company name")
+    year: int = Field(..., description="Year for the dashboard data")
+    month: int = Field(..., ge=1, le=12, description="Month number (1-12)")
+    month_name: str = Field(..., description="Month name in Spanish")
+    summary: list[DashboardSummaryMetric] = Field(..., description="3 key summary metrics")
+    daily_data: list[DailyDataPoint] = Field(..., description="Daily data points (28-31 days)")
+    top_products: list[ProductPerformance] = Field(..., max_length=10, description="Top 10 products by revenue")
+    location_comparison: list[LocationMonthlyData] | None = Field(default=None)
+    vs_last_year: MonthlyComparison | None = Field(default=None)
+    location_id: int | None = Field(default=None)
+    last_updated: datetime = Field(..., description="When data was last refreshed")
+    data_source: str = Field(default="aggregates_daily")
+```
+      </source>
+    </schema>
+
+    <schema name="DailyDataPoint">
+      <source file="backend/app/schemas/analytics.py">
+```python
+class DailyDataPoint(BaseModel):
+    """Schema for daily data point in monthly dashboard (AC#2)."""
+
+    date: str = Field(..., description="Date in YYYY-MM-DD format")
+    day_of_week: str = Field(..., description="Day name in Spanish (Lunes, Martes, etc.)")
+    revenue: float = Field(..., description="Total revenue for the day")
+    revenue_formatted: str = Field(..., description="Revenue formatted as Chilean currency")
+    transactions: int = Field(..., description="Number of transactions")
+    avg_ticket: float = Field(..., description="Average ticket value")
+    vs_prev_day_pct: float | None = Field(default=None)
+    alert_level: AlertLevel = Field(default=AlertLevel.SUCCESS)
+    has_data: bool = Field(default=False)
+```
+      </source>
+    </schema>
+
+    <schema name="ProductPerformance">
+      <source file="backend/app/schemas/analytics.py">
+```python
+class ProductPerformance(BaseModel):
+    """Schema for product performance in monthly dashboard (AC#3)."""
+
+    rank: int = Field(..., ge=1, le=10, description="Rank 1-10 by revenue")
+    product_name: str = Field(..., description="Product name")
+    quantity_sold: int = Field(..., description="Total quantity sold in the month")
+    revenue: float = Field(..., description="Total revenue from this product")
+    revenue_formatted: str = Field(..., description="Revenue formatted as Chilean currency")
+    revenue_pct: float = Field(..., description="Percentage of total monthly revenue")
+```
+      </source>
+    </schema>
+  </api-contracts>
+
+  <existing-components>
+    <!-- Dashboard Page Integration Point -->
+    <component name="Dashboard.tsx" path="frontend/src/pages/Dashboard.tsx">
+      <description>Main dashboard page that conditionally renders annual or monthly view based on URL params</description>
+      <integration-point>
+```typescript
+// Story 5.2: View state for annual/monthly dashboard (Task 10.2)
+const viewParam = searchParams.get('view')
+const yearParam = searchParams.get('year')
+const currentYear = new Date().getFullYear()
+const selectedYear = yearParam ? parseInt(yearParam, 10) : currentYear
+// Show annual dashboard when not drilling into a specific location
+const showAnnualDashboard = !locationId
+
+// Story 5.2: Annual Dashboard Section (Task 10.3)
+{showAnnualDashboard && viewParam === 'annual' && (
+  <div className="mt-8">
+    <AnnualDashboard
+      companyId={company.id}
+      companyName={company.name}
+      initialYear={selectedYear}
+      locationId={locationId}
+      onLocationClick={handleLocationClick}
+    />
+  </div>
+)}
+```
+      </integration-point>
+      <note>Monthly dashboard should integrate similarly with view='monthly' check</note>
+    </component>
+
+    <!-- DashboardBreadcrumb Component -->
+    <component name="DashboardBreadcrumb.tsx" path="frontend/src/components/dashboard/DashboardBreadcrumb.tsx">
+      <description>Breadcrumb navigation supporting annual and monthly views</description>
+      <interface>
+```typescript
+interface DashboardBreadcrumbProps {
+  companyName: string
+  locationName?: string | null
+  year?: number | null
+  monthName?: string | null
+  view?: 'company' | 'annual' | 'monthly' | 'location'
+  onCompanyClick: () => void
+  onYearClick?: () => void
+}
+```
+      </interface>
+      <note>Already supports monthly view - use monthName prop for month display</note>
+    </component>
+
+    <!-- DashboardSummaryCard Component -->
+    <component name="DashboardSummaryCard.tsx" path="frontend/src/components/dashboard/DashboardSummaryCard.tsx">
+      <description>Reusable summary metrics card - use for monthly summary too</description>
+      <usage>
+```typescript
+<DashboardSummaryCard metrics={data.summary} />
+```
+      </usage>
+    </component>
+
+    <!-- MonthlyCard Component -->
+    <component name="MonthlyCard.tsx" path="frontend/src/components/dashboard/MonthlyCard.tsx">
+      <description>Individual month card in annual view - shows how to handle click navigation</description>
+      <click-handler>
+```typescript
+// Handle month click for navigation (AC#4)
+const handleMonthClick = (month: number) => {
+  if (onMonthClick) {
+    onMonthClick(selectedYear, month)
+  } else {
+    // Default behavior: update URL params
+    const params = new URLSearchParams(searchParams)
+    params.set('year', selectedYear.toString())
+    params.set('month', month.toString())
+    params.set('view', 'monthly')
+    setSearchParams(params)
+  }
+}
+```
+      </click-handler>
+    </component>
+  </existing-components>
+
+  <files-to-create>
+    <file path="frontend/src/api/analytics.ts" action="extend">
+      <description>Add getMonthlyDashboardData function and TypeScript types</description>
+    </file>
+    <file path="frontend/src/hooks/useMonthlyDashboard.ts" action="create">
+      <description>React Query hook for monthly dashboard data</description>
+    </file>
+    <file path="frontend/src/components/dashboard/MonthlyDashboard.tsx" action="create">
+      <description>Main monthly dashboard component</description>
+    </file>
+    <file path="frontend/src/components/dashboard/DailyRevenueChart.tsx" action="create">
+      <description>Daily revenue line/bar chart with Recharts</description>
+    </file>
+    <file path="frontend/src/components/dashboard/TopProductsTable.tsx" action="create">
+      <description>Top 10 products table component</description>
+    </file>
+  </files-to-create>
+
+  <testing-standards>
+    <test-framework>Vitest</test-framework>
+    <test-location>frontend/src/components/dashboard/__tests__/</test-location>
+    <coverage-requirements>
+      <requirement>Test Chilean number formatting on chart and table</requirement>
+      <requirement>Test empty state rendering ("Sin datos")</requirement>
+      <requirement>Test month navigation updates URL correctly</requirement>
+      <requirement>Test DailyRevenueChart renders correct number of data points</requirement>
+    </coverage-requirements>
+  </testing-standards>
+
+  <spanish-ui-strings>
+    <strings>
+      <string key="month_header">Diciembre 2025</string>
+      <string key="no_data">Sin datos para este mes</string>
+      <string key="top_products_title">Productos Más Vendidos</string>
+      <string key="daily_revenue_title">Ingresos Diarios</string>
+      <string key="view_all">Ver todos</string>
+      <string key="vs_last_year">vs Dic 2024</string>
+      <string key="retry">Reintentar</string>
+      <string key="error_loading">Error al cargar los datos</string>
+    </strings>
+  </spanish-ui-strings>
+</story-context>

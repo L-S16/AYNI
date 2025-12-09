@@ -1,19 +1,36 @@
 /**
  * LocationCard Component
- * Story 3.6: Multi-Location Dashboard View Toggle (Task 3 - AC#6)
+ * Story 5.5: Location Breakdown Panel Multi-Location Support
  *
- * Displays a single location card with metrics and primary badge.
- * Clickable card triggers location drill-down navigation.
+ * Enhanced location card with rank badge, revenue percentage, and selected state.
+ * - AC#2: Growth % and alert coloring
+ * - AC#3: Rank badge (1st, 2nd, 3rd, etc.)
+ * - AC#4: Primary location badge
+ * - AC#5: Selected/highlighted state
  */
 
 import type { LocationMetrics } from '../../api/analytics'
 
 interface LocationCardProps {
+  /** Location metrics data */
   location: LocationMetrics
+  /** Rank position by revenue (1 = highest) */
+  rank?: number
+  /** Percentage of total company revenue */
+  revenuePct?: number
+  /** Whether this card is currently selected */
+  isSelected?: boolean
+  /** Callback when card is clicked */
   onClick: (locationId: number) => void
 }
 
-export function LocationCard({ location, onClick }: LocationCardProps) {
+export function LocationCard({
+  location,
+  rank,
+  revenuePct,
+  isSelected = false,
+  onClick,
+}: LocationCardProps) {
   // Format numbers for Chilean locale
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-CL', {
@@ -34,17 +51,59 @@ export function LocationCard({ location, onClick }: LocationCardProps) {
 
   const isPositiveGrowth = location.growth_pct >= 0
 
+  // Get alert color based on growth percentage
+  const getAlertColor = () => {
+    if (location.growth_pct >= 0) return 'success'
+    if (location.growth_pct >= -10) return 'warning'
+    return 'critical'
+  }
+  const alertLevel = getAlertColor()
+
+  // Get rank badge color based on position
+  const getRankBadgeClass = (position: number) => {
+    switch (position) {
+      case 1:
+        return 'bg-yellow-100 text-yellow-800 border-yellow-300' // Gold
+      case 2:
+        return 'bg-gray-100 text-gray-700 border-gray-300' // Silver
+      case 3:
+        return 'bg-orange-100 text-orange-800 border-orange-300' // Bronze
+      default:
+        return 'bg-gray-50 text-gray-600 border-gray-200'
+    }
+  }
+
   return (
     <button
       onClick={() => onClick(location.id)}
-      className="bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow text-left w-full group"
+      className={`rounded-lg shadow p-6 hover:shadow-md transition-all text-left w-full group ${
+        isSelected
+          ? 'bg-sky-50 border-2 border-sky-500 ring-2 ring-sky-200'
+          : 'bg-white border-2 border-transparent hover:border-sky-200'
+      }`}
       type="button"
+      aria-pressed={isSelected}
+      data-testid={`location-card-${location.id}`}
     >
-      {/* Location Name with Primary Badge */}
+      {/* Header: Rank Badge + Name + Primary Badge */}
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900 group-hover:text-sky-600 transition-colors">
-          {location.name}
-        </h3>
+        <div className="flex items-center space-x-2">
+          {/* Rank Badge (AC#3) */}
+          {rank && (
+            <span
+              className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold border ${getRankBadgeClass(rank)}`}
+              title={`#${rank} por ingresos`}
+            >
+              #{rank}
+            </span>
+          )}
+          <h3 className={`text-lg font-semibold transition-colors ${
+            isSelected ? 'text-sky-700' : 'text-gray-900 group-hover:text-sky-600'
+          }`}>
+            {location.name}
+          </h3>
+        </div>
+        {/* Primary Badge (AC#4) */}
         {location.is_primary && (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800">
             Principal
@@ -54,12 +113,30 @@ export function LocationCard({ location, onClick }: LocationCardProps) {
 
       {/* Key Metrics */}
       <div className="space-y-3">
-        {/* Revenue */}
+        {/* Revenue with Percentage Bar */}
         <div>
-          <p className="text-xs text-gray-500 mb-1">Ingresos</p>
-          <p className="text-xl font-bold text-gray-900">
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-xs text-gray-500">Ingresos</p>
+            {revenuePct !== undefined && (
+              <span className="text-xs font-medium text-gray-600">
+                {revenuePct.toFixed(1)}% del total
+              </span>
+            )}
+          </div>
+          <p className="text-xl font-bold text-gray-900 mb-2">
             {formatCurrency(location.revenue)}
           </p>
+          {/* Revenue percentage bar */}
+          {revenuePct !== undefined && (
+            <div className="w-full bg-gray-200 rounded-full h-1.5">
+              <div
+                className={`h-1.5 rounded-full transition-all ${
+                  isSelected ? 'bg-sky-600' : 'bg-sky-500'
+                }`}
+                style={{ width: `${Math.min(revenuePct, 100)}%` }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Transaction Count and Average */}
@@ -78,11 +155,15 @@ export function LocationCard({ location, onClick }: LocationCardProps) {
           </div>
         </div>
 
-        {/* Growth Indicator */}
+        {/* Growth Indicator with Alert Coloring (AC#2) */}
         <div className="flex items-center pt-2 border-t border-gray-200">
           <svg
             className={`w-4 h-4 mr-1 ${
-              isPositiveGrowth ? 'text-green-500' : 'text-red-500'
+              alertLevel === 'success'
+                ? 'text-green-500'
+                : alertLevel === 'warning'
+                  ? 'text-amber-500'
+                  : 'text-red-500'
             }`}
             fill="currentColor"
             viewBox="0 0 20 20"
@@ -103,7 +184,11 @@ export function LocationCard({ location, onClick }: LocationCardProps) {
           </svg>
           <span
             className={`text-sm font-medium ${
-              isPositiveGrowth ? 'text-green-600' : 'text-red-600'
+              alertLevel === 'success'
+                ? 'text-green-600'
+                : alertLevel === 'warning'
+                  ? 'text-amber-600'
+                  : 'text-red-600'
             }`}
           >
             {formatPercent(location.growth_pct)}
@@ -112,10 +197,12 @@ export function LocationCard({ location, onClick }: LocationCardProps) {
         </div>
       </div>
 
-      {/* Hover indicator */}
+      {/* Hover/Selected indicator */}
       <div className="mt-4 pt-4 border-t border-gray-200">
-        <span className="text-sm text-sky-600 group-hover:text-sky-700 font-medium">
-          Ver detalles →
+        <span className={`text-sm font-medium ${
+          isSelected ? 'text-sky-700' : 'text-sky-600 group-hover:text-sky-700'
+        }`}>
+          {isSelected ? '✓ Seleccionado' : 'Ver detalles →'}
         </span>
       </div>
     </button>

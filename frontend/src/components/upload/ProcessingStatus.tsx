@@ -1,6 +1,7 @@
 /**
  * ProcessingStatus Component - Real-time CSV processing progress
  * Story 4.5 - Task 14 (AC#3, AC#4, AC#5)
+ * Story 5.8 - Task 7: Cache invalidation flow (AC#8)
  *
  * Features:
  * - Polling status endpoint every 2 seconds
@@ -13,6 +14,7 @@
  * - Quality score badge
  * - Toast notification on completion
  * - "View Dashboard" button on success
+ * - Story 5.8: Cache invalidation and "Nuevos datos disponibles" toast
  */
 
 import { useEffect } from 'react'
@@ -21,8 +23,10 @@ import { useNavigate } from 'react-router-dom'
 import { CheckCircle, AlertCircle, Download, ArrowRight, Loader2, History } from 'lucide-react'
 import { getUploadStatus } from '../../api/data'
 import type { UploadStatus, QualityScore } from '../../types/upload'
-import { showSuccess, showError } from '../../utils/toast'
+import { showSuccess, showError, showInfo } from '../../utils/toast'
 import { POSBadge } from './POSBadge'
+import { useDashboardPrefetch } from '../../hooks/useDashboardPrefetch'
+import { useCompanyStore } from '../../store/companyStore'
 
 interface ProcessingStatusProps {
   uploadId: number
@@ -64,6 +68,8 @@ const QUALITY_CONFIG: Record<QualityScore, {
 
 export function ProcessingStatus({ uploadId, onComplete, onError }: ProcessingStatusProps) {
   const navigate = useNavigate()
+  const { invalidateDashboardCaches } = useDashboardPrefetch()
+  const { selectedCompanyId } = useCompanyStore()
 
   // Poll status every 2 seconds while processing
   const { data: status, error, isError } = useQuery({
@@ -89,9 +95,17 @@ export function ProcessingStatus({ uploadId, onComplete, onError }: ProcessingSt
       showSuccess(
         `¡Datos cargados exitosamente! ${status.rows_processed} transacciones procesadas`
       )
+
+      // Story 5.8 AC#8: Invalidate dashboard caches and show "Nuevos datos disponibles" toast
+      if (selectedCompanyId) {
+        invalidateDashboardCaches(selectedCompanyId)
+        // Show toast notification about fresh data available
+        showInfo('Nuevos datos disponibles - El dashboard se actualizará automáticamente')
+      }
+
       onComplete?.()
     }
-  }, [status?.status, status?.rows_processed, onComplete])
+  }, [status?.status, status?.rows_processed, onComplete, selectedCompanyId, invalidateDashboardCaches])
 
   // Handle error (including enrichment failure)
   useEffect(() => {

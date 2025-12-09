@@ -1,0 +1,459 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context" v="1.0">
+  <metadata>
+    <epicId>5</epicId>
+    <storyId>2</storyId>
+    <title>Annual Dashboard Frontend UI</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-07</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic5/5-2-annual-dashboard-frontend-ui.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user viewing the dashboard</asA>
+    <iWant>to see my company's annual performance displayed in an intuitive 12-month card grid with real-time data from the backend API</iWant>
+    <soThat>I can quickly assess business health across the year and navigate to detailed monthly views</soThat>
+    <tasks>
+      <task n="1" title="Create API integration layer" ac="1,3,7">
+        <subtask>1.1: Extend frontend/src/api/analytics.ts with getAnnualDashboard(companyId, year, locationId?) function</subtask>
+        <subtask>1.2: Create TypeScript types matching AnnualDashboardResponse schema</subtask>
+        <subtask>1.3: Create useAnnualDashboard React Query hook with stale/cache time config</subtask>
+      </task>
+      <task n="2" title="Implement AnnualDashboard page component" ac="1,7">
+        <subtask>2.1: Create frontend/src/pages/Dashboard.tsx as main entry point</subtask>
+        <subtask>2.2: Create frontend/src/components/dashboard/AnnualDashboard.tsx</subtask>
+        <subtask>2.3: Implement year selector dropdown with available years</subtask>
+        <subtask>2.4: Add skeleton loading state for full dashboard</subtask>
+        <subtask>2.5: Handle error states with retry option</subtask>
+      </task>
+      <task n="3" title="Implement MonthlyCard component" ac="2,4">
+        <subtask>3.1: Create frontend/src/components/dashboard/MonthlyCard.tsx</subtask>
+        <subtask>3.2: Implement Chilean number formatting ($1.234.567)</subtask>
+        <subtask>3.3: Implement growth percentage with color-coded arrows</subtask>
+        <subtask>3.4: Implement alert level badges (success/warning/critical)</subtask>
+        <subtask>3.5: Handle "no data" state with placeholder</subtask>
+        <subtask>3.6: Add click handler for navigation to monthly view</subtask>
+        <subtask>3.7: Highlight current month with border styling</subtask>
+      </task>
+      <task n="4" title="Implement DashboardSummaryCard component" ac="3">
+        <subtask>4.1: Create frontend/src/components/dashboard/DashboardSummaryCard.tsx</subtask>
+        <subtask>4.2: Display 3 key metrics with icons</subtask>
+        <subtask>4.3: Add InfoTooltip for each metric explanation</subtask>
+        <subtask>4.4: Implement change direction indicators</subtask>
+      </task>
+      <task n="5" title="Implement LocationBreakdownPanel component" ac="5">
+        <subtask>5.1: Create frontend/src/components/dashboard/LocationBreakdownPanel.tsx</subtask>
+        <subtask>5.2: Create frontend/src/components/dashboard/LocationCard.tsx</subtask>
+        <subtask>5.3: Implement rank badges (#1, #2, #3)</subtask>
+        <subtask>5.4: Add location click handler for filtering</subtask>
+        <subtask>5.5: Conditionally render only if locations.length > 1</subtask>
+      </task>
+      <task n="6" title="Implement DashboardBreadcrumb component" ac="4">
+        <subtask>6.1: Create frontend/src/components/dashboard/DashboardBreadcrumb.tsx</subtask>
+        <subtask>6.2: Support year > month > day navigation levels</subtask>
+        <subtask>6.3: Make breadcrumb items clickable for navigation</subtask>
+      </task>
+      <task n="7" title="Add responsive grid layout" ac="1,6">
+        <subtask>7.1: Implement Tailwind responsive grid (4x3 -> 2x6 -> 1x12)</subtask>
+        <subtask>7.2: Test on mobile, tablet, desktop breakpoints</subtask>
+        <subtask>7.3: Ensure touch targets are 48px minimum on mobile</subtask>
+      </task>
+      <task n="8" title="Unit tests" ac="1,2,3">
+        <subtask>8.1: Test MonthlyCard renders correctly with various data</subtask>
+        <subtask>8.2: Test growth arrow color logic (positive=green, negative=red)</subtask>
+        <subtask>8.3: Test alert level badge mapping</subtask>
+        <subtask>8.4: Test Chilean number formatting</subtask>
+        <subtask>8.5: Test "no data" state rendering</subtask>
+      </task>
+      <task n="9" title="Integration/E2E tests" ac="4,6">
+        <subtask>9.1: Test dashboard loads with API data</subtask>
+        <subtask>9.2: Test year selector changes data</subtask>
+        <subtask>9.3: Test monthly card click navigation</subtask>
+        <subtask>9.4: Test location filter behavior</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1" title="Annual Dashboard Page">
+      <given>I am authenticated and navigate to /dashboard</given>
+      <when>the page loads</when>
+      <then>
+        - Year selector dropdown (default: current year)
+        - 12 monthly cards in responsive 4x3 (desktop) / 2x6 (tablet) / 1x12 (mobile) grid layout
+        - Current month highlighted with distinct border/background
+        - Loading skeleton while data fetches
+      </then>
+    </criterion>
+    <criterion id="AC2" title="Monthly Card Display">
+      <given>dashboard data is loaded</given>
+      <when>monthly cards render</when>
+      <then>
+        - Month name in Spanish (Enero, Febrero, etc.)
+        - Total revenue with Chilean formatting ($1.234.567)
+        - Growth % vs previous month with arrow: up 12.5% (green) or down 8.2% (red)
+        - Alert level badge: success, warning, critical
+        - Cards with has_data: false display "Sin datos" state
+      </then>
+    </criterion>
+    <criterion id="AC3" title="Summary Metrics">
+      <given>dashboard data is loaded</given>
+      <when>summary section renders</when>
+      <then>
+        - Total annual revenue (sum of all months)
+        - Annual growth percentage (vs previous year if available)
+        - Average monthly revenue
+        - Each with formatted value, change indicator, and info tooltip
+      </then>
+    </criterion>
+    <criterion id="AC4" title="Navigation to Monthly View">
+      <given>I am viewing the annual dashboard</given>
+      <when>I click a monthly card</when>
+      <then>
+        - URL updates to /dashboard?year={year}&amp;month={month}&amp;view=monthly
+        - Monthly dashboard loads (Story 5.3+ - can be placeholder for now)
+        - Breadcrumb shows: Dashboard > 2025 > Enero
+      </then>
+    </criterion>
+    <criterion id="AC5" title="Location Breakdown Panel">
+      <given>my company has 2+ locations</given>
+      <when>the dashboard loads</when>
+      <then>
+        - Location breakdown panel displays below the monthly grid
+        - One card per location showing: name, current month revenue, growth %, rank badge
+        - Clicking location filters dashboard to that location
+        - "View All Locations" button shows all locations
+      </then>
+    </criterion>
+    <criterion id="AC6" title="Performance Requirements">
+      <given>the API returns data</given>
+      <when>rendering completes</when>
+      <then>
+        - First contentful paint &lt; 1s
+        - Data displays within 2s of page load (including API latency)
+        - Smooth 60fps card hover animations
+        - Skeleton loading for all async content
+      </then>
+    </criterion>
+    <criterion id="AC7" title="Year Selection">
+      <given>I select a different year from the dropdown</given>
+      <when>the selection changes</when>
+      <then>
+        - Dashboard re-fetches data for selected year
+        - URL updates with year parameter
+        - Loading state shown during fetch
+        - Previous years available back to company's first data year
+      </then>
+    </criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc type="tech-spec" priority="high">
+        <path>docs/sprint-artifacts/stories/epic5/tech-spec-epic-5.md</path>
+        <relevance>Primary technical specification for Epic 5 Dashboard Analytics - defines API contracts, component architecture, and data models</relevance>
+        <keyInfo>
+          - AnnualDashboardResponse schema: year, months[], summary, locations[]
+          - MonthlyCardData: month, month_name, revenue, growth_pct, alert_level, has_data
+          - DashboardSummaryMetric: metric_name, value, formatted_value, change_pct
+          - API endpoint: GET /api/v1/analytics/dashboard?view=annual&amp;year={year}
+          - Response cached 1h in Redis
+        </keyInfo>
+      </doc>
+      <doc type="dependency-story" priority="high">
+        <path>docs/sprint-artifacts/stories/epic5/5-1-annual-dashboard-backend-api.md</path>
+        <relevance>Backend API story (Story 5.1) - must be implemented before this story. Provides real data from aggregate tables.</relevance>
+        <keyInfo>
+          - Status: ready-for-dev (backend first)
+          - Endpoint returns 12 MonthlyCardData objects
+          - Alert level: success (growth >= 0), warning (-10 <= growth < 0), critical (growth < -10)
+          - Chilean timezone: America/Santiago
+          - X-Cache header indicates HIT/MISS
+        </keyInfo>
+      </doc>
+      <doc type="architecture" priority="medium">
+        <path>docs/architecture.md</path>
+        <relevance>System architecture patterns, frontend stack decisions, implementation patterns</relevance>
+        <keyInfo>
+          - Frontend: React 19 + TypeScript + Vite + Tailwind CSS
+          - State: @tanstack/react-query 5.90.7 for server state, zustand 5.0.8 for UI state
+          - Charts: recharts 3.4.1
+          - Testing: Vitest + @testing-library/react + Playwright
+          - API pattern: All responses wrapped in {status, data, message}
+          - Chilean formatting: $1.234.567 CLP using Intl.NumberFormat('es-CL')
+        </keyInfo>
+      </doc>
+      <doc type="ux-design" priority="medium">
+        <path>docs/ux-design-specification.md</path>
+        <relevance>UX patterns and visual design guidelines</relevance>
+        <keyInfo>
+          - Mobile-first with desktop-first development
+          - Performance tiers color coding: Elite=green, Strong=blue, Average=purple, NeedsImprovement=gray
+          - Dark mode aesthetic (gaming-inspired)
+          - 48x48px touch targets minimum
+          - Progressive disclosure: show key metrics first, expand for details
+        </keyInfo>
+      </doc>
+    </docs>
+
+    <code>
+      <existingFile priority="high" action="extend">
+        <path>frontend/src/api/analytics.ts</path>
+        <relevance>Existing analytics API client - add getAnnualDashboard function</relevance>
+        <currentState>Has getDashboardData() for basic metrics, DashboardMetrics, LocationMetrics types</currentState>
+        <needed>Add AnnualDashboardResponse type, MonthlyCardData type, getAnnualDashboard() function</needed>
+      </existingFile>
+      <existingFile priority="high" action="extend">
+        <path>frontend/src/pages/Dashboard.tsx</path>
+        <relevance>Main dashboard page - needs integration with annual dashboard components</relevance>
+        <currentState>551 lines - handles company loading, location filtering, demo mode, action modals</currentState>
+        <needed>Add annual view mode, year selector, integrate AnnualDashboard component</needed>
+      </existingFile>
+      <existingFile priority="medium" action="reference">
+        <path>frontend/src/components/dashboard/LocationCard.tsx</path>
+        <relevance>Pattern for card components with Chilean formatting, growth indicators</relevance>
+        <currentState>Working card with formatCurrency, formatPercent, growth arrow SVGs</currentState>
+        <pattern>Use same formatting helpers, color coding for positive/negative</pattern>
+      </existingFile>
+      <existingFile priority="medium" action="reference">
+        <path>frontend/src/components/dashboard/LocationBreakdownPanel.tsx</path>
+        <relevance>Pattern for panel with grid of cards</relevance>
+        <currentState>Responsive grid, sorted by primary then revenue</currentState>
+        <pattern>Similar grid pattern for monthly cards</pattern>
+      </existingFile>
+      <existingFile priority="medium" action="extend">
+        <path>frontend/src/components/dashboard/DashboardBreadcrumb.tsx</path>
+        <relevance>Breadcrumb navigation - needs year/month levels</relevance>
+        <currentState>Supports company > location hierarchy</currentState>
+        <needed>Extend to support year > month hierarchy for annual dashboard</needed>
+      </existingFile>
+      <existingFile priority="low" action="reference">
+        <path>frontend/src/utils/formatParser.ts</path>
+        <relevance>Chilean number/date parsing utilities</relevance>
+        <pattern>parseNumber('chilean'), parseDate('DD/MM/YYYY')</pattern>
+      </existingFile>
+      <newFile priority="high">
+        <path>frontend/src/components/dashboard/AnnualDashboard.tsx</path>
+        <purpose>Main annual dashboard container component</purpose>
+      </newFile>
+      <newFile priority="high">
+        <path>frontend/src/components/dashboard/MonthlyCard.tsx</path>
+        <purpose>Individual month card with revenue, growth, alert badge</purpose>
+      </newFile>
+      <newFile priority="high">
+        <path>frontend/src/components/dashboard/DashboardSummaryCard.tsx</path>
+        <purpose>Summary metrics panel (total revenue, annual growth, avg monthly)</purpose>
+      </newFile>
+      <newFile priority="medium">
+        <path>frontend/src/components/dashboard/YearSelector.tsx</path>
+        <purpose>Dropdown for selecting dashboard year</purpose>
+      </newFile>
+      <newFile priority="medium">
+        <path>frontend/src/hooks/useAnnualDashboard.ts</path>
+        <purpose>React Query hook for fetching annual dashboard data</purpose>
+      </newFile>
+    </code>
+
+    <dependencies>
+      <dependency type="npm-production" priority="high">
+        <package>@tanstack/react-query</package>
+        <version>5.90.7</version>
+        <usage>useQuery for data fetching with caching, staleTime: 5min, refetchOnWindowFocus</usage>
+      </dependency>
+      <dependency type="npm-production" priority="high">
+        <package>react</package>
+        <version>19.2.1</version>
+        <usage>Core React framework</usage>
+      </dependency>
+      <dependency type="npm-production" priority="high">
+        <package>react-router-dom</package>
+        <version>7.9.5</version>
+        <usage>useSearchParams for year/month URL state, Link for navigation</usage>
+      </dependency>
+      <dependency type="npm-production" priority="medium">
+        <package>date-fns</package>
+        <version>4.1.0</version>
+        <usage>format() for Spanish month names, date calculations</usage>
+      </dependency>
+      <dependency type="npm-production" priority="medium">
+        <package>recharts</package>
+        <version>3.4.1</version>
+        <usage>Optional - for adding sparklines to monthly cards</usage>
+      </dependency>
+      <dependency type="npm-production" priority="low">
+        <package>lucide-react</package>
+        <version>0.554.0</version>
+        <usage>Icons for arrows, badges, info tooltips</usage>
+      </dependency>
+      <dependency type="npm-dev" priority="high">
+        <package>vitest</package>
+        <version>1.1.0</version>
+        <usage>Unit testing framework</usage>
+      </dependency>
+      <dependency type="npm-dev" priority="high">
+        <package>@testing-library/react</package>
+        <version>14.1.2</version>
+        <usage>render, screen, fireEvent for component tests</usage>
+      </dependency>
+      <dependency type="npm-dev" priority="medium">
+        <package>@playwright/test</package>
+        <version>1.56.1</version>
+        <usage>E2E testing for navigation flows</usage>
+      </dependency>
+      <dependency type="browser-api">
+        <api>Intl.NumberFormat</api>
+        <usage>Chilean currency/number formatting: new Intl.NumberFormat('es-CL', {style: 'currency', currency: 'CLP'})</usage>
+      </dependency>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="backend-dependency" severity="blocker">
+      Story 5.1 (Annual Dashboard Backend API) must be completed first. This story consumes the API endpoint that Story 5.1 implements.
+    </constraint>
+    <constraint type="api-contract">
+      API response format is strictly defined in tech-spec-epic-5.md. Frontend types must exactly match AnnualDashboardResponse schema.
+    </constraint>
+    <constraint type="localization">
+      All user-facing text must be in Spanish (Chilean). Month names: Enero, Febrero, Marzo, etc. Currency: CLP format $1.234.567
+    </constraint>
+    <constraint type="performance">
+      Dashboard must load within 2 seconds including API latency. Use React Query caching (staleTime: 5min). Implement skeleton loading for perceived performance.
+    </constraint>
+    <constraint type="responsive">
+      Must work on mobile (1 column), tablet (2 columns), desktop (4 columns). Touch targets minimum 48x48px.
+    </constraint>
+    <constraint type="accessibility">
+      Color-coded growth indicators must have text alternatives. Green arrow + "+12.5%" text, not color alone.
+    </constraint>
+    <constraint type="existing-patterns">
+      Follow existing Dashboard.tsx patterns for URL parameter handling (useSearchParams), loading states (Spinner), error handling (showError toast).
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface type="api-request">
+      <name>getAnnualDashboard</name>
+      <method>GET</method>
+      <url>/api/v1/analytics/dashboard</url>
+      <params>
+        - company_id: number (required)
+        - year: number (required, e.g., 2025)
+        - view: "annual" (required)
+        - location_id: number (optional, filters to specific location)
+      </params>
+    </interface>
+    <interface type="api-response">
+      <name>AnnualDashboardResponse</name>
+      <schema>
+{
+  "status": "success",
+  "data": {
+    "company_id": 123,
+    "year": 2025,
+    "months": [
+      {
+        "month": 1,
+        "month_name": "Enero",
+        "revenue": 1234567,
+        "transaction_count": 450,
+        "avg_ticket": 2743.48,
+        "growth_pct": 12.5,
+        "alert_level": "success",
+        "has_data": true
+      }
+      // ... 12 months total
+    ],
+    "summary": {
+      "total_revenue": 15000000,
+      "total_revenue_formatted": "$15.000.000",
+      "annual_growth_pct": 8.3,
+      "avg_monthly_revenue": 1250000,
+      "avg_monthly_formatted": "$1.250.000"
+    },
+    "locations": [
+      {
+        "id": 1,
+        "name": "Casa Matriz",
+        "revenue": 8000000,
+        "growth_pct": 10.2,
+        "rank": 1
+      }
+    ]
+  }
+}
+      </schema>
+    </interface>
+    <interface type="component-props">
+      <name>MonthlyCardProps</name>
+      <schema>
+{
+  month: number;           // 1-12
+  monthName: string;       // "Enero", "Febrero"
+  revenue: number;
+  growthPct: number | null;
+  alertLevel: "success" | "warning" | "critical";
+  hasData: boolean;
+  isCurrentMonth: boolean;
+  onClick: () => void;
+}
+      </schema>
+    </interface>
+    <interface type="component-props">
+      <name>DashboardSummaryCardProps</name>
+      <schema>
+{
+  totalRevenue: number;
+  totalRevenueFormatted: string;
+  annualGrowthPct: number | null;
+  avgMonthlyRevenue: number;
+  avgMonthlyFormatted: string;
+}
+      </schema>
+    </interface>
+    <interface type="url-state">
+      <name>Dashboard URL Parameters</name>
+      <schema>
+/dashboard?company_id={id}&amp;year={year}&amp;view=annual&amp;month={month}&amp;location_id={id}
+- company_id: from store or URL
+- year: selected year (default: current year)
+- view: "annual" | "monthly" | "daily"
+- month: 1-12 (only for monthly/daily views)
+- location_id: optional location filter
+      </schema>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      <standard>Use Vitest + @testing-library/react for unit tests</standard>
+      <standard>Co-locate test files with components: MonthlyCard.tsx -> __tests__/MonthlyCard.test.tsx</standard>
+      <standard>At most 1 mock test per component, at least 1 real integration test</standard>
+      <standard>Test all Chilean formatting edge cases</standard>
+      <standard>Test accessibility: color-blind safe indicators</standard>
+      <standard>Use Playwright for E2E navigation tests</standard>
+      <standard>Follow existing test patterns from LocationCard.test.tsx</standard>
+    </standards>
+    <locations>
+      <location>frontend/src/components/dashboard/__tests__/MonthlyCard.test.tsx</location>
+      <location>frontend/src/components/dashboard/__tests__/DashboardSummaryCard.test.tsx</location>
+      <location>frontend/src/components/dashboard/__tests__/AnnualDashboard.test.tsx</location>
+      <location>frontend/src/components/dashboard/__tests__/YearSelector.test.tsx</location>
+      <location>frontend/tests/e2e/annual-dashboard.spec.ts</location>
+    </locations>
+    <ideas>
+      <idea priority="high">Test MonthlyCard with positive growth (green arrow, +X%)</idea>
+      <idea priority="high">Test MonthlyCard with negative growth (red arrow, -X%)</idea>
+      <idea priority="high">Test MonthlyCard with has_data=false shows "Sin datos"</idea>
+      <idea priority="high">Test Chilean currency formatting: 1234567 -> "$1.234.567"</idea>
+      <idea priority="high">Test current month highlight styling</idea>
+      <idea priority="medium">Test year selector changes URL and triggers refetch</idea>
+      <idea priority="medium">Test clicking month card navigates to monthly view</idea>
+      <idea priority="medium">Test alert level badge colors: success=green, warning=yellow, critical=red</idea>
+      <idea priority="medium">Test responsive grid: 4 cols on desktop, 2 on tablet, 1 on mobile</idea>
+      <idea priority="low">Test skeleton loading state displays correctly</idea>
+      <idea priority="low">Test error state with retry button</idea>
+      <idea priority="low">E2E: Full navigation flow from annual -> monthly view</idea>
+    </ideas>
+  </tests>
+</story-context>

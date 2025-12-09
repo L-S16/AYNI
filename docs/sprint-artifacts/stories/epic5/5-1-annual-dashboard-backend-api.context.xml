@@ -1,0 +1,170 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>5</epicId>
+    <storyId>5.1</storyId>
+    <title>Annual Dashboard Backend API</title>
+    <status>drafted</status>
+    <generatedAt>2025-12-07</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/stories/epic5/5-1-annual-dashboard-backend-api.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>user viewing the dashboard</asA>
+    <iWant>the backend to provide real annual dashboard data from pre-calculated aggregates</iWant>
+    <soThat>I can see my company's 12-month performance at a glance with accurate metrics instead of mock data</soThat>
+    <tasks>
+      <task id="1" title="Extend analytics schemas" acs="1,2,4">
+        <subtask id="1.1">Add MonthlyCardData schema with month, revenue, growth_pct, alert_level, has_data</subtask>
+        <subtask id="1.2">Add AnnualDashboardResponse schema with year, months[], summary metrics</subtask>
+        <subtask id="1.3">Add DashboardSummaryMetric schema for 3 key metrics with formatted values</subtask>
+      </task>
+      <task id="2" title="Implement annual dashboard service" acs="1,2,3,4,6">
+        <subtask id="2.1">Create get_annual_dashboard() function in analytics service</subtask>
+        <subtask id="2.2">Query aggregates_monthly grouped by month for given company/year</subtask>
+        <subtask id="2.3">Calculate growth_pct for each month vs previous month</subtask>
+        <subtask id="2.4">Calculate alert_level based on growth thresholds</subtask>
+        <subtask id="2.5">Handle empty months with has_data=false, zero values</subtask>
+        <subtask id="2.6">Apply location_id filter when provided</subtask>
+        <subtask id="2.7">Use America/Santiago timezone for all date calculations</subtask>
+      </task>
+      <task id="3" title="Implement Redis caching" acs="5">
+        <subtask id="3.1">Add cache_get/cache_set functions to analytics service</subtask>
+        <subtask id="3.2">Cache key pattern: dashboard:{company_id}:annual:{year}:{location_id or 'all'}</subtask>
+        <subtask id="3.3">TTL: 3600 seconds (1 hour)</subtask>
+        <subtask id="3.4">Check cache before DB query, store on miss</subtask>
+        <subtask id="3.5">Add X-Cache: HIT/MISS response header</subtask>
+      </task>
+      <task id="4" title="Update analytics endpoint" acs="1,3">
+        <subtask id="4.1">Add view query parameter (annual/monthly/daily) defaulting to "annual"</subtask>
+        <subtask id="4.2">Add year query parameter with default to current year</subtask>
+        <subtask id="4.3">Route to appropriate service function based on view</subtask>
+        <subtask id="4.4">Preserve backwards compatibility with existing response format</subtask>
+      </task>
+      <task id="5" title="Unit tests" acs="1,2,4">
+        <subtask id="5.1">Test get_annual_dashboard() with full year data</subtask>
+        <subtask id="5.2">Test growth calculation logic</subtask>
+        <subtask id="5.3">Test empty months handling</subtask>
+        <subtask id="5.4">Test location filtering</subtask>
+        <subtask id="5.5">Test alert level assignment</subtask>
+      </task>
+      <task id="6" title="Integration tests" acs="1,5">
+        <subtask id="6.1">Test endpoint returns 200 with valid auth</subtask>
+        <subtask id="6.2">Test cache hit/miss behavior</subtask>
+        <subtask id="6.3">Test IDOR protection (user cannot access other tenant data)</subtask>
+        <subtask id="6.4">Test response time under 500ms with seeded aggregate data</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1" title="Annual Dashboard Endpoint">Given I am authenticated and request /api/v1/analytics/dashboard?company_id={id}&amp;year={year}&amp;view=annual, When the backend processes the request, Then it returns: 12 monthly cards with real data from aggregates_monthly table; Each month shows: revenue_sum, transaction_count, growth_pct vs previous month; Alert level calculated: success (growth_pct >= 0), warning (-10 &lt;= growth_pct &lt; 0), critical (growth_pct &lt; -10); Response cached in Redis (1h TTL, key: dashboard:{company_id}:annual:{year})</ac>
+    <ac id="2" title="Summary Metrics">Given monthly data exists, When the response is built, Then it includes 3 summary metrics: Total annual revenue (sum of all months); Annual growth percentage (vs previous year if available); Average monthly revenue</ac>
+    <ac id="3" title="Location Filtering">Given a company has multiple locations, When I include location_id parameter, Then: All metrics are filtered to that specific location; Location breakdown is omitted (single location view); Cache key includes location_id: dashboard:{company_id}:annual:{year}:{location_id}</ac>
+    <ac id="4" title="Empty Months Handling">Given some months have no data, When building the response, Then: Missing months return has_data: false with zero values; Growth calculation shows null if previous month has no data; All 12 months are always returned (January through December)</ac>
+    <ac id="5" title="Performance">Given pre-calculated aggregates exist, When I request annual dashboard, Then: Cache hit: under 50ms response; Cache miss: under 500ms response (single query with SUM/GROUP BY); No N+1 queries (batch load all locations in one query)</ac>
+    <ac id="6" title="Chilean Timezone">Given transactions have timestamps, When aggregates are queried, Then: All date calculations use America/Santiago timezone; Period boundaries align with Chilean midnight (UTC-3 or UTC-4)</ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/stories/epic5/tech-spec-epic-5.md" title="Epic 5 Technical Specification" section="Services and Modules, APIs and Interfaces, Data Models">Comprehensive dashboard architecture including AnalyticsService responsibilities, GET /api/v1/analytics/dashboard endpoint spec, DashboardSummaryMetric and MonthlyCardData Pydantic schemas, Redis caching strategy with 1h TTL.</doc>
+      <doc path="docs/architecture/data-architecture.md" title="Data Architecture" section="Database Schema, Aggregation Pipeline">Aggregate table schemas (aggregates_daily, aggregates_monthly, aggregates_yearly), RLS policies for tenant isolation, aggregation pipeline flow triggered by Celery.</doc>
+      <doc path="docs/sprint-artifacts/stories/epic5/5-1-annual-dashboard-backend-api.md" title="Story 5.1 Definition" section="Acceptance Criteria, Dev Notes">6 ACs covering endpoint, summary metrics, location filtering, empty months, performance (&lt;500ms), Chilean timezone. Query pattern and growth calculation logic included.</doc>
+      <doc path="docs/sprint-artifacts/retrospectives/epic-4.5-retro-2025-12-03.md" title="Epic 4.5 Retrospective" section="Learnings">Celery worker memory limits (--concurrency=2), column mapping format (in_* prefix), America/Santiago timezone handling.</doc>
+      <doc path="docs/devops/testing/TESTING_PRIORITY_MATRIX.md" title="Testing Priority Matrix" section="CRITICAL, HIGH categories">API endpoint authorization (CRITICAL), performance SLA verification (HIGH), cache hit/miss testing (HIGH).</doc>
+    </docs>
+    <code>
+      <code path="backend/app/schemas/analytics.py" kind="schema" symbol="DashboardMetrics, LocationMetrics, DashboardData, DashboardResponse" lines="1-109" reason="Existing analytics schemas to extend with MonthlyCardData, AnnualDashboardResponse, DashboardSummaryMetric. Story 3.6 implementation with mock data patterns.</code>
+      <code path="backend/app/services/analytics.py" kind="service" symbol="get_dashboard_metrics, get_location_breakdown, count_locations" lines="1-152" reason="Current analytics service with TODO (Epic 5) markers at lines 47-48 and 93-94. Replace mock data with real aggregates_monthly queries.</code>
+      <code path="backend/app/api/v1/endpoints/analytics.py" kind="endpoint" symbol="get_dashboard" lines="1-108" reason="Existing /dashboard endpoint to extend with view, year parameters. Add X-Cache header and route to annual/monthly/daily services.</code>
+      <code path="backend/app/models.py" kind="model" symbol="AggregateBase, AggregateMonthly" lines="817-916" reason="AggregateMonthly model with revenue_sum, transaction_count, avg_transaction_value, revenue_growth_pct fields. Query source for annual dashboard.</code>
+      <code path="backend/app/core/cache.py" kind="utility" symbol="cache_result, invalidate_cache, invalidate_pattern" lines="1-169" reason="Existing Redis caching decorator with TTL and tenant isolation. Use cache_result(ttl=3600, key_prefix="dashboard", tenant_key="company_id") pattern.</code>
+      <code path="backend/app/core/redis.py" kind="client" symbol="RedisClient" reason="Redis client singleton used by cache.py. Provides get_client() async method.</code>
+      <code path="backend/tests/api/test_dashboard_analytics.py" kind="test" reason="Existing dashboard analytics tests to extend with annual dashboard, caching, and performance tests.</code>
+    </code>
+    <dependencies>
+      <backend>
+        <dep name="fastapi" version=">=0.114.2,&lt;1.0.0">Web framework with async support</dep>
+        <dep name="sqlmodel" version=">=0.0.21,&lt;1.0.0">ORM for AggregateMonthly queries</dep>
+        <dep name="redis" version=">=5.0.0">Caching backend for dashboard responses</dep>
+        <dep name="celery[redis]" version="5.5.3">Background task queue</dep>
+        <dep name="pydantic" version=">2.0">Schema validation for API responses</dep>
+        <dep name="pydantic-settings" version=">=2.2.1,&lt;3.0.0">Environment configuration</dep>
+        <dep name="pytest" version=">=7.4.3,&lt;8.0.0">Test framework</dep>
+        <dep name="pytest-asyncio" version=">=0.21.0">Async test support</dep>
+      </backend>
+      <frontend>
+        <dep name="@tanstack/react-query" version="^5.90.7">Server state management with caching</dep>
+        <dep name="recharts" version="^3.4.1">Chart library for dashboard visualizations</dep>
+        <dep name="date-fns" version="^4.1.0">Date manipulation and formatting</dep>
+        <dep name="axios" version="^1.13.2">HTTP client for API calls</dep>
+      </frontend>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint source="architecture">All analytics endpoints MUST verify company membership before returning data (IDOR protection)</constraint>
+    <constraint source="architecture">Cache keys MUST include company_id for tenant isolation: dashboard:{company_id}:annual:{year}</constraint>
+    <constraint source="architecture">RLS context MUST be set before any aggregate query: SET app.current_tenant = {company_id}</constraint>
+    <constraint source="tech-spec">API response time p95 &lt; 500ms for cache miss, &lt; 50ms for cache hit</constraint>
+    <constraint source="tech-spec">Demo company access is read-only dashboard with demo data</constraint>
+    <constraint source="dev-notes">All date calculations use America/Santiago timezone</constraint>
+    <constraint source="dev-notes">Column mapping uses internal field names (revenue_sum not total_sales)</constraint>
+    <constraint source="retrospective">Celery worker memory: keep concurrency low (--concurrency=2) for memory-intensive tasks</constraint>
+    <constraint source="testing-matrix">CRITICAL: API endpoint must return 403 for unauthorized company access</constraint>
+    <constraint source="testing-matrix">HIGH: Performance SLA must be verified in integration tests</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="GET /api/v1/analytics/dashboard" kind="REST endpoint">
+      <signature>GET /api/v1/analytics/dashboard?company_id={int}&amp;year={int}&amp;view={annual|monthly|daily}&amp;month={int?}&amp;location_id={int?}</signature>
+      <path>backend/app/api/v1/endpoints/analytics.py</path>
+      <request>Query params: company_id (required), year (default: current year), view (default: annual), month (for monthly view), location_id (optional filter)</request>
+      <response>AnnualDashboardResponse with summary metrics, 12 monthly cards, location breakdown</response>
+      <headers>X-Cache: HIT|MISS</headers>
+    </interface>
+    <interface name="AggregateMonthly" kind="SQLModel">
+      <signature>class AggregateMonthly(AggregateBase, table=True)</signature>
+      <path>backend/app/models.py:901</path>
+      <fields>company_id, location_id, period_start (datetime), revenue_sum (float), transaction_count (int), avg_transaction_value (float), revenue_growth_pct (float)</fields>
+    </interface>
+    <interface name="cache_result" kind="decorator">
+      <signature>@cache_result(ttl=3600, key_prefix="dashboard", tenant_key="company_id")</signature>
+      <path>backend/app/core/cache.py:55</path>
+      <usage>Decorate service functions to enable Redis caching with tenant isolation</usage>
+    </interface>
+    <interface name="DashboardSummaryMetric" kind="Pydantic schema" status="TO_CREATE">
+      <signature>class DashboardSummaryMetric(BaseModel)</signature>
+      <fields>key (str), value (Decimal), formatted (str), change_pct (Decimal?), change_direction (str?), alert_level (str), tooltip_key (str)</fields>
+    </interface>
+    <interface name="MonthlyCardData" kind="Pydantic schema" status="TO_CREATE">
+      <signature>class MonthlyCardData(BaseModel)</signature>
+      <fields>month (int 1-12), month_name (str), revenue (Decimal), revenue_formatted (str), growth_pct (Decimal), growth_direction (str), alert_level (str), has_data (bool)</fields>
+    </interface>
+    <interface name="AnnualDashboardResponse" kind="Pydantic schema" status="TO_CREATE">
+      <signature>class AnnualDashboardResponse(BaseModel)</signature>
+      <fields>company_id (int), company_name (str), year (int), summary (List[DashboardSummaryMetric]), months (List[MonthlyCardData]), locations (List[LocationSummary]?), last_updated (datetime), data_source (str)</fields>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>pytest with @pytest.mark.asyncio for async tests. Integration tests use real DB with RLS context set. Performance assertions use @pytest.mark.timeout(1). Security tests for IDOR follow Story 1.8 patterns in tests/security/. Use async_db fixture for database session.</standards>
+    <locations>
+      <location>backend/tests/services/test_analytics_annual.py (TO CREATE - unit tests)</location>
+      <location>backend/tests/api/test_dashboard_analytics.py (EXTEND - integration tests)</location>
+      <location>backend/tests/api/ (existing API test patterns)</location>
+    </locations>
+    <ideas>
+      <idea ac="1">Test get_annual_dashboard returns 12 months with correct revenue_sum from aggregates_monthly</idea>
+      <idea ac="1">Test alert_level assignment: success for growth>=0, warning for -10 to 0, critical for &lt;-10</idea>
+      <idea ac="2">Test summary metrics include total_annual_revenue (sum), annual_growth_pct (vs prev year), avg_monthly_revenue</idea>
+      <idea ac="3">Test location_id filter returns only that location's data, cache key includes location_id</idea>
+      <idea ac="4">Test months with no data return has_data=false, zero values, null growth_pct</idea>
+      <idea ac="5">Test cache hit returns X-Cache: HIT header, cache miss returns X-Cache: MISS</idea>
+      <idea ac="5">Test response time &lt;500ms with seeded aggregate data (use pytest.mark.timeout)</idea>
+      <idea ac="6">Test date calculations use America/Santiago timezone boundaries</idea>
+      <idea security="IDOR">Test user cannot access dashboard for company they don't belong to (403)</idea>
+    </ideas>
+  </tests>
+</story-context>

@@ -2,6 +2,8 @@
  * Dashboard Page - Main application page with location filtering
  * Story 3.2 - Integration of demo components (Tasks 8, 10)
  * Story 3.6 - Multi-Location Dashboard View Toggle (Tasks 3-6)
+ * Story 5.5 - Location Breakdown Panel Multi-Location Support
+ * Story 5.6 - Hybrid Time Granularity Navigation (Task 9)
  */
 
 import { useState, useEffect } from 'react'
@@ -18,11 +20,16 @@ import { Spinner } from '../components/common/Spinner'
 import { CompanySwitcher } from '../components/navigation/CompanySwitcher'
 import { LocationBreakdownPanel } from '../components/dashboard/LocationBreakdownPanel'
 import { DashboardBreadcrumb } from '../components/dashboard/DashboardBreadcrumb'
+import { DashboardNavigationBar } from '../components/dashboard/DashboardNavigationBar'
+import { AnnualDashboard } from '../components/dashboard/AnnualDashboard'
+import { MonthlyDashboard } from '../components/dashboard/MonthlyDashboard'
 import { DeleteDataModal } from '../components/data/DeleteDataModal'
 import { LocationFormModal } from '../components/locations/LocationFormModal'
 import { DeleteLocationModal } from '../components/locations/DeleteLocationModal'
 import { useAuth } from '../hooks/useAuth'
 import { useCompanyStore } from '../store/companyStore'
+import { useDashboardNavigation } from '../hooks/useDashboardNavigation'
+import type { TimeView } from '../components/dashboard/TimeNavigationTabs'
 
 export default function Dashboard() {
   const { logout } = useAuth()
@@ -40,12 +47,26 @@ export default function Dashboard() {
   const [showEditLocationModal, setShowEditLocationModal] = useState(false)
   const [showDeleteLocationModal, setShowDeleteLocationModal] = useState(false)
 
+  // Story 5.6: Use centralized navigation hook for URL state management and keyboard nav
+  const [navState, navActions] = useDashboardNavigation({ enableKeyboardNav: true })
+
   // Get company_id and location_id from URL query params (AC#4)
   // Falls back to selectedCompanyId from store if not in URL
   const companyIdParam = searchParams.get('company_id')
   const locationIdParam = searchParams.get('location_id')
   const companyId = companyIdParam ? parseInt(companyIdParam, 10) : (storeCompanyId ?? undefined)
   const locationId = locationIdParam ? parseInt(locationIdParam, 10) : null
+
+  // Story 5.2/5.4/5.6: View state from navigation hook
+  const viewParam = navState.view
+  const selectedYear = navState.year
+  const selectedMonth = navState.month
+  const selectedMonthName = navState.monthName
+
+  // Show annual dashboard when view=annual (supports location filtering via locationId prop)
+  const showAnnualDashboard = viewParam === 'annual'
+  // Story 5.4: Show monthly dashboard when view=monthly (supports location filtering via locationId prop)
+  const showMonthlyDashboard = viewParam === 'monthly'
 
   useEffect(() => {
     async function initialize() {
@@ -122,9 +143,27 @@ export default function Dashboard() {
 
   // Handle return to company view (AC#5)
   const handleReturnToCompanyView = () => {
-    const params = new URLSearchParams(searchParams)
-    params.delete('location_id')
-    setSearchParams(params)
+    navActions.navigateToCompany()
+  }
+
+  // Story 5.4: Handle return to annual view from monthly view (AC#6)
+  const handleReturnToAnnual = () => {
+    navActions.navigateToAnnual(selectedYear)
+  }
+
+  // Story 5.4: Handle month change within monthly dashboard (AC#7)
+  const handleMonthChange = (newYear: number, newMonth: number) => {
+    navActions.navigateToMonthly(newYear, newMonth)
+  }
+
+  // Story 5.6: Handle view change from navigation tabs
+  const handleViewChange = (view: TimeView) => {
+    if (view === 'annual') {
+      navActions.navigateToAnnual(selectedYear)
+    } else if (view === 'monthly') {
+      navActions.navigateToMonthly(selectedYear, selectedMonth)
+    }
+    // Daily view not yet implemented
   }
 
   // Handle successful data deletion
@@ -205,11 +244,34 @@ export default function Dashboard() {
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           {company ? (
             <>
-              {/* Breadcrumb Navigation - AC#2, AC#5 */}
-              {dashboardData && (
+              {/* Story 5.6: Full Navigation Bar (when in annual/monthly/daily view) */}
+              {(viewParam === 'annual' || viewParam === 'monthly') && (
+                <DashboardNavigationBar
+                  companyName={company.name}
+                  view={viewParam}
+                  year={selectedYear}
+                  month={selectedMonth}
+                  monthName={selectedMonthName}
+                  locationName={dashboardData?.location_name}
+                  canGoNext={navActions.canGoNext}
+                  onViewChange={handleViewChange}
+                  onPrevious={navActions.navigateToPrevious}
+                  onNext={navActions.navigateToNext}
+                  onCompanyClick={handleReturnToCompanyView}
+                  onYearClick={handleReturnToAnnual}
+                  onMonthClick={() => navActions.navigateToMonthly(selectedYear, selectedMonth)}
+                  onQuickAction={navActions.handleQuickAction}
+                  onYearChange={navActions.changeYear}
+                  onMonthChange={navActions.changeMonth}
+                />
+              )}
+
+              {/* Legacy Breadcrumb Navigation - for non-dashboard views (AC#2, AC#5) */}
+              {!viewParam && dashboardData && (
                 <DashboardBreadcrumb
                   companyName={company.name}
-                  locationName={dashboardData.location_name}
+                  locationName={dashboardData?.location_name}
+                  view={locationId ? 'location' : 'company'}
                   onCompanyClick={handleReturnToCompanyView}
                 />
               )}
@@ -290,11 +352,13 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <>
-                  {/* Location Breakdown Panel - AC#1, AC#3 */}
+                  {/* Location Breakdown Panel - Story 5.5: AC#1, AC#3, AC#7, AC#8 */}
                   {dashboardData?.location_breakdown && (
                     <LocationBreakdownPanel
                       locations={dashboardData.location_breakdown}
+                      selectedLocationId={locationId}
                       onLocationClick={handleLocationClick}
+                      showChart={true}
                     />
                   )}
 
@@ -410,28 +474,33 @@ export default function Dashboard() {
                       </p>
                     </Link>
 
-                    {/* Analytics */}
-                    <div className="bg-white rounded-lg shadow p-6 opacity-50">
-                      <svg
-                        className="w-8 h-8 text-gray-400 mb-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                        />
-                      </svg>
+                    {/* Analytics - Story 5.2: Annual Dashboard Link */}
+                    <Link
+                      to={`/dashboard?view=annual&year=${selectedYear}`}
+                      className="bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow group"
+                    >
+                      <div className="flex items-center mb-4">
+                        <svg
+                          className="w-8 h-8 text-sky-500 group-hover:text-sky-600"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                          />
+                        </svg>
+                      </div>
                       <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                        Analíticas
+                        Dashboard Anual
                       </h3>
                       <p className="text-sm text-gray-600">
-                        Próximamente en Epic 5
+                        Ver métricas del año {selectedYear}
                       </p>
-                    </div>
+                    </Link>
 
                     {/* Benchmarking */}
                     <div className="bg-white rounded-lg shadow p-6 opacity-50">
@@ -456,6 +525,36 @@ export default function Dashboard() {
                       </p>
                     </div>
                   </div>
+
+                  {/* Story 5.2: Annual Dashboard Section (Task 10.3) */}
+                  {showAnnualDashboard && (
+                    <div className="mt-8">
+                      <AnnualDashboard
+                        companyId={company.id}
+                        companyName={company.name}
+                        initialYear={selectedYear}
+                        locationId={locationId}
+                        onLocationClick={handleLocationClick}
+                        onMonthClick={handleMonthChange}
+                      />
+                    </div>
+                  )}
+
+                  {/* Story 5.4: Monthly Dashboard Section */}
+                  {showMonthlyDashboard && (
+                    <div className="mt-8">
+                      <MonthlyDashboard
+                        companyId={company.id}
+                        companyName={company.name}
+                        year={selectedYear}
+                        month={selectedMonth}
+                        locationId={locationId}
+                        onMonthChange={handleMonthChange}
+                        onReturnToAnnual={handleReturnToAnnual}
+                        onLocationClick={handleLocationClick}
+                      />
+                    </div>
+                  )}
 
                   {/* Demo Info */}
                   {company.is_demo && (

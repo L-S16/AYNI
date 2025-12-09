@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 5-8 Dashboard Performance Optimization & Caching
+  Epic 5: Dashboard Analytics & Visualizations
+  Generated: 2025-12-07
+
+  This context file provides the dev agent with all necessary codebase context
+  to implement performance optimizations including caching, prefetching, and code splitting.
+-->
+<story-context story-id="5-8" epic="5">
+  <metadata>
+    <title>Dashboard Performance Optimization &amp; Caching</title>
+    <status>drafted</status>
+    <dependencies>
+      <dependency story="5-1">Annual Dashboard Backend API</dependency>
+      <dependency story="5-2">Annual Dashboard Frontend UI</dependency>
+      <dependency story="5-3">Monthly Dashboard Backend API</dependency>
+      <dependency story="5-4">Monthly Dashboard Frontend UI</dependency>
+    </dependencies>
+    <performance-targets>
+      <target metric="dashboard-load">less than 2 seconds</target>
+      <target metric="api-response-p95">less than 500ms</target>
+      <target metric="chart-render">60fps</target>
+      <target metric="cache-hit-ratio">greater than 80%</target>
+      <target metric="first-contentful-paint">less than 1.5 seconds</target>
+      <target metric="time-to-interactive">less than 3 seconds</target>
+    </performance-targets>
+  </metadata>
+
+  <existing-react-query-config>
+    <!-- Current React Query Configuration -->
+    <config file="frontend/src/hooks/useAnnualDashboard.ts">
+```typescript
+export function useAnnualDashboard({
+  companyId,
+  year,
+  locationId,
+  enabled = true,
+}: UseAnnualDashboardOptions): UseQueryResult<AnnualDashboardData, Error> {
+  return useQuery({
+    queryKey: ['annual-dashboard', companyId, year, locationId],
+    queryFn: async () => {
+      if (!companyId) {
+        throw new Error('Company ID is required')
+      }
+      const response = await getAnnualDashboardData(companyId, year, locationId)
+      return response.data
+    },
+    enabled: enabled && !!companyId,
+    staleTime: 5 * 60 * 1000, // 5 minutes - data is considered fresh
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache (formerly cacheTime)
+    refetchOnWindowFocus: true,
+    retry: 2,
+  })
+}
+```
+    </config>
+  </existing-react-query-config>
+
+  <caching-architecture>
+    <diagram>
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Caching Layers                                │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Browser                                                         │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  React Query Cache                                         │ │
+│  │  - staleTime: 5 min                                        │ │
+│  │  - gcTime: 30 min                                          │ │
+│  │  - Instant on cache hit                                    │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│                           │                                      │
+│                           ▼                                      │
+│  Backend                                                         │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  Redis Cache                                               │ │
+│  │  - TTL: 1 hour                                             │ │
+│  │  - Key: dashboard:{company_id}:{view}:{year}:{month}:{loc} │ │
+│  │  - X-Cache: HIT/MISS header                                │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│                           │                                      │
+│                           ▼                                      │
+│  Database                                                        │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  PostgreSQL (aggregates_* tables)                          │ │
+│  │  - Pre-calculated aggregates                               │ │
+│  │  - RLS enforced                                            │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+    </diagram>
+  </caching-architecture>
+
+  <backend-caching-patterns>
+    <!-- Cache Key Builder -->
+    <pattern name="cache-key-builder">
+      <description>Python cache key builder for dashboard data</description>
+      <code>
+```python
+def build_dashboard_cache_key(
+    company_id: int,
+    view: str,
+    year: int,
+    month: Optional[int] = None,
+    location_id: Optional[int] = None
+) -> str:
+    parts = [
+        "dashboard",
+        str(company_id),
+        view,
+        str(year),
+    ]
+    if month:
+        parts.append(str(month))
+    parts.append(str(location_id) if location_id else "all")
+    return ":".join(parts)
+
+# Examples:
+# dashboard:1:annual:2025:all
+# dashboard:1:monthly:2025:12:all
+# dashboard:1:monthly:2025:12:7
+```
+      </code>
+    </pattern>
+
+    <!-- Cache Invalidation -->
+    <pattern name="cache-invalidation">
+      <description>Invalidate dashboard caches after CSV upload</description>
+      <code>
+```python
+async def invalidate_dashboard_cache(company_id: int, redis: Redis):
+    """Invalidate all dashboard caches for a company."""
+    pattern = f"dashboard:{company_id}:*"
+    keys = await redis.keys(pattern)
+    if keys:
+        await redis.delete(*keys)
+```
+      </code>
+    </pattern>
+
+    <!-- X-Cache Header -->
+    <pattern name="cache-header">
+      <description>Add X-Cache header to responses</description>
+      <code>
+```python
+from fastapi import Response
+
+@router.get("/dashboard/annual")
+async def get_annual_dashboard(
+    company_id: int,
+    year: int,
+    response: Response,
+    redis: Redis = Depends(get_redis),
+):
+    cache_key = build_dashboard_cache_key(company_id, "annual", year)
+    cached = await redis.get(cache_key)
+
+    if cached:
+        response.headers["X-Cache"] = "HIT"
+        return json.loads(cached)
+
+    response.headers["X-Cache"] = "MISS"
+    data = await compute_annual_dashboard(company_id, year)
+    await redis.setex(cache_key, 3600, json.dumps(data))  # 1 hour TTL
+    return data
+```
+      </code>
+    </pattern>
+  </backend-caching-patterns>
+
+  <frontend-optimizations>
+    <!-- Prefetch on Hover Pattern -->
+    <pattern name="prefetch-on-hover">
+      <description>Prefetch monthly data when hovering over month card</description>
+      <code>
+```typescript
+import { useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+
+const MonthlyCard = ({ month, year, companyId }) => {
+  const queryClient = useQueryClient()
+  const prefetchTimeoutRef = useRef<NodeJS.Timeout>()
+
+  const handleMouseEnter = () => {
+    prefetchTimeoutRef.current = setTimeout(() => {
+      queryClient.prefetchQuery({
+        queryKey: ['dashboard', 'monthly', companyId, year, month],
+        queryFn: () => getMonthlyDashboard(companyId, year, month),
+        staleTime: 5 * 60 * 1000,
+      })
+    }, 300) // 300ms debounce
+  }
+
+  const handleMouseLeave = () => {
+    if (prefetchTimeoutRef.current) {
+      clearTimeout(prefetchTimeoutRef.current)
+    }
+  }
+
+  return (
+    <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+      ...
+    </div>
+  )
+}
+```
+      </code>
+    </pattern>
+
+    <!-- Code Splitting Pattern -->
+    <pattern name="code-splitting">
+      <description>Lazy load heavy components</description>
+      <code>
+```typescript
+import { lazy, Suspense } from 'react'
+
+// Lazy load heavy components
+const DailyRevenueChart = lazy(
+  () => import('./DailyRevenueChart')
+)
+const ExportModal = lazy(
+  () => import('./ExportModal')
+)
+const ShareModal = lazy(
+  () => import('./ShareModal')
+)
+
+// Usage with Suspense
+<Suspense fallback={<ChartSkeleton />}>
+  <DailyRevenueChart data={dailyData} />
+</Suspense>
+```
+      </code>
+    </pattern>
+
+    <!-- Cache Warmup on Login -->
+    <pattern name="cache-warmup">
+      <description>Prefetch dashboard data after successful login</description>
+      <code>
+```typescript
+// In auth success handler
+const onLoginSuccess = async (user: User) => {
+  const queryClient = useQueryClient()
+  const currentYear = new Date().getFullYear()
+
+  // Non-blocking prefetch of dashboard data
+  queryClient.prefetchQuery({
+    queryKey: ['annual-dashboard', user.companyId, currentYear, null],
+    queryFn: () => getAnnualDashboardData(user.companyId, currentYear),
+  })
+}
+```
+      </code>
+    </pattern>
+
+    <!-- React Query Global Config -->
+    <pattern name="query-client-config">
+      <description>Optimized QueryClient configuration</description>
+      <code>
+```typescript
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      gcTime: 30 * 60 * 1000, // 30 minutes
+      refetchOnWindowFocus: true,
+      retry: 3,
+      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 30000),
+    },
+  },
+})
+```
+      </code>
+    </pattern>
+  </frontend-optimizations>
+
+  <chart-optimizations>
+    <!-- Recharts Performance -->
+    <pattern name="chart-performance">
+      <description>Optimize Recharts for 60fps animations</description>
+      <code>
+```typescript
+<LineChart data={dailyData}>
+  <XAxis dataKey="date" tickFormatter={(d) => new Date(d).getDate()} />
+  <YAxis tickFormatter={formatCurrency} />
+  <Tooltip content={<CustomTooltip />} />
+  <Line
+    type="monotone"
+    dataKey="revenue"
+    stroke="#3b82f6"
+    animationDuration={500}
+    animationEasing="ease-out"
+    // For large datasets, disable animation
+    isAnimationActive={dailyData.length < 100}
+  />
+</LineChart>
+```
+      </code>
+    </pattern>
+
+    <!-- Data Downsampling -->
+    <pattern name="data-downsampling">
+      <description>Downsample large datasets for charts</description>
+      <code>
+```typescript
+function downsampleData(data: DailyDataPoint[], targetPoints: number = 100): DailyDataPoint[] {
+  if (data.length <= targetPoints) return data
+
+  const step = Math.ceil(data.length / targetPoints)
+  return data.filter((_, index) => index % step === 0)
+}
+
+// Usage for 365-day annual chart
+const chartData = dailyData.length > 200
+  ? downsampleData(dailyData, 100)
+  : dailyData
+```
+      </code>
+    </pattern>
+  </chart-optimizations>
+
+  <lighthouse-ci-config>
+    <config>
+```javascript
+// lighthouserc.js
+module.exports = {
+  ci: {
+    collect: {
+      url: ['http://localhost:3000/dashboard'],
+      numberOfRuns: 3,
+    },
+    assert: {
+      assertions: {
+        'categories:performance': ['error', { minScore: 0.9 }],
+        'first-contentful-paint': ['error', { maxNumericValue: 1500 }],
+        'interactive': ['error', { maxNumericValue: 3000 }],
+        'speed-index': ['error', { maxNumericValue: 2500 }],
+        'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
+      },
+    },
+  },
+}
+```
+    </config>
+  </lighthouse-ci-config>
+
+  <files-to-create-or-modify>
+    <!-- Backend -->
+    <file path="backend/app/services/cache.py" action="create">
+      <description>DashboardCacheService with Redis caching</description>
+    </file>
+    <file path="backend/app/api/v1/endpoints/analytics.py" action="modify">
+      <description>Add X-Cache headers, integrate cache service</description>
+    </file>
+
+    <!-- Frontend -->
+    <file path="frontend/src/lib/queryClient.ts" action="modify">
+      <description>Update React Query configuration</description>
+    </file>
+    <file path="frontend/src/components/dashboard/MonthlyCard.tsx" action="modify">
+      <description>Add prefetch on hover</description>
+    </file>
+    <file path="frontend/src/components/dashboard/DailyRevenueChart.tsx" action="modify">
+      <description>Optimize chart performance</description>
+    </file>
+
+    <!-- Config -->
+    <file path="lighthouserc.js" action="create">
+      <description>Lighthouse CI configuration</description>
+    </file>
+  </files-to-create-or-modify>
+
+  <testing-standards>
+    <test-types>
+      <type name="lighthouse-ci">Lighthouse audit in CI (score ≥90)</type>
+      <type name="chart-profiling">Profile chart animations (60fps target)</type>
+      <type name="cache-testing">Test cache hit ratio (>80% target)</type>
+      <type name="load-testing">Load test API endpoints (p95 &lt;500ms)</type>
+      <type name="bundle-analysis">Monitor bundle size reduction (≥30%)</type>
+    </test-types>
+  </testing-standards>
+
+  <spanish-ui-strings>
+    <strings>
+      <string key="new_data_available">Nuevos datos disponibles</string>
+      <string key="refresh">Actualizar</string>
+      <string key="data_updated_ago">Datos de hace {hours} horas</string>
+      <string key="loading">Cargando...</string>
+    </strings>
+  </spanish-ui-strings>
+</story-context>

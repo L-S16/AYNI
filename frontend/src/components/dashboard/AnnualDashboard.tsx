@@ -17,8 +17,8 @@ import { useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { MonthlyCard } from './MonthlyCard'
 import { DashboardSummaryCard } from './DashboardSummaryCard'
+import { LocationBreakdownPanel } from './LocationBreakdownPanel'
 import { useAnnualDashboard } from '../../hooks/useAnnualDashboard'
-import type { LocationSummary } from '../../api/analytics'
 
 interface AnnualDashboardProps {
   /** Company ID to load dashboard for */
@@ -211,129 +211,22 @@ export function AnnualDashboard(props: AnnualDashboardProps) {
         </div>
       </div>
 
-      {/* Location Breakdown (AC#5) */}
+      {/* Location Breakdown (AC#5) - Use LocationBreakdownPanel with bar chart */}
       {data.locations && data.locations.length > 1 && (
-        <LocationBreakdownSection
-          locations={data.locations}
-          onLocationClick={onLocationClick}
+        <LocationBreakdownPanel
+          locations={data.locations.map((loc) => ({
+            ...loc,
+            // Map LocationSummary to LocationMetrics with default values
+            transaction_count: 0, // Not available in annual view
+            avg_transaction: 0, // Not available in annual view
+            growth_pct: null, // Not available in annual view
+          }))}
+          selectedLocationId={null}
+          onLocationClick={onLocationClick || (() => {})}
+          showChart={true}
         />
       )}
     </div>
-  )
-}
-
-/**
- * Location breakdown section for multi-location companies (AC#5)
- */
-function LocationBreakdownSection({
-  locations,
-  onLocationClick,
-}: {
-  locations: LocationSummary[]
-  onLocationClick?: (locationId: number) => void
-}) {
-  // Sort by primary first, then by revenue
-  const sortedLocations = [...locations].sort((a, b) => {
-    if (a.is_primary && !b.is_primary) return -1
-    if (!a.is_primary && b.is_primary) return 1
-    return b.revenue - a.revenue
-  })
-
-  return (
-    <div className="bg-gray-50 rounded-lg p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-        <svg className="w-5 h-5 mr-2 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        Mis Locales ({locations.length})
-      </h3>
-      <p className="text-sm text-gray-600 mb-4">
-        Haz clic en un local para ver sus métricas detalladas
-      </p>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {sortedLocations.map((location, index) => (
-          <LocationSummaryCard
-            key={location.id}
-            location={location}
-            rank={index + 1}
-            onClick={onLocationClick}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/**
- * Location summary card for annual dashboard
- */
-function LocationSummaryCard({
-  location,
-  rank,
-  onClick,
-}: {
-  location: LocationSummary
-  rank: number
-  onClick?: (locationId: number) => void
-}) {
-  const handleClick = () => {
-    if (onClick) {
-      onClick(location.id)
-    }
-  }
-
-  // Format currency
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('es-CL', {
-      style: 'currency',
-      currency: 'CLP',
-      minimumFractionDigits: 0,
-    }).format(value)
-  }
-
-  return (
-    <button
-      onClick={handleClick}
-      className="bg-white rounded-lg shadow p-4 hover:shadow-md transition-shadow text-left w-full group"
-      type="button"
-    >
-      {/* Header with rank and name */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center">
-          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sky-100 text-sky-800 text-xs font-bold mr-2">
-            #{rank}
-          </span>
-          <h4 className="font-semibold text-gray-900 group-hover:text-sky-600 transition-colors">
-            {location.name}
-          </h4>
-        </div>
-        {location.is_primary && (
-          <span className="text-xs px-2 py-0.5 bg-sky-100 text-sky-800 rounded-full">
-            Principal
-          </span>
-        )}
-      </div>
-
-      {/* Revenue */}
-      <p className="text-lg font-bold text-gray-900 mb-1">
-        {formatCurrency(location.revenue)}
-      </p>
-
-      {/* Percentage of total */}
-      <div className="flex items-center">
-        <div className="flex-1 bg-gray-200 rounded-full h-2 mr-2">
-          <div
-            className="bg-sky-500 h-2 rounded-full"
-            style={{ width: `${Math.min(location.revenue_pct, 100)}%` }}
-          />
-        </div>
-        <span className="text-sm text-gray-600">
-          {location.revenue_pct.toFixed(1)}%
-        </span>
-      </div>
-    </button>
   )
 }
 

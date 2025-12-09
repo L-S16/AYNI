@@ -361,7 +361,8 @@ export default function Dashboard() {
               ) : (
                 <>
                   {/* Location Breakdown Panel - Story 5.5: AC#1, AC#3, AC#7, AC#8 */}
-                  {dashboardData?.location_breakdown && (
+                  {/* Only show in default view - Annual/Monthly dashboards have their own period-specific location data */}
+                  {!showAnnualDashboard && !showMonthlyDashboard && dashboardData?.location_breakdown && (
                     <LocationBreakdownPanel
                       locations={dashboardData.location_breakdown}
                       selectedLocationId={locationId}

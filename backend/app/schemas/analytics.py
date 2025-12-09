@@ -59,7 +59,9 @@ class LocationMetrics(BaseModel):
     revenue: float = Field(..., description="Location revenue")
     transaction_count: int = Field(..., description="Number of transactions")
     avg_transaction: float = Field(..., description="Average transaction value")
-    growth_pct: float = Field(..., description="Growth percentage")
+    growth_pct: float | None = Field(
+        None, description="Growth percentage vs previous year"
+    )
 
 
 class DashboardData(BaseModel):

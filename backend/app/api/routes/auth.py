@@ -14,6 +14,7 @@ from typing import Any
 
 import sentry_sdk
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from redis.asyncio import Redis
 from sqlmodel import select
@@ -70,7 +71,7 @@ logger = logging.getLogger(__name__)
 )
 @conditional_limit("3 per hour")  # Story 2.10 AC#2: 3 registrations per hour per IP
 async def register(
-    response: Response,
+    response: Response,  # noqa: ARG001 - Required for future cookie operations
     request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     user_in: UserRegister,
     invitation_token: str | None = None,
@@ -234,7 +235,7 @@ async def register(
     "5 per 15 minutes"
 )  # Story 2.10 AC#2: 5 login attempts per 15 min per IP
 async def login(
-    response: Response,
+    response: Response,  # noqa: ARG001 - Required for future cookie operations
     request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     session: AsyncSession = Depends(get_async_session),
     form_data: OAuth2PasswordRequestForm = Depends(),
@@ -540,7 +541,7 @@ async def verify_email(
 @router.post("/auth/resend-verification", response_model=Message, tags=["auth"])
 @conditional_limit("3 per hour")  # Story 2.10 AC#2: 3 requests per hour per email
 async def resend_verification(
-    response: Response,
+    response: Response,  # noqa: ARG001 - Required for future cookie operations
     request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     verification_request: ResendVerificationRequest,
     session: AsyncSession = Depends(get_async_session),
@@ -643,7 +644,7 @@ async def resend_verification(
     "20 per minute"
 )  # Story 2.10 AC#2: 20 OAuth requests per minute per IP
 async def google_authorize(
-    response: Response,
+    response: Response,  # noqa: ARG001 - Required for future cookie operations
     request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     redis: Redis = Depends(RedisClient.get_client),
 ) -> dict[str, str]:
@@ -721,7 +722,7 @@ async def google_authorize(
     "20 per minute"
 )  # Story 2.10 AC#2: 20 OAuth requests per minute per IP
 async def google_callback(
-    response: Response,
+    response: Response,  # noqa: ARG001 - Required for future cookie operations
     code: str,
     state: str,
     request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
@@ -956,12 +957,23 @@ async def google_callback(
 
     logger.info(f"Google OAuth login successful for: {user.email} (user_id={user.id})")
 
-    # Return JSON response with tokens (frontend expects TokenResponse)
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
-    }
+    # Redirect to frontend with tokens as URL parameters
+    # The frontend will extract tokens and store them
+    from urllib.parse import urlencode
+
+    frontend_host = settings.FRONTEND_HOST.rstrip("/")
+    redirect_params = urlencode(
+        {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer",
+        }
+    )
+    redirect_url = f"{frontend_host}/oauth/callback?{redirect_params}"
+
+    logger.info(f"Redirecting OAuth user to frontend: {frontend_host}/oauth/callback")
+
+    return RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
 
 
 # ============================================================================
@@ -974,7 +986,7 @@ async def google_callback(
     "3 per hour"
 )  # Story 2.10 AC#2: 3 password reset requests per hour per IP
 async def request_password_reset(
-    response: Response,
+    response: Response,  # noqa: ARG001 - Required for future cookie operations
     request: Request,  # noqa: ARG001 - Required by conditional_limit decorator for IP extraction
     *,
     request_data: PasswordResetRequest,

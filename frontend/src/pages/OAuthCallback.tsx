@@ -1,5 +1,9 @@
 /**
  * OAuth Callback page - handles redirect from Google
+ *
+ * Supports two flows:
+ * 1. New flow: Backend redirects here with access_token & refresh_token in URL
+ * 2. Legacy flow: Google redirects here with code & state, then we call backend
  */
 
 import { useEffect, useRef } from 'react'
@@ -18,10 +22,7 @@ export default function OAuthCallback() {
       return
     }
 
-    const code = searchParams.get('code')
-    const state = searchParams.get('state')
     const errorParam = searchParams.get('error')
-
     if (errorParam) {
       // User cancelled or error occurred
       navigate('/login', {
@@ -29,6 +30,31 @@ export default function OAuthCallback() {
       })
       return
     }
+
+    // Check for tokens in URL (new flow - backend redirects with tokens)
+    const accessToken = searchParams.get('access_token')
+    const refreshToken = searchParams.get('refresh_token')
+
+    if (accessToken) {
+      // Mark as processed
+      hasProcessed.current = true
+
+      // Store tokens and load user
+      useAuth.getState().handleOAuthTokens(accessToken, refreshToken || '')
+        .then(() => {
+          navigate('/dashboard')
+        })
+        .catch(() => {
+          navigate('/login', {
+            state: { error: 'Error al conectar con Google. Por favor, intenta nuevamente.' }
+          })
+        })
+      return
+    }
+
+    // Legacy flow: code and state from Google (frontend calls backend)
+    const code = searchParams.get('code')
+    const state = searchParams.get('state')
 
     if (!code || !state) {
       navigate('/login', {

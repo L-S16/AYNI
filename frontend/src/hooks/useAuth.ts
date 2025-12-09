@@ -15,6 +15,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>
   loginWithGoogle: () => Promise<void>
   handleOAuthCallback: (code: string, state: string) => Promise<void>
+  handleOAuthTokens: (accessToken: string, refreshToken: string) => Promise<void>
   register: (data: RegisterRequest) => Promise<void>
   logout: () => void
   loadUser: () => Promise<void>
@@ -86,6 +87,33 @@ export const useAuth = create<AuthState>((set, get) => ({
       }
 
       // Load user after successful OAuth login
+      await get().loadUser()
+
+      set({
+        isLoading: false
+      })
+    } catch (error: unknown) {
+      const errorMessage = (error as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Error al conectar con Google'
+      set({
+        error: errorMessage,
+        isLoading: false,
+        user: null,
+        isAuthenticated: false
+      })
+      throw error
+    }
+  },
+
+  handleOAuthTokens: async (accessToken: string, refreshToken: string) => {
+    set({ isLoading: true, error: null })
+    try {
+      // Store tokens in localStorage
+      localStorage.setItem('access_token', accessToken)
+      if (refreshToken) {
+        localStorage.setItem('refresh_token', refreshToken)
+      }
+
+      // Load user after storing tokens
       await get().loadUser()
 
       set({

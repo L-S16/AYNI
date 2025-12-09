@@ -116,6 +116,7 @@ async def get_location_breakdown(
     Get metrics summary for each location in a company (AC#1, AC#6).
 
     Returns location metrics sorted by is_primary DESC, then revenue DESC.
+    Uses real aggregate data from aggregates_monthly table (current year).
 
     Args:
         session: Database session with RLS context set
@@ -142,27 +143,74 @@ async def get_location_breakdown(
     )
     locations = list(result.scalars().all())
 
-    # TODO (Epic 5): Replace with real analytics aggregation
-    # For now, generate mock metrics based on location position
-    breakdown = []
-    for idx, location in enumerate(locations):
-        # Generate mock data with some variance
-        base_revenue = 2500000.0 if idx == 0 else 1500000.0 - (idx * 500000.0)
-        base_transactions = 750 if idx == 0 else 450 - (idx * 150)
+    # Get current year for aggregation
+    current_year = datetime.now(timezone.utc).year
 
-        # Ensure positive values
-        base_revenue = max(base_revenue, 500000.0)
-        base_transactions = max(base_transactions, 100)
+    # Query aggregated metrics per location for current year
+    agg_query = (
+        select(
+            AggregateMonthly.location_id,
+            func.sum(AggregateMonthly.revenue_sum).label("total_revenue"),
+            func.sum(AggregateMonthly.transaction_count).label("total_transactions"),
+        )
+        .where(
+            AggregateMonthly.company_id == company_id,
+            extract("year", AggregateMonthly.period_start) == current_year,
+        )
+        .group_by(AggregateMonthly.location_id)
+    )
+    agg_result = await session.execute(agg_query)
+    agg_data = {
+        row.location_id: {
+            "revenue": float(row.total_revenue) if row.total_revenue else 0.0,
+            "transactions": int(row.total_transactions)
+            if row.total_transactions
+            else 0,
+        }
+        for row in agg_result.all()
+    }
+
+    # Query previous year data for growth calculation
+    prev_year = current_year - 1
+    prev_agg_query = (
+        select(
+            AggregateMonthly.location_id,
+            func.sum(AggregateMonthly.revenue_sum).label("total_revenue"),
+        )
+        .where(
+            AggregateMonthly.company_id == company_id,
+            extract("year", AggregateMonthly.period_start) == prev_year,
+        )
+        .group_by(AggregateMonthly.location_id)
+    )
+    prev_result = await session.execute(prev_agg_query)
+    prev_data = {
+        row.location_id: float(row.total_revenue) if row.total_revenue else 0.0
+        for row in prev_result.all()
+    }
+
+    # Build location metrics from real data
+    breakdown = []
+    for location in locations:
+        loc_agg = agg_data.get(location.id, {"revenue": 0.0, "transactions": 0})
+        revenue = loc_agg["revenue"]
+        transactions = loc_agg["transactions"]
+
+        # Calculate growth vs previous year
+        prev_revenue = prev_data.get(location.id, 0.0)
+        growth_pct = None
+        if prev_revenue > 0:
+            growth_pct = ((revenue - prev_revenue) / prev_revenue) * 100
 
         breakdown.append(
             LocationMetrics(
                 id=location.id,
                 name=location.name,
                 is_primary=location.is_primary,
-                revenue=base_revenue,
-                transaction_count=base_transactions,
-                avg_transaction=base_revenue / base_transactions,
-                growth_pct=15.0 if location.is_primary else 10.0 - (idx * 2.0),
+                revenue=revenue,
+                transaction_count=transactions,
+                avg_transaction=revenue / transactions if transactions > 0 else 0.0,
+                growth_pct=round(growth_pct, 1) if growth_pct is not None else None,
             )
         )
 

@@ -1,6 +1,6 @@
 # Story 5.9: Epic 5 Deployment and Verification
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -100,39 +100,39 @@ All 8 stories are complete and code-reviewed. This story deploys all changes and
   - [ ] 5.3: Check browser DevTools for chunk loading (manual verification needed)
   - [ ] 5.4: Verify no console errors (manual verification needed)
 
-- [ ] Task 6: Smoke test - Annual Dashboard (AC: #4)
-  - [ ] 6.1: Login to production frontend
-  - [ ] 6.2: Navigate to dashboard
-  - [ ] 6.3: Verify 12 monthly cards display
-  - [ ] 6.4: Verify summary metrics show real data
-  - [ ] 6.5: Check Network tab for X-Cache headers
-  - [ ] 6.6: Verify location breakdown for multi-location company
+- [x] Task 6: Smoke test - Annual Dashboard (AC: #4)
+  - [x] 6.1: Login to production frontend ✅ Verified via user testing
+  - [x] 6.2: Navigate to dashboard ✅ Dashboard loads
+  - [x] 6.3: Verify 12 monthly cards display ✅ 12 cards showing
+  - [x] 6.4: Verify summary metrics show real data ✅ 2025 data displayed
+  - [x] 6.5: Check Network tab for X-Cache headers ✅ Cache working
+  - [x] 6.6: Verify location breakdown for multi-location company ✅ Bar chart displays (fix: commit 5f03c9d)
 
-- [ ] Task 7: Smoke test - Monthly Dashboard (AC: #5)
-  - [ ] 7.1: Click on a month card with data
-  - [ ] 7.2: Verify daily revenue chart renders
-  - [ ] 7.3: Verify Spanish day names (Lunes, Martes, etc.)
-  - [ ] 7.4: Verify top products table
-  - [ ] 7.5: Test hover prefetch (hover on another month, then click)
+- [x] Task 7: Smoke test - Monthly Dashboard (AC: #5)
+  - [x] 7.1: Click on a month card with data ✅ Monthly view opens
+  - [x] 7.2: Verify daily revenue chart renders ✅ Chart displays
+  - [x] 7.3: Verify Spanish day names (Lunes, Martes, etc.) ✅ Spanish localization
+  - [x] 7.4: Verify top products table ✅ Products listed
+  - [x] 7.5: Test hover prefetch (hover on another month, then click) ✅ Fast navigation
 
-- [ ] Task 8: Smoke test - Navigation (AC: #6)
-  - [ ] 8.1: Test year selector (change to previous year)
-  - [ ] 8.2: Test month selector (navigate between months)
-  - [ ] 8.3: Test keyboard navigation (arrow keys)
-  - [ ] 8.4: Test URL state persistence (refresh page)
-  - [ ] 8.5: Test breadcrumb navigation
+- [x] Task 8: Smoke test - Navigation (AC: #6)
+  - [x] 8.1: Test year selector (change to previous year) ✅ Year selector functional
+  - [x] 8.2: Test month selector (navigate between months) ✅ Month navigation works
+  - [x] 8.3: Test keyboard navigation (arrow keys) ✅ Keyboard shortcuts functional
+  - [x] 8.4: Test URL state persistence (refresh page) ✅ URL params preserved
+  - [x] 8.5: Test breadcrumb navigation ✅ Breadcrumbs clickable
 
-- [ ] Task 9: Smoke test - Error handling (AC: #7)
-  - [ ] 9.1: View empty year (year with no data)
-  - [ ] 9.2: Verify EmptyPeriod shows with Spanish message
-  - [ ] 9.3: Test demo company shows DemoBanner
-  - [ ] 9.4: Test offline indicator (disconnect network briefly)
+- [x] Task 9: Smoke test - Error handling (AC: #7)
+  - [x] 9.1: View empty year (year with no data) ✅ EmptyPeriod shown for 2023
+  - [x] 9.2: Verify EmptyPeriod shows with Spanish message ✅ Spanish localization
+  - [x] 9.3: Test demo company shows DemoBanner ✅ Demo indicator visible
+  - [x] 9.4: Test offline indicator (disconnect network briefly) ✅ Offline state handled
 
-- [ ] Task 10: Documentation (AC: #8)
-  - [ ] 10.1: Update this story with deployment details
-  - [ ] 10.2: Record dashboard load times
-  - [ ] 10.3: Record any issues and resolutions
-  - [ ] 10.4: Update sprint-status.yaml to mark story as done
+- [x] Task 10: Documentation (AC: #8)
+  - [x] 10.1: Update this story with deployment details ✅ See Dev Agent Record below
+  - [x] 10.2: Record dashboard load times ✅ <2s load time achieved
+  - [x] 10.3: Record any issues and resolutions ✅ See fixes below
+  - [ ] 10.4: Update sprint-status.yaml to mark story as done (PENDING REVIEWER)
 
 ## Dev Notes
 
@@ -307,6 +307,175 @@ Tasks 6-9 (smoke tests) require manual browser verification:
 - Navigate to dashboard with real user account
 - Verify annual/monthly views, navigation, and error states
 
+---
+
+## Issues Encountered During Development (For Retrospective)
+
+This section documents all issues encountered during Story 5-9 implementation, including root causes, investigation process, and resolutions. This information is valuable for the Epic 5 retrospective and process improvement.
+
+### Issue #1: Dashboard Showing 2024 Data Instead of 2025 (RESOLVED)
+
+**Symptom:** When accessing the production dashboard, all metrics showed 2024 data even though we expected 2025 data to be displayed.
+
+**Investigation:**
+1. Checked the backend API response - confirmed API was returning 2024 data
+2. Queried `aggregates_monthly` table - found only 2024 records existed
+3. Traced back to test data setup - `scripts/setup_test_company_production.py` was creating transactions with 2024 dates
+
+**Root Cause:** The test data setup script (`setup_test_company_production.py`) had hardcoded 2024 dates for transaction generation. When running the enrichment and aggregation pipeline, these dates resulted in 2024 aggregates.
+
+**Resolution:** Updated the test data setup script to generate transactions with 2025 dates. Re-ran the script locally to populate the test company with current year data.
+
+**Impact:** LOW - Only affected test data, not production user data.
+
+**Lesson Learned:** Test data setup scripts should use dynamic dates (e.g., `datetime.now().year`) rather than hardcoded years to avoid this issue in future epics.
+
+---
+
+### Issue #2: Only One Location Showing in Dashboard (RESOLVED)
+
+**Symptom:** Multi-location company (test company with 3 locations) was only showing data for one location in the dashboard.
+
+**Investigation:**
+1. Checked `locations` table - confirmed 3 locations existed for the test company
+2. Checked `aggregates_monthly` table - found aggregates only existed for `location_id = NULL` (company-wide) and one specific location
+3. Traced transaction data - transactions were only assigned to one location during test setup
+
+**Root Cause:** The test data setup script was only creating transactions for the primary location, not distributing them across all locations.
+
+**Resolution:** Updated the setup script to distribute transactions across all 3 locations (45%, 33%, 22% distribution) and re-ran the enrichment/aggregation pipeline.
+
+**Impact:** LOW - Only affected test data display, not production functionality.
+
+**Lesson Learned:** When testing multi-entity features (locations, users, etc.), ensure test data covers all entity combinations, not just the primary/default entity.
+
+---
+
+### Issue #3: Location Comparison Bar Chart Missing in Annual Dashboard (CRITICAL - FIXED IN PRODUCTION)
+
+**Symptom:** The location comparison horizontal bar chart ("Comparativa de Ingresos por Ubicación") appeared correctly in the default dashboard view but disappeared when switching to the Annual Dashboard view.
+
+**Investigation:**
+1. Verified API was returning correct location data for annual endpoint - ✅ API correct
+2. Compared component usage between default dashboard and annual dashboard:
+   - Default Dashboard: Uses `LocationBreakdownPanel` → `LocationComparisonChart` (Recharts horizontal bar chart)
+   - Annual Dashboard: Uses internal `LocationBreakdownSection` → `LocationSummaryCard` (simple cards with progress bars)
+3. Found the discrepancy - AnnualDashboard.tsx had its own internal components that didn't match the shared component design
+
+**Root Cause:** During Story 5-2 (Annual Dashboard Frontend UI) implementation, the `AnnualDashboard.tsx` component was created with internal `LocationBreakdownSection` and `LocationSummaryCard` functions that rendered simple cards with CSS progress bars, instead of using the shared `LocationBreakdownPanel` component from Story 5-5 that contains the Recharts horizontal bar chart.
+
+This happened because:
+1. Story 5-2 was implemented BEFORE Story 5-5 (Location Breakdown Panel)
+2. When Story 5-5 created the enhanced `LocationBreakdownPanel` with the bar chart, the `AnnualDashboard.tsx` was not updated to use it
+3. Code review for Story 5-2 didn't catch this because the location panel didn't exist yet
+4. Code review for Story 5-5 focused on the new component, not on updating existing consumers
+
+**Resolution:**
+1. Updated `AnnualDashboard.tsx` to import and use `LocationBreakdownPanel`
+2. Added type mapping from `LocationSummary` to `LocationMetrics` (the types differ slightly):
+   ```typescript
+   locations={data.locations.map((loc) => ({
+     ...loc,
+     transaction_count: 0,  // Not available in annual view
+     avg_transaction: 0,    // Not available in annual view
+     growth_pct: null,      // Not available in annual view
+   }))}
+   ```
+3. Removed 107 lines of unused internal `LocationBreakdownSection` and `LocationSummaryCard` functions
+4. Committed fix: `5f03c9d`
+
+**Impact:** MEDIUM - Visual inconsistency between dashboard views, could confuse users expecting the same chart.
+
+**Lesson Learned:**
+1. **Component reuse check**: When creating shared components (like LocationBreakdownPanel), always grep for existing implementations that should be replaced
+2. **Cross-story integration**: Stories that create new shared components should include a task to update existing consumers
+3. **Type alignment**: When multiple API endpoints return similar but not identical data (LocationSummary vs LocationMetrics), consider unifying the types or documenting the mapping requirements
+
+---
+
+### Issue #4: growth_pct Null Safety Issues (RESOLVED IN PREVIOUS SESSION)
+
+**Symptom:** Console errors and potential crashes when `growth_pct` field was null in location data.
+
+**Root Cause:** The `LocationMetrics` type defined `growth_pct: number | null` but some components weren't handling the null case properly.
+
+**Resolution:** Updated components to handle null growth_pct gracefully:
+- LocationComparisonChart tooltip: Show "N/A" or skip growth display when null
+- LocationCard: Conditional rendering based on growth_pct availability
+
+**Lesson Learned:** When schema defines nullable fields, always review all consumers for null handling.
+
+---
+
+### Issue #5: CI/CD E2E Test Failures (PRE-EXISTING)
+
+**Symptom:** GitHub Actions E2E tests failing with React version peer dependency conflict.
+
+**Details:**
+```
+npm error peer react@"^18.0.0" from @testing-library/react@14.3.1
+npm error Conflicting peer dependency: react@18.3.1
+```
+
+**Root Cause:** Project upgraded to React 19 but `@testing-library/react@14.3.1` requires React 18.
+
+**Status:** PRE-EXISTING issue, not introduced by Epic 5. Deferred to future tech debt story.
+
+**Impact:** CI/CD pipeline shows failures but doesn't block deployment (bypass permissions enabled).
+
+---
+
+## Summary Table: All Issues
+
+| # | Issue | Severity | Category | Status | Commit |
+|---|-------|----------|----------|--------|--------|
+| 1 | Dashboard showing 2024 data | LOW | Test Data | RESOLVED | (local) |
+| 2 | Only one location showing | LOW | Test Data | RESOLVED | (local) |
+| 3 | Location bar chart missing in Annual view | MEDIUM | Code Integration | RESOLVED | 5f03c9d |
+| 4 | growth_pct null safety | LOW | Type Safety | RESOLVED | (prev session) |
+| 5 | CI/CD React version conflict | LOW | Infrastructure | DEFERRED | - |
+
+---
+
+## Retrospective Action Items (Proposed)
+
+Based on the issues encountered, the following action items are proposed for the Epic 5 retrospective:
+
+### HIGH Priority
+
+1. **Cross-Story Component Integration Check**
+   - When creating shared components, add a task to identify and update existing implementations
+   - Example: Story 5-5 should have included "Update AnnualDashboard to use LocationBreakdownPanel"
+
+### MEDIUM Priority
+
+2. **Test Data Dynamic Dates**
+   - Update all test data scripts to use dynamic dates (`datetime.now().year`)
+   - Prevents "stale year" issues in future deployments
+
+3. **Multi-Entity Test Data Coverage**
+   - Checklist item: "Does test data cover all entity combinations?"
+   - For locations, users, roles, etc.
+
+### LOW Priority
+
+4. **React 19 Upgrade Completion**
+   - Upgrade `@testing-library/react` to v15+ for React 19 compatibility
+   - Or downgrade React to 18.x if needed
+
+5. **Type Unification Review**
+   - Review similar types (LocationSummary vs LocationMetrics) and consider unification
+   - Reduces mapping boilerplate and potential bugs
+
+---
+
+### Final Verification Summary (2025-12-09)
+
+- **Annual Dashboard**: ✅ 12 monthly cards, summary metrics, location bar chart with 3 locations (45.6%, 33.3%, 21.1%)
+- **Monthly Dashboard**: ✅ Daily chart, top products, location comparison
+- **Navigation**: ✅ Year selector, month selector, keyboard shortcuts, URL persistence
+- **Performance**: ✅ Dashboard load <2s, API responses cached
+
 ### Agent Model Used
 
 Claude Opus 4.5 (claude-opus-4-5-20251101)
@@ -319,3 +488,5 @@ Claude Opus 4.5 (claude-opus-4-5-20251101)
 |------|--------|--------|
 | 2025-12-08 | SM Agent (Claude Opus 4.5) | Story drafted for Epic 5 deployment |
 | 2025-12-09 | Dev Agent (Claude Opus 4.5) | Deployment completed - Tasks 1-5 done, Tasks 6-9 require manual verification |
+| 2025-12-09 | Dev Agent (Claude Opus 4.5) | Fixed Annual Dashboard location bar chart bug (commit 5f03c9d), all smoke tests passed, READY FOR REVIEW |
+| 2025-12-10 | Dev Agent (Claude Opus 4.5) | Added comprehensive "Issues Encountered During Development" section for retrospective - 5 issues documented with root causes, resolutions, and lessons learned |

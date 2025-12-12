@@ -66,6 +66,7 @@
   - architecture.md, testing-strategy.md, coding-standards.md
   - unified-project-structure.md, tech-stack.md
   - backend-architecture.md, frontend-architecture.md, data-models.md
+  - team-standards.md (team agreements, testing matrix, DoD, code review checklist)
 
 **Validate story references available docs:**
 - [ ] Extract all [Source: ...] citations from story Dev Notes
@@ -76,6 +77,7 @@
 - [ ] Testing-strategy.md exists → Check Tasks have testing subtasks → If not → **MAJOR ISSUE**
 - [ ] Coding-standards.md exists → Check Dev Notes references standards → If not → **MAJOR ISSUE**
 - [ ] Unified-project-structure.md exists → Check Dev Notes has "Project Structure Notes" subsection → If not → **MAJOR ISSUE**
+- [ ] Team-standards.md exists → Check Dev Notes has "Team Standards Compliance" subsection → If not → **MAJOR ISSUE**
 
 **Validate citation quality:**
 - [ ] Verify cited file paths are correct and files exist → Bad citations → **MAJOR ISSUE**
@@ -122,6 +124,7 @@
 - [ ] Architecture patterns and constraints
 - [ ] References (with citations)
 - [ ] Project Structure Notes (if unified-project-structure.md exists)
+- [ ] Team Standards Compliance (if team-standards.md exists)
 - [ ] Learnings from Previous Story (if previous story has content)
 - [ ] Missing required subsections → **MAJOR ISSUE**
 
@@ -221,11 +224,12 @@ Outcome: {{outcome}} (Critical: {{critical_count}}, Major: {{major_count}}, Mino
 **Validation runs in fresh context and checks:**
 
 1. ✅ Previous story continuity captured (files, notes, **unresolved review items**)
-2. ✅ All relevant source docs discovered and cited
+2. ✅ All relevant source docs discovered and cited (including team-standards.md)
 3. ✅ ACs match tech spec/epics exactly
-4. ✅ Tasks cover all ACs with testing
+4. ✅ Tasks cover all ACs with testing (per Testing Priority Matrix)
 5. ✅ Dev Notes have specific guidance with citations (not generic)
 6. ✅ Structure and metadata complete
+7. ✅ Team Standards Compliance section filled (testing priority, DoD, code review checklist)
 
 **Severity Levels:**
 

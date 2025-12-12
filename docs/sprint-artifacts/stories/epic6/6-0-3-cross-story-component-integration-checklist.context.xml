@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 6-0.3 Cross-Story Component Integration Checklist
+  Generated: 2025-12-10
+  Source: Epic 5 Retrospective Action Item #3
+
+  This context file provides all technical information needed to implement
+  process improvements preventing duplicate component implementations.
+-->
+<story-context story-id="6-0-3" title="Cross-Story Component Integration Checklist">
+
+  <meta>
+    <generated>2025-12-10</generated>
+    <story-file>docs/sprint-artifacts/stories/epic6/6-0-3-cross-story-component-integration-checklist.md</story-file>
+    <epic>Epic 6 (Infrastructure Stories)</epic>
+    <priority>MEDIUM</priority>
+    <source>Epic 5 Retrospective - AnnualDashboard had duplicate LocationBreakdownSection</source>
+  </meta>
+
+  <problem-description>
+    <what-happened>
+      During Epic 5, Story 5-2 created an internal LocationBreakdownSection component
+      inside AnnualDashboard.tsx (107 lines). Later, Story 5-5 created a shared
+      LocationBreakdownPanel component with a horizontal bar chart. However, the
+      AnnualDashboard was not updated to use the shared component, resulting in:
+      - Duplicate code (107 lines)
+      - Inconsistent UI (bar chart only appeared in some views)
+      - Bug discovered during Story 5-9 deployment testing
+    </what-happened>
+    <root-cause>
+      - Story 5-2 was implemented BEFORE Story 5-5
+      - No checklist item to "update existing consumers" when creating shared components
+      - Code review for Story 5-5 focused on new component, not existing duplicates
+    </root-cause>
+    <fix-commit>5f03c9d</fix-commit>
+  </problem-description>
+
+  <existing-story-template>
+    <file>docs/sprint-artifacts/templates/epic-planning-checklist.md</file>
+    <description>
+      Epic planning checklist covering 5 story types. Does NOT currently
+      include component reuse checks. This story should update/extend it.
+    </description>
+    <line-count>439</line-count>
+  </existing-story-template>
+
+  <contributing-md>
+    <file>CONTRIBUTING.md</file>
+    <sections>
+      <section name="Definition of Done" start-line="83">
+        Contains code implementation and testing requirements.
+        Does NOT currently include component duplication check.
+      </section>
+      <section name="Pre-Review Checklist" start-line="10">
+        Mentioned but not detailed in first 200 lines.
+        Should be updated with component integration check.
+      </section>
+      <section name="Code Review Process" start-line="13">
+        Mentioned but not detailed in first 200 lines.
+        Should be updated with component duplication check.
+      </section>
+    </sections>
+  </contributing-md>
+
+  <existing-shared-components>
+    <directory>frontend/src/components/dashboard/</directory>
+    <count>23</count>
+    <components>
+      <component file="AnnualDashboard.tsx">Main annual view container</component>
+      <component file="MonthlyDashboard.tsx">Monthly drill-down view</component>
+      <component file="MonthlyCard.tsx">Card showing monthly summary with click-to-drill</component>
+      <component file="DashboardSummaryCard.tsx">Summary metric card</component>
+      <component file="DailyRevenueChart.tsx">Recharts line chart for daily data</component>
+      <component file="TopProductsTable.tsx">Table showing top products</component>
+      <component file="LocationBreakdownPanel.tsx">Multi-location comparison with bar chart</component>
+      <component file="LocationCard.tsx">Individual location card with rank badge</component>
+      <component file="LocationComparisonChart.tsx">Horizontal bar chart for locations</component>
+      <component file="TimeNavigationTabs.tsx">Annual/Monthly view tabs</component>
+      <component file="YearSelector.tsx">Year dropdown selector</component>
+      <component file="MonthSelector.tsx">Month dropdown selector</component>
+      <component file="PeriodNavigationArrows.tsx">Arrow navigation between periods</component>
+      <component file="DashboardNavigationBar.tsx">Combined navigation bar</component>
+      <component file="DashboardBreadcrumb.tsx">Breadcrumb navigation</component>
+      <component file="QuickActionsMenu.tsx">Quick actions dropdown</component>
+      <component file="EmptyStateWelcome.tsx">Welcome screen for new users</component>
+      <component file="EmptyPeriod.tsx">Empty state for periods without data</component>
+      <component file="ErrorDisplay.tsx">Error state with retry button</component>
+      <component file="DashboardSkeleton.tsx">Loading skeleton</component>
+      <component file="OfflineIndicator.tsx">Offline status indicator</component>
+      <component file="StaleDataIndicator.tsx">Stale data warning</component>
+      <component file="DemoBanner.tsx">Demo mode indicator banner</component>
+    </components>
+  </existing-shared-components>
+
+  <proposed-story-template-addition>
+    <location>Add to story template or create new section in existing templates</location>
+    <content><![CDATA[
+## Pre-Development Checklist
+
+### Component Reuse Check
+
+Before creating new components:
+
+- [ ] Searched `src/components/` for similar functionality
+- [ ] Searched codebase for similar patterns: `grep -r "[ComponentName]" src/`
+- [ ] Checked [Shared Components Inventory](../../docs/frontend/shared-components.md)
+- [ ] Identified existing components that could be extended: _______________
+- [ ] Reason for creating new component (if applicable): _______________
+
+### If Creating Shared Component
+
+- [ ] Listed existing implementations that should be updated: _______________
+- [ ] Added task to update existing consumers
+- [ ] Will update shared components inventory after implementation
+]]></content>
+  </proposed-story-template-addition>
+
+  <proposed-code-review-addition>
+    <location>CONTRIBUTING.md - Code Review section or Pre-Review Checklist</location>
+    <content><![CDATA[
+## Component Integration Check
+
+During code review, verify:
+
+- [ ] **No Duplication:** PR does not introduce components that duplicate existing functionality
+  - Searched for similar components in `src/components/`
+  - Checked shared components inventory
+- [ ] **Consumer Updates:** If a shared component was created, existing consumers were updated
+  - Listed in PR description which files were updated
+  - Or documented why existing consumers don't need updating
+- [ ] **Inventory Updated:** New shared components are documented in inventory
+]]></content>
+  </proposed-code-review-addition>
+
+  <shared-components-inventory-template>
+    <file-path>docs/frontend/shared-components.md</file-path>
+    <template><![CDATA[
+# Shared Components Inventory
+
+This document catalogs all shared React components in the MasMeCrece frontend.
+Use this inventory to find existing components before creating new ones.
+
+**Last Updated:** 2025-12-10
+**Source:** Epic 5 Retrospective Action Item #3
+
+---
+
+## How to Use This Inventory
+
+1. **Before creating a new component:** Search this document for similar functionality
+2. **After creating a shared component:** Add it to this inventory
+3. **During code review:** Verify new components are documented here
+
+---
+
+## Dashboard Components
+
+### LocationBreakdownPanel
+- **Purpose:** Display multi-location comparison with horizontal bar chart and cards
+- **Location:** `src/components/dashboard/LocationBreakdownPanel.tsx`
+- **Props:**
+  - `locations: LocationMetrics[]` - Array of location data
+  - `selectedLocationId?: number` - Currently selected location
+  - `onLocationSelect?: (id: number) => void` - Click handler
+  - `showChart?: boolean` - Whether to show bar chart
+- **Consumers:**
+  - `src/components/dashboard/AnnualDashboard.tsx`
+  - `src/components/dashboard/MonthlyDashboard.tsx`
+  - `src/pages/Dashboard.tsx`
+
+### LocationCard
+- **Purpose:** Individual location card with rank badge and revenue percentage
+- **Location:** `src/components/dashboard/LocationCard.tsx`
+- **Props:**
+  - `location: LocationMetrics` - Location data
+  - `rank: number` - Ranking (1, 2, 3, etc.)
+  - `revenuePct: number` - Percentage of total revenue
+  - `isSelected?: boolean` - Selected state
+  - `onClick?: () => void` - Click handler
+- **Consumers:**
+  - `src/components/dashboard/LocationBreakdownPanel.tsx`
+
+### LocationComparisonChart
+- **Purpose:** Horizontal bar chart comparing location revenues
+- **Location:** `src/components/dashboard/LocationComparisonChart.tsx`
+- **Props:**
+  - `locations: LocationMetrics[]` - Location data
+  - `onLocationClick?: (id: number) => void` - Bar click handler
+- **Consumers:**
+  - `src/components/dashboard/LocationBreakdownPanel.tsx`
+
+### MonthlyCard
+- **Purpose:** Card showing monthly summary with hover prefetch and click-to-drill
+- **Location:** `src/components/dashboard/MonthlyCard.tsx`
+- **Props:**
+  - `month: MonthlyCardData` - Monthly data
+  - `onClick?: () => void` - Click handler
+  - `onHover?: () => void` - Hover handler for prefetch
+- **Consumers:**
+  - `src/components/dashboard/AnnualDashboard.tsx`
+
+### DashboardSummaryCard
+- **Purpose:** Summary metric card with label, value, and optional trend
+- **Location:** `src/components/dashboard/DashboardSummaryCard.tsx`
+- **Props:**
+  - `label: string` - Metric label
+  - `value: string` - Formatted value
+  - `trend?: number` - Percentage change
+- **Consumers:**
+  - `src/components/dashboard/AnnualDashboard.tsx`
+  - `src/components/dashboard/MonthlyDashboard.tsx`
+
+---
+
+## Navigation Components
+
+### TimeNavigationTabs
+- **Purpose:** Tabs for switching between Annual and Monthly views
+- **Location:** `src/components/dashboard/TimeNavigationTabs.tsx`
+- **Consumers:**
+  - `src/components/dashboard/DashboardNavigationBar.tsx`
+
+### YearSelector
+- **Purpose:** Dropdown for selecting year
+- **Location:** `src/components/dashboard/YearSelector.tsx`
+- **Consumers:**
+  - `src/components/dashboard/DashboardNavigationBar.tsx`
+
+### MonthSelector
+- **Purpose:** Dropdown for selecting month
+- **Location:** `src/components/dashboard/MonthSelector.tsx`
+- **Consumers:**
+  - `src/components/dashboard/DashboardNavigationBar.tsx`
+
+### PeriodNavigationArrows
+- **Purpose:** Arrow buttons for prev/next period navigation
+- **Location:** `src/components/dashboard/PeriodNavigationArrows.tsx`
+- **Consumers:**
+  - `src/components/dashboard/DashboardNavigationBar.tsx`
+
+### DashboardBreadcrumb
+- **Purpose:** Breadcrumb showing current navigation path
+- **Location:** `src/components/dashboard/DashboardBreadcrumb.tsx`
+- **Consumers:**
+  - `src/pages/Dashboard.tsx`
+
+---
+
+## Empty/Error State Components
+
+### EmptyStateWelcome
+- **Purpose:** Welcome screen for users with no data
+- **Location:** `src/components/dashboard/EmptyStateWelcome.tsx`
+- **Consumers:**
+  - `src/pages/Dashboard.tsx`
+
+### EmptyPeriod
+- **Purpose:** Empty state for periods without data
+- **Location:** `src/components/dashboard/EmptyPeriod.tsx`
+- **Consumers:**
+  - `src/components/dashboard/AnnualDashboard.tsx`
+  - `src/components/dashboard/MonthlyDashboard.tsx`
+
+### ErrorDisplay
+- **Purpose:** Error state with retry button
+- **Location:** `src/components/dashboard/ErrorDisplay.tsx`
+- **Consumers:**
+  - `src/pages/Dashboard.tsx`
+
+### DashboardSkeleton
+- **Purpose:** Loading skeleton matching dashboard layout
+- **Location:** `src/components/dashboard/DashboardSkeleton.tsx`
+- **Consumers:**
+  - `src/pages/Dashboard.tsx`
+
+---
+
+## Chart Components
+
+### DailyRevenueChart
+- **Purpose:** Line chart showing daily revenue over a month
+- **Location:** `src/components/dashboard/DailyRevenueChart.tsx`
+- **Library:** Recharts
+- **Consumers:**
+  - `src/components/dashboard/MonthlyDashboard.tsx`
+
+### TopProductsTable
+- **Purpose:** Table showing top products by revenue
+- **Location:** `src/components/dashboard/TopProductsTable.tsx`
+- **Consumers:**
+  - `src/components/dashboard/MonthlyDashboard.tsx`
+
+---
+
+## Status Indicators
+
+### OfflineIndicator
+- **Purpose:** Banner showing offline status
+- **Location:** `src/components/dashboard/OfflineIndicator.tsx`
+- **Consumers:**
+  - `src/pages/Dashboard.tsx`
+
+### StaleDataIndicator
+- **Purpose:** Warning when data is older than threshold
+- **Location:** `src/components/dashboard/StaleDataIndicator.tsx`
+- **Consumers:**
+  - `src/pages/Dashboard.tsx`
+
+### DemoBanner
+- **Purpose:** Banner indicating demo mode
+- **Location:** `src/components/dashboard/DemoBanner.tsx`
+- **Consumers:**
+  - `src/pages/Dashboard.tsx`
+
+---
+
+## Adding New Components
+
+When adding a new shared component:
+
+1. Create the component in appropriate directory under `src/components/`
+2. Add tests in `__tests__/` subdirectory
+3. **Add entry to this inventory** with:
+   - Purpose
+   - Location
+   - Props
+   - Consumers (files that import it)
+4. Update existing consumers if the component replaces inline implementations
+5. Update code review PR description to reference this inventory
+]]></template>
+  </shared-components-inventory-template>
+
+  <search-guidance>
+    <title>Finding Existing Components</title>
+    <patterns>
+      <pattern name="grep-component-name">
+        grep -r "LocationBreakdown" src/components/
+      </pattern>
+      <pattern name="grep-functionality">
+        grep -r "location" src/components/ --include="*.tsx" | grep -i "function\|const.*="
+      </pattern>
+      <pattern name="find-all-components">
+        find src/components -name "*.tsx" | head -20
+      </pattern>
+      <pattern name="find-imports">
+        grep -r "import.*LocationBreakdownPanel" src/
+      </pattern>
+    </patterns>
+  </search-guidance>
+
+  <decision-tree>
+    <title>When to Reuse vs Create New Component</title>
+    <flow><![CDATA[
+Do you need a component that displays X?
+│
+├─ YES: Search for existing components
+│   │
+│   ├─ Found similar component?
+│   │   │
+│   │   ├─ YES: Can you extend it?
+│   │   │   │
+│   │   │   ├─ YES: Extend existing component
+│   │   │   │   - Add new props if needed
+│   │   │   │   - Update existing consumers if API changes
+│   │   │   │
+│   │   │   └─ NO: Document why in story, create new
+│   │   │
+│   │   └─ NO: Create new shared component
+│   │       - Document in inventory
+│   │       - Check for existing implementations to replace
+│   │
+│   └─ Not found: Create new shared component
+│       - Document in inventory
+│
+└─ NO: No component needed
+]]></flow>
+  </decision-tree>
+
+  <epic-5-example>
+    <title>Example from Epic 5 (What Should Have Happened)</title>
+    <story-5-2>
+      Created internal LocationBreakdownSection (107 lines) inside AnnualDashboard.tsx
+    </story-5-2>
+    <story-5-5>
+      Created shared LocationBreakdownPanel with horizontal bar chart.
+      SHOULD have included task: "Update AnnualDashboard.tsx to use LocationBreakdownPanel"
+    </story-5-5>
+    <story-5-9>
+      Bug discovered: AnnualDashboard wasn't using shared component.
+      Fix applied in commit 5f03c9d.
+    </story-5-9>
+    <lesson>
+      When creating shared components, add task to identify and update existing implementations.
+    </lesson>
+  </epic-5-example>
+
+  <deliverables>
+    <deliverable id="1">
+      <name>Updated Story Template</name>
+      <location>docs/sprint-artifacts/templates/</location>
+      <description>Add "Component Reuse Check" section</description>
+    </deliverable>
+    <deliverable id="2">
+      <name>Updated Code Review Checklist</name>
+      <location>CONTRIBUTING.md</location>
+      <description>Add "Component Integration Check" to review process</description>
+    </deliverable>
+    <deliverable id="3">
+      <name>Shared Components Inventory</name>
+      <location>docs/frontend/shared-components.md</location>
+      <description>Catalog of all shared components with consumers</description>
+    </deliverable>
+    <deliverable id="4">
+      <name>Search Guidance</name>
+      <location>Include in inventory document</location>
+      <description>How to search for existing components</description>
+    </deliverable>
+  </deliverables>
+
+  <references>
+    <reference type="retrospective">docs/sprint-artifacts/retrospectives/epic-5-retro-2025-12-10.md</reference>
+    <reference type="story-5-5">docs/sprint-artifacts/stories/epic5/5-5-location-breakdown-panel-multi-location-support.md</reference>
+    <reference type="story-5-9">docs/sprint-artifacts/stories/epic5/5-9-epic-5-deployment-and-verification.md</reference>
+    <reference type="contributing">CONTRIBUTING.md</reference>
+    <reference type="epic-planning-checklist">docs/sprint-artifacts/templates/epic-planning-checklist.md</reference>
+  </references>
+
+</story-context>

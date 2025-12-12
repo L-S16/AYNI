@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 6-1 Performance Index Calculation Engine
+  Generated: 2025-12-11
+  Epic: 6 - Performance Index & Gamification
+
+  This context file provides all relevant code references and patterns
+  for implementing the Performance Index calculation engine.
+-->
+<story-context>
+  <story-metadata>
+    <id>6-1</id>
+    <title>Performance Index Calculation Engine</title>
+    <epic>6</epic>
+    <type>backend</type>
+    <status>ready-for-dev</status>
+    <estimated-complexity>HIGH</estimated-complexity>
+  </story-metadata>
+
+  <prd-requirements>
+    <requirement id="FR5.1">Performance Index calculation: (Company Revenue / Sector Average) × 100</requirement>
+    <requirement id="FR5.2">Nightly score updates after aggregation pipeline completes</requirement>
+    <requirement id="FR5.3">Historical score storage for trend analysis</requirement>
+    <requirement id="NFR2.24">k-anonymity with k=10 (minimum 10 companies per sector)</requirement>
+  </prd-requirements>
+
+  <acceptance-criteria>
+    <ac id="AC1">Sector averages calculated nightly with k-anonymity (skip sectors &lt; 10 companies)</ac>
+    <ac id="AC2">Company scores calculated using (revenue / sector_avg) × 100</ac>
+    <ac id="AC3">Tier assignment: Elite ≥90, Strong ≥75, Average ≥50, Needs Improvement &lt;50</ac>
+    <ac id="AC4">Graceful degradation when sector has insufficient companies</ac>
+    <ac id="AC5">Cache invalidation after score calculation</ac>
+  </acceptance-criteria>
+
+  <existing-patterns>
+    <!-- Database Models Pattern (from models.py) -->
+    <pattern name="SQLModel-with-RLS">
+      <description>Use SQLModel with RLS policy for tenant isolation</description>
+      <example>
+        <![CDATA[
+class PerformanceScore(SQLModel, table=True):
+    __tablename__ = "performance_scores"
+
+    id: int | None = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="companies.id", nullable=False, ondelete="CASCADE", index=True)
+    # ... fields ...
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+-- RLS policy pattern (in migration):
+ALTER TABLE performance_scores ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation_policy ON performance_scores
+    USING (company_id = current_setting('app.current_tenant', TRUE)::INTEGER);
+        ]]>
+      </example>
+      <source>backend/app/models.py:15-80</source>
+    </pattern>
+
+    <!-- Celery Task Pattern (from celery_app.py) -->
+    <pattern name="Celery-Beat-Schedule">
+      <description>Add nightly task to Celery Beat schedule at 3 AM UTC</description>
+      <example>
+        <![CDATA[
+# In celery_app.py beat_schedule:
+"calculate-performance-scores": {
+    "task": "app.workers.tasks.calculate_performance_scores",
+    "schedule": crontab(hour=3, minute=15),  # After aggregation (3 AM)
+},
+        ]]>
+      </example>
+      <source>backend/app/workers/celery_app.py:51-69</source>
+    </pattern>
+
+    <!-- Service Pattern (from analytics.py) -->
+    <pattern name="Analytics-Service">
+      <description>Service with async session, RLS, and Redis caching</description>
+      <example>
+        <![CDATA[
+async def get_performance_index(
+    session: AsyncSession,
+    company_id: int,
+    tenant_id: int,
+    location_id: int | None = None,
+    skip_cache: bool = False,
+) -> tuple[PerformanceIndexData, bool]:
+    # Generate cache key
+    cache_key = f"performance_index:{company_id}:{location_id or 'all'}"
+
+    # Check cache first
+    if not skip_cache:
+        cached_data = await DashboardCacheService.get(cache_key)
+        if cached_data:
+            return PerformanceIndexData(**cached_data), True
+
+    # Query database with RLS context
+    # ...
+        ]]>
+      </example>
+      <source>backend/app/services/analytics.py:323-369</source>
+    </pattern>
+
+    <!-- Pydantic Schema Pattern (from analytics.py schemas) -->
+    <pattern name="Pydantic-Schema-With-Examples">
+      <description>Schema with ConfigDict and json_schema_extra examples</description>
+      <example>
+        <![CDATA[
+class PerformanceTier(str, Enum):
+    ELITE = "elite"
+    STRONG = "strong"
+    AVERAGE = "average"
+    NEEDS_IMPROVEMENT = "needs_improvement"
+
+class TierInfo(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "tier": "strong",
+                "label": "Por Encima del Promedio",
+                "color": "#3b82f6"
+            }
+        }
+    )
+
+    tier: PerformanceTier
+    label: str
+    color: str
+        ]]>
+      </example>
+      <source>backend/app/schemas/analytics.py:126-139</source>
+    </pattern>
+
+    <!-- Cache Invalidation Pattern -->
+    <pattern name="Cache-Invalidation">
+      <description>Invalidate dashboard cache after data changes</description>
+      <example>
+        <![CDATA[
+from app.services.cache import DashboardCacheService
+
+async def invalidate_performance_cache(company_id: int, location_id: int | None = None):
+    """Invalidate performance index cache after recalculation."""
+    cache_key = f"performance_index:{company_id}:{location_id or 'all'}"
+    await DashboardCacheService.delete(cache_key)
+        ]]>
+      </example>
+      <source>backend/app/services/cache.py</source>
+    </pattern>
+  </existing-patterns>
+
+  <files-to-create>
+    <file>
+      <path>backend/app/schemas/performance.py</path>
+      <purpose>Pydantic schemas for performance index (PerformanceTier, TierInfo, PerformanceIndexData)</purpose>
+    </file>
+    <file>
+      <path>backend/app/services/performance.py</path>
+      <purpose>PerformanceService class with get_performance_index(), tier calculation</purpose>
+    </file>
+    <file>
+      <path>backend/app/workers/tasks/performance.py</path>
+      <purpose>Celery tasks: calculate_sector_averages, calculate_performance_scores</purpose>
+    </file>
+    <file>
+      <path>backend/app/api/v1/endpoints/performance.py</path>
+      <purpose>API endpoint GET /api/v1/analytics/performance-index</purpose>
+    </file>
+    <file>
+      <path>backend/tests/services/test_performance.py</path>
+      <purpose>Unit tests for tier calculation, score formula, k-anonymity</purpose>
+    </file>
+    <file>
+      <path>backend/tests/api/test_performance_api.py</path>
+      <purpose>Integration tests for API endpoint</purpose>
+    </file>
+  </files-to-create>
+
+  <files-to-modify>
+    <file>
+      <path>backend/app/models.py</path>
+      <purpose>Add Sector, SectorAverage, PerformanceScore models</purpose>
+      <note>Follow existing SQLModel patterns with RLS</note>
+    </file>
+    <file>
+      <path>backend/app/workers/celery_app.py</path>
+      <purpose>Add beat schedule entries for nightly tasks</purpose>
+      <note>Schedule after aggregation task (3:15 AM UTC)</note>
+    </file>
+    <file>
+      <path>backend/app/api/v1/__init__.py</path>
+      <purpose>Register performance router</purpose>
+    </file>
+  </files-to-modify>
+
+  <database-schema>
+    <table name="sectors">
+      <![CDATA[
+CREATE TABLE sectors (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    name_es VARCHAR(100) NOT NULL,
+    icon VARCHAR(50),
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Seed data
+INSERT INTO sectors (name, name_es, icon) VALUES
+    ('retail', 'Retail / Comercio', 'shopping-bag'),
+    ('food_service', 'Servicio de Comida', 'utensils'),
+    ('distribution', 'Distribución', 'truck'),
+    ('professional_services', 'Servicios Profesionales', 'briefcase'),
+    ('other', 'Otros', 'grid');
+      ]]>
+    </table>
+    <table name="sector_averages">
+      <![CDATA[
+CREATE TABLE sector_averages (
+    id SERIAL PRIMARY KEY,
+    sector_id INTEGER NOT NULL REFERENCES sectors(id),
+    period_date DATE NOT NULL,
+    avg_monthly_revenue DECIMAL(15, 2) NOT NULL,
+    company_count INTEGER NOT NULL,
+    percentile_25 DECIMAL(15, 2),
+    percentile_50 DECIMAL(15, 2),
+    percentile_75 DECIMAL(15, 2),
+    created_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(sector_id, period_date)
+);
+
+CREATE INDEX idx_sector_averages_lookup ON sector_averages(sector_id, period_date DESC);
+      ]]>
+    </table>
+    <table name="performance_scores">
+      <![CDATA[
+CREATE TABLE performance_scores (
+    id SERIAL PRIMARY KEY,
+    company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    location_id INTEGER REFERENCES locations(id) ON DELETE CASCADE,
+    period_date DATE NOT NULL,
+    score DECIMAL(5, 2) NOT NULL,
+    tier VARCHAR(20) NOT NULL CHECK (tier IN ('elite', 'strong', 'average', 'needs_improvement')),
+    company_revenue DECIMAL(15, 2) NOT NULL,
+    sector_average DECIMAL(15, 2) NOT NULL,
+    sector_company_count INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(company_id, location_id, period_date)
+);
+
+-- RLS for tenant isolation
+ALTER TABLE performance_scores ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation_policy ON performance_scores
+    USING (company_id = current_setting('app.current_tenant', TRUE)::INTEGER);
+
+CREATE INDEX idx_performance_scores_company_date ON performance_scores(company_id, period_date DESC);
+      ]]>
+    </table>
+  </database-schema>
+
+  <key-algorithms>
+    <algorithm name="Score Calculation">
+      <![CDATA[
+def calculate_score(company_revenue: Decimal, sector_average: Decimal) -> Decimal:
+    """Calculate performance index score (FR5.1)."""
+    if sector_average == 0:
+        return Decimal(0)
+    return (company_revenue / sector_average) * 100
+      ]]>
+    </algorithm>
+    <algorithm name="Tier Assignment">
+      <![CDATA[
+def calculate_tier(score: Decimal) -> str:
+    """Assign tier based on score (FR5.4)."""
+    if score >= 90:
+        return "elite"
+    elif score >= 75:
+        return "strong"
+    elif score >= 50:
+        return "average"
+    else:
+        return "needs_improvement"
+      ]]>
+    </algorithm>
+    <algorithm name="k-Anonymity Filter">
+      <![CDATA[
+-- SQL with k-anonymity enforcement (k=10)
+SELECT sector_id, AVG(total_sales), COUNT(DISTINCT company_id)
+FROM aggregates_monthly am
+JOIN companies c ON am.company_id = c.id
+WHERE ...
+GROUP BY sector_id
+HAVING COUNT(DISTINCT company_id) >= 10  -- k-anonymity enforcement
+      ]]>
+    </algorithm>
+  </key-algorithms>
+
+  <dependencies>
+    <internal>
+      <dep>Epic 4: aggregates_monthly table populated</dep>
+      <dep>Epic 5: Dashboard infrastructure</dep>
+      <dep>Companies have sector_id (add column if missing)</dep>
+      <dep>Celery Beat available</dep>
+    </internal>
+    <external>
+      <dep>pytz for America/Santiago timezone</dep>
+      <dep>Redis for caching</dep>
+    </external>
+  </dependencies>
+
+  <testing-requirements>
+    <unit-tests>
+      <test>Tier assignment boundary values (49, 50, 74, 75, 89, 90)</test>
+      <test>Score calculation formula correctness</test>
+      <test>Score can exceed 100 for outperformers</test>
+      <test>k-anonymity enforcement (sectors with &lt; 10 companies skipped)</test>
+      <test>Trend calculation (up/down/flat)</test>
+    </unit-tests>
+    <integration-tests>
+      <test>Celery task execution with mock DB</test>
+      <test>API endpoint returns 200 with valid auth</test>
+      <test>Insufficient data response for small sectors</test>
+      <test>Cache invalidation after recalculation</test>
+      <test>IDOR protection (cross-tenant access blocked)</test>
+    </integration-tests>
+  </testing-requirements>
+
+  <security-considerations>
+    <item>RLS policy on performance_scores filters by company_id</item>
+    <item>sector_averages is NOT tenant-isolated (aggregated anonymous data)</item>
+    <item>k-anonymity (k=10) prevents individual company identification</item>
+    <item>Company IDs never exposed in benchmark API responses</item>
+  </security-considerations>
+</story-context>

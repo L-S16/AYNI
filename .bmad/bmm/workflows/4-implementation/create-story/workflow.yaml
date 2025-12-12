@@ -31,6 +31,7 @@ variables:
     - "{output_folder}"
   arch_docs_file_names: |
     - *architecture*.md
+    - team-standards.md
   story_title: "" # Will be elicited if not derivable
 
 default_output_file: "{story_dir}/{{story_key}}.md"

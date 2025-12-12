@@ -82,3 +82,6 @@ Thumbs.db
 !.bmad-ephemeral/stories/tech-spec-*.md
 backend/google-chrome-stable_current_amd64.deb
 frontend/playwright-report/
+
+# Windows file system alternate data streams
+*:Zone.Identifier

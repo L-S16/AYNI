@@ -65,6 +65,23 @@ from app.models import (
     UserRole,
 )
 
+# Epic 6 Models - Performance Index
+# These models are used for benchmarking test data
+EPIC6_MODELS_AVAILABLE = True
+EPIC6_MODELS_WARNING = ""
+try:
+    from app.models import (
+        Sector,
+        SectorAverage,
+        PerformanceScore,
+    )
+except ImportError as e:
+    EPIC6_MODELS_AVAILABLE = False
+    EPIC6_MODELS_WARNING = f"Epic 6 models not yet created: {e}"
+    Sector = None  # type: ignore
+    SectorAverage = None  # type: ignore
+    PerformanceScore = None  # type: ignore
+
 # Epic 4 Models - Graceful import with fallback (AC#6: handle missing models)
 # These models will be created in Epic 4 feature stories.
 # The cleanup script must work before they exist (for CI/CD compatibility).
@@ -866,6 +883,271 @@ async def trigger_sample_data_aggregation(
     )
 
 
+# ==============================================================================
+# BENCHMARK TEST DATA FOR PERFORMANCE INDEX (Epic 6)
+# ==============================================================================
+# This data enables the Performance Index KPI calculation by creating:
+# - 4 benchmark companies in the Food Service sector (total 5+ for k-anonymity)
+# - 12 months of sector averages
+# - Performance scores for Test Company A and benchmark companies
+# ==============================================================================
+
+# Benchmark company profiles for Food Service sector
+BENCHMARK_COMPANIES = [
+    {
+        "name": "Benchmark Restaurant 1",
+        "identifier": "71.111.111-1",
+        "monthly_revenue": 12_000_000,  # 12M CLP - slightly above average
+    },
+    {
+        "name": "Benchmark Restaurant 2",
+        "identifier": "72.222.222-2",
+        "monthly_revenue": 8_000_000,  # 8M CLP - below average
+    },
+    {
+        "name": "Benchmark Restaurant 3",
+        "identifier": "73.333.333-3",
+        "monthly_revenue": 15_000_000,  # 15M CLP - strong performer
+    },
+    {
+        "name": "Benchmark Restaurant 4",
+        "identifier": "74.444.444-4",
+        "monthly_revenue": 6_000_000,  # 6M CLP - needs improvement
+    },
+]
+
+
+async def seed_benchmark_data(
+    session: AsyncSession,
+    test_company_id: int,
+) -> None:
+    """
+    Seed benchmark data for Performance Index testing (Story 6-4).
+
+    Creates:
+    1. 4 benchmark companies in Food Service sector (for k≥5 anonymity)
+    2. SectorAverage records for 12 months
+    3. PerformanceScore records for Test Company A and benchmark companies
+
+    Args:
+        session: Database session
+        test_company_id: ID of Test Company A (khujta@gmail.com's company)
+    """
+    if not EPIC6_MODELS_AVAILABLE:
+        print(f"  ⚠️  Skipping benchmark data: {EPIC6_MODELS_WARNING}")
+        return
+
+    from datetime import date
+    from dateutil.relativedelta import relativedelta
+
+    print("\n🏆 Seeding benchmark data for Performance Index testing...")
+
+    # STEP 1: Get the Food Service sector (try multiple possible codes)
+    sector = None
+    for code in ["food_service", "food_test", "restaurant", "gastronomia"]:
+        result = await session.execute(select(Sector).where(Sector.code == code))
+        sector = result.scalar_one_or_none()
+        if sector:
+            break
+
+    # If no food sector found, create one
+    if not sector:
+        print("  📦 Creating Food Service sector...")
+        sector = Sector(
+            code="food_service",
+            name_es="Gastronomía",
+            name_en="Food Service",
+        )
+        session.add(sector)
+        await session.flush()
+        print(f"  ✅ Created sector: {sector.name_es} (id={sector.id})")
+    else:
+        print(f"  📊 Using sector: {sector.name_es} (id={sector.id})")
+
+    # STEP 2: Delete any existing benchmark companies and their data
+    benchmark_identifiers = [c["identifier"] for c in BENCHMARK_COMPANIES]
+
+    # First, delete performance scores for benchmark companies
+    result = await session.execute(
+        select(Company.id).where(Company.identifier.in_(benchmark_identifiers))
+    )
+    existing_benchmark_ids = [row[0] for row in result.all()]
+
+    if existing_benchmark_ids:
+        # Delete performance scores
+        result = await session.execute(
+            select(PerformanceScore).where(
+                PerformanceScore.company_id.in_(existing_benchmark_ids)
+            )
+        )
+        for score in result.scalars().all():
+            await session.delete(score)
+
+        # Delete the companies themselves
+        result = await session.execute(
+            select(Company).where(Company.identifier.in_(benchmark_identifiers))
+        )
+        for company in result.scalars().all():
+            await session.delete(company)
+        await session.flush()
+        print(
+            f"  🗑️  Cleaned up {len(existing_benchmark_ids)} existing benchmark companies"
+        )
+
+    # STEP 3: Delete any existing performance scores for Test Company A
+    result = await session.execute(
+        select(PerformanceScore).where(PerformanceScore.company_id == test_company_id)
+    )
+    for score in result.scalars().all():
+        await session.delete(score)
+    await session.flush()
+
+    # STEP 4: Delete any existing sector averages for Food Service
+    result = await session.execute(
+        select(SectorAverage).where(SectorAverage.sector_id == sector.id)
+    )
+    for avg in result.scalars().all():
+        await session.delete(avg)
+    await session.flush()
+    print("  🗑️  Cleaned up existing sector averages")
+
+    # STEP 5: Update Test Company A to use Food Service sector and opt-in
+    result = await session.execute(select(Company).where(Company.id == test_company_id))
+    test_company = result.scalar_one_or_none()
+    if test_company:
+        test_company.sector_id = sector.id
+        test_company.opt_in_benchmarking = True
+        session.add(test_company)
+        await session.flush()
+        print(f"  ✅ Updated Test Company A: sector_id={sector.id}, opt_in=True")
+
+    # STEP 6: Create a "benchmark tenant" for benchmark companies
+    # (Benchmark companies need a tenant but don't need real users)
+    benchmark_tenant = Tenant()
+    session.add(benchmark_tenant)
+    await session.flush()
+    print(f"  📁 Created benchmark tenant (id={benchmark_tenant.id})")
+
+    # STEP 7: Create benchmark companies
+    benchmark_company_ids = []
+    for company_data in BENCHMARK_COMPANIES:
+        company = Company(
+            tenant_id=benchmark_tenant.id,
+            name=company_data["name"],
+            identifier=company_data["identifier"],
+            country="CL",
+            industry="Restaurant",
+            timezone="America/Santiago",
+            currency="CLP",
+            fiscal_year_start=1,
+            sector_id=sector.id,
+            opt_in_benchmarking=True,
+            is_demo=True,  # Mark as demo data
+        )
+        session.add(company)
+        await session.flush()
+        benchmark_company_ids.append((company.id, company_data["monthly_revenue"]))
+        print(f"  ✅ Created: {company.name} (id={company.id})")
+
+    # STEP 8: Calculate sector average and create 12 months of history
+    # Test Company A revenue from sample transactions (approximate 10M CLP/month)
+    test_company_monthly_revenue = 10_000_000
+
+    # Calculate total monthly revenues for all 5 companies
+    all_revenues = [test_company_monthly_revenue] + [
+        c["monthly_revenue"] for c in BENCHMARK_COMPANIES
+    ]
+    total_revenue = sum(all_revenues)
+    avg_monthly_revenue = total_revenue / len(all_revenues)
+    companies_count = len(all_revenues)
+
+    print(
+        f"  📈 Sector average: {avg_monthly_revenue:,.0f} CLP ({companies_count} companies)"
+    )
+
+    # Create 12 months of sector averages (oldest to newest)
+    today = date.today()
+    current_month_start = date(today.year, today.month, 1)
+
+    sector_averages_created = 0
+    for i in range(12, 0, -1):  # 12 months ago to current month
+        period_month = current_month_start - relativedelta(months=i - 1)
+
+        # Slight variation to make data realistic (±5%)
+        variation = 1 + ((i % 5) - 2) * 0.02  # ±2-4% variation
+        adjusted_avg = avg_monthly_revenue * variation
+        adjusted_total = total_revenue * variation
+
+        sector_avg = SectorAverage(
+            sector_id=sector.id,
+            period_month=period_month,
+            avg_monthly_revenue=adjusted_avg,
+            companies_in_calculation=companies_count,
+            total_revenue_sum=adjusted_total,
+        )
+        session.add(sector_avg)
+        sector_averages_created += 1
+
+    await session.flush()
+    print(f"  ✅ Created {sector_averages_created} sector average records (12 months)")
+
+    # STEP 9: Create performance scores for all 5 companies (12 months each)
+    # Tier thresholds match PerformanceTier enum: top_10 (90+), top_25 (75-89), top_50 (50-74), rest (<50)
+    def get_tier(score: float) -> str:
+        if score >= 90:
+            return "top_10"
+        elif score >= 75:
+            return "top_25"
+        elif score >= 50:
+            return "top_50"
+        else:
+            return "rest"
+
+    scores_created = 0
+    all_companies = [
+        (test_company_id, test_company_monthly_revenue)
+    ] + benchmark_company_ids
+
+    for company_id, monthly_revenue in all_companies:
+        for i in range(12, 0, -1):
+            period_month = current_month_start - relativedelta(months=i - 1)
+
+            # Slight variation in company revenue (±10%)
+            variation = 1 + ((i + company_id) % 7 - 3) * 0.03
+            company_revenue = monthly_revenue * variation
+
+            # Get the sector avg for this period
+            sector_avg_variation = 1 + ((i % 5) - 2) * 0.02
+            period_sector_avg = avg_monthly_revenue * sector_avg_variation
+
+            # Calculate score: (company_avg / sector_avg) * 100
+            score = (company_revenue / period_sector_avg) * 100
+            tier = get_tier(score)
+
+            perf_score = PerformanceScore(
+                company_id=company_id,
+                sector_id=sector.id,
+                period_month=period_month,
+                company_avg_revenue=company_revenue,
+                sector_avg_revenue=period_sector_avg,
+                score=score,
+                companies_in_sector=companies_count,
+                tier=tier,
+            )
+            session.add(perf_score)
+            scores_created += 1
+
+    await session.flush()
+    await session.commit()
+
+    # Summary
+    test_score = (test_company_monthly_revenue / avg_monthly_revenue) * 100
+    test_tier = get_tier(test_score)
+    print(f"  ✅ Created {scores_created} performance score records")
+    print(f"  🎯 Test Company A: score={test_score:.1f}, tier={test_tier}")
+    print("  ✅ Benchmark data seeding complete!")
+
+
 async def reset_test_users_to_baseline(session: AsyncSession) -> None:
     """
     Reset test users (khujta@gmail.com, brownbullforest@gmail.com) to baseline state.
@@ -1242,6 +1524,13 @@ async def reset_test_users_to_baseline(session: AsyncSession) -> None:
             session,
             created_locations["khujta@gmail.com"]["company_id"],
             created_locations["khujta@gmail.com"]["location_ids"],
+        )
+
+    # STEP 4: Seed benchmark data for Performance Index testing (Epic 6)
+    if created_locations.get("khujta@gmail.com"):
+        await seed_benchmark_data(
+            session,
+            created_locations["khujta@gmail.com"]["company_id"],
         )
 
     print("  ✅ Test users baseline reset complete!")

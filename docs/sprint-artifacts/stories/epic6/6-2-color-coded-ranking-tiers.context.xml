@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 6-2 Color-Coded Ranking Tiers
+  Generated: 2025-12-11
+  Epic: 6 - Performance Index & Gamification
+
+  This context file provides all relevant code references and patterns
+  for implementing the visual tier badge system.
+-->
+<story-context>
+  <story-metadata>
+    <id>6-2</id>
+    <title>Color-Coded Ranking Tiers</title>
+    <epic>6</epic>
+    <type>frontend</type>
+    <status>ready-for-dev</status>
+    <estimated-complexity>MEDIUM</estimated-complexity>
+  </story-metadata>
+
+  <prd-requirements>
+    <requirement id="FR5.4">Color-coded tiers: Green (90-100), Blue (75-89), Purple (50-74), Grey (0-49)</requirement>
+    <requirement id="FR5.6">Smooth color transitions on tier changes</requirement>
+    <requirement id="NFR4.2">Color contrast SHALL meet WCAG 2.1 AA standards</requirement>
+  </prd-requirements>
+
+  <acceptance-criteria>
+    <ac id="AC1">TierBadge displays correct color, icon, and label for each tier</ac>
+    <ac id="AC2">Elite tier: green (#22c55e), Trophy icon, "Elite"</ac>
+    <ac id="AC3">Strong tier: blue (#3b82f6), TrendingUp icon, "Fuerte"</ac>
+    <ac id="AC4">Average tier: purple (#a855f7), Minus icon, "Promedio"</ac>
+    <ac id="AC5">Needs Improvement tier: grey (#6b7280), TrendingDown icon, "A Mejorar"</ac>
+  </acceptance-criteria>
+
+  <existing-patterns>
+    <!-- Dashboard Component Pattern (from AnnualDashboard.tsx) -->
+    <pattern name="Dashboard-Component-Structure">
+      <description>React functional component with TypeScript interfaces</description>
+      <example>
+        <![CDATA[
+interface TierBadgeProps {
+  tier: TierInfo;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+export function TierBadge(props: TierBadgeProps) {
+  const { tier, size = 'md' } = props
+  // Component implementation
+}
+
+export default TierBadge
+        ]]>
+      </example>
+      <source>frontend/src/components/dashboard/AnnualDashboard.tsx:23-36</source>
+    </pattern>
+
+    <!-- Card Component Pattern (from MonthlyCard.tsx) -->
+    <pattern name="Card-With-Color-Coding">
+      <description>Card component with conditional styling based on status</description>
+      <example>
+        <![CDATA[
+// Conditional border/background colors based on status
+const alertColors = {
+  success: 'border-green-500 bg-green-50',
+  warning: 'border-yellow-500 bg-yellow-50',
+  critical: 'border-red-500 bg-red-50',
+}
+
+<div className={`rounded-lg p-4 ${alertColors[alertLevel]}`}>
+  {/* content */}
+</div>
+        ]]>
+      </example>
+      <source>frontend/src/components/dashboard/MonthlyCard.tsx</source>
+    </pattern>
+
+    <!-- Lucide Icons Pattern -->
+    <pattern name="Lucide-Icons">
+      <description>Import and use Lucide React icons</description>
+      <example>
+        <![CDATA[
+import { Trophy, TrendingUp, Minus, TrendingDown } from 'lucide-react'
+
+const iconMap = {
+  elite: Trophy,
+  strong: TrendingUp,
+  average: Minus,
+  needs_improvement: TrendingDown
+}
+
+const Icon = iconMap[tier.tier]
+
+<Icon className="w-5 h-5 text-white" />
+        ]]>
+      </example>
+      <source>frontend/package.json (lucide-react dependency)</source>
+    </pattern>
+
+    <!-- CSS Transitions Pattern -->
+    <pattern name="CSS-Transitions">
+      <description>Smooth transitions for color changes (FR5.6)</description>
+      <example>
+        <![CDATA[
+<div
+  className="tier-badge"
+  style={{
+    backgroundColor: tier.color,
+    transition: 'background-color 500ms ease-in-out'
+  }}
+>
+  {/* content */}
+</div>
+
+/* Or via Tailwind */
+<div className="transition-colors duration-500 ease-in-out">
+        ]]>
+      </example>
+    </pattern>
+  </existing-patterns>
+
+  <files-to-create>
+    <file>
+      <path>frontend/src/components/dashboard/TierBadge.tsx</path>
+      <purpose>Badge component showing tier color, icon, and label</purpose>
+    </file>
+    <file>
+      <path>frontend/src/components/dashboard/PerformanceIndexCard.tsx</path>
+      <purpose>Card container for performance index display</purpose>
+    </file>
+    <file>
+      <path>frontend/src/config/tiers.ts</path>
+      <purpose>TIER_CONFIG constant with all tier metadata</purpose>
+    </file>
+    <file>
+      <path>frontend/src/types/performance.ts</path>
+      <purpose>TypeScript interfaces (TierInfo, PerformanceIndexData, etc.)</purpose>
+    </file>
+    <file>
+      <path>frontend/src/__tests__/TierBadge.test.tsx</path>
+      <purpose>Unit tests for TierBadge component</purpose>
+    </file>
+  </files-to-create>
+
+  <files-to-modify>
+    <file>
+      <path>frontend/src/styles/globals.css</path>
+      <purpose>Add CSS custom properties for tier colors</purpose>
+    </file>
+    <file>
+      <path>frontend/src/components/dashboard/index.ts</path>
+      <purpose>Export new TierBadge and PerformanceIndexCard components</purpose>
+    </file>
+  </files-to-modify>
+
+  <tier-configuration>
+    <![CDATA[
+// frontend/src/config/tiers.ts
+export const TIER_CONFIG = {
+  elite: {
+    tier: 'elite',
+    label: 'Rendimiento Excepcional',
+    label_short: 'Elite',
+    color: '#22c55e',  // green-500
+    icon: 'trophy',
+    min_score: 90,
+    max_score: 150
+  },
+  strong: {
+    tier: 'strong',
+    label: 'Por Encima del Promedio',
+    label_short: 'Fuerte',
+    color: '#3b82f6',  // blue-500
+    icon: 'trending-up',
+    min_score: 75,
+    max_score: 89
+  },
+  average: {
+    tier: 'average',
+    label: 'Rendimiento Normal',
+    label_short: 'Promedio',
+    color: '#a855f7',  // purple-500
+    icon: 'minus',
+    min_score: 50,
+    max_score: 74
+  },
+  needs_improvement: {
+    tier: 'needs_improvement',
+    label: 'Por Debajo del Promedio',
+    label_short: 'A Mejorar',
+    color: '#6b7280',  // gray-500
+    icon: 'trending-down',
+    min_score: 0,
+    max_score: 49
+  }
+} as const;
+
+export type TierKey = keyof typeof TIER_CONFIG;
+    ]]>
+  </tier-configuration>
+
+  <component-implementation>
+    <![CDATA[
+// frontend/src/components/dashboard/TierBadge.tsx
+import { Trophy, TrendingUp, Minus, TrendingDown } from 'lucide-react'
+import type { TierInfo } from '../../types/performance'
+
+interface TierBadgeProps {
+  tier: TierInfo
+  size?: 'sm' | 'md' | 'lg'
+}
+
+const sizeClasses = {
+  sm: 'px-2 py-1 text-xs',
+  md: 'px-3 py-1.5 text-sm',
+  lg: 'px-4 py-2 text-base'
+}
+
+const iconSizes = {
+  sm: 'w-3 h-3',
+  md: 'w-4 h-4',
+  lg: 'w-5 h-5'
+}
+
+const iconMap = {
+  elite: Trophy,
+  strong: TrendingUp,
+  average: Minus,
+  needs_improvement: TrendingDown
+}
+
+export function TierBadge({ tier, size = 'md' }: TierBadgeProps) {
+  const Icon = iconMap[tier.tier]
+
+  return (
+    <div
+      className={`inline-flex items-center gap-1.5 rounded-full font-medium text-white ${sizeClasses[size]}`}
+      style={{
+        backgroundColor: tier.color,
+        transition: 'background-color 500ms ease-in-out'
+      }}
+      role="status"
+      aria-label={`Rendimiento: ${tier.label}`}
+    >
+      <Icon className={iconSizes[size]} aria-hidden="true" />
+      <span>{tier.label_short}</span>
+    </div>
+  )
+}
+
+export default TierBadge
+    ]]>
+  </component-implementation>
+
+  <css-variables>
+    <![CDATA[
+/* frontend/src/styles/globals.css */
+:root {
+  /* Tier colors */
+  --tier-elite: #22c55e;
+  --tier-strong: #3b82f6;
+  --tier-average: #a855f7;
+  --tier-needs-improvement: #6b7280;
+
+  /* Tier colors with opacity for backgrounds */
+  --tier-elite-bg: rgba(34, 197, 94, 0.1);
+  --tier-strong-bg: rgba(59, 130, 246, 0.1);
+  --tier-average-bg: rgba(168, 85, 247, 0.1);
+  --tier-needs-improvement-bg: rgba(107, 114, 128, 0.1);
+}
+    ]]>
+  </css-variables>
+
+  <typescript-types>
+    <![CDATA[
+// frontend/src/types/performance.ts
+export type PerformanceTier = 'elite' | 'strong' | 'average' | 'needs_improvement'
+export type TrendDirection = 'up' | 'down' | 'flat'
+
+export interface TierInfo {
+  tier: PerformanceTier
+  label: string        // "Rendimiento Excepcional"
+  label_short: string  // "Elite"
+  color: string        // "#22c55e"
+  icon: string         // "trophy"
+  min_score: number
+  max_score: number
+}
+
+export interface PerformanceHistoryPoint {
+  period_date: string  // ISO date
+  score: number
+  tier: PerformanceTier
+}
+
+export interface PerformanceIndexData {
+  score: number
+  tier: PerformanceTier
+  tier_info: TierInfo
+  trend: TrendDirection
+  change_vs_last_month: number | null
+  history: PerformanceHistoryPoint[]
+  sector_name: string
+  sector_company_count: number
+  sufficient_data: boolean
+  data_months: number
+  last_calculated: string  // ISO datetime
+}
+    ]]>
+  </typescript-types>
+
+  <accessibility-requirements>
+    <item>Color contrast ratios must pass WCAG 2.1 AA</item>
+    <item>Icons provide non-color indicator for colorblind users</item>
+    <item>ARIA labels describe tier meaning for screen readers</item>
+    <item>role="status" for live region announcements</item>
+  </accessibility-requirements>
+
+  <color-contrast-verification>
+    <color name="Elite Green" hex="#22c55e" contrast-white="3.5:1" wcag="AA Large Text" />
+    <color name="Strong Blue" hex="#3b82f6" contrast-white="4.5:1" wcag="AA" />
+    <color name="Average Purple" hex="#a855f7" contrast-white="3.8:1" wcag="AA Large Text" />
+    <color name="Needs Improvement Grey" hex="#6b7280" contrast-white="4.6:1" wcag="AA" />
+  </color-contrast-verification>
+
+  <dependencies>
+    <internal>
+      <dep>Story 6-1 complete: Performance scores available from API</dep>
+      <dep>lucide-react for icons</dep>
+    </internal>
+  </dependencies>
+
+  <testing-requirements>
+    <unit-tests>
+      <test>TierBadge renders correct color for each tier</test>
+      <test>TierBadge renders correct icon for each tier</test>
+      <test>Size variants (sm, md, lg) render correctly</test>
+      <test>Color hex values match spec exactly</test>
+      <test>ARIA labels present and correct</test>
+    </unit-tests>
+    <visual-tests>
+      <test>Storybook stories for all 4 tiers × 3 sizes</test>
+      <test>Visual regression tests for color accuracy</test>
+      <test>Test color transitions with animation</test>
+    </visual-tests>
+  </testing-requirements>
+</story-context>

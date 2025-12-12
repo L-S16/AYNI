@@ -558,3 +558,277 @@ class MonthlyDashboardApiResponse(BaseModel):
     status: str = "success"
     data: MonthlyDashboardResponse
     message: str | None = None
+
+
+# =============================================================================
+# Story 6-1: Performance Index Schemas
+# =============================================================================
+
+
+class PerformanceTier(str, Enum):
+    """
+    Performance tier enumeration (AC#3).
+
+    Tiers based on percentile ranking within sector:
+    - TOP_10: Score >= 90th percentile (top performers)
+    - TOP_25: Score >= 75th percentile (above average)
+    - TOP_50: Score >= 50th percentile (average)
+    - REST: Below median
+    """
+
+    TOP_10 = "top_10"
+    TOP_25 = "top_25"
+    TOP_50 = "top_50"
+    REST = "rest"
+
+
+class TierInfo(BaseModel):
+    """
+    Information about a performance tier for UI rendering (AC#3).
+
+    Includes display name, color code, and position label.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "tier": "top_10",
+                "label_es": "Top 10%",
+                "label_en": "Top 10%",
+                "color": "#22c55e",
+                "position_text_es": "Estás en el top 10% de tu sector",
+                "position_text_en": "You're in the top 10% of your sector",
+            }
+        }
+    )
+
+    tier: PerformanceTier = Field(..., description="Tier identifier")
+    label_es: str = Field(..., description="Display label in Spanish")
+    label_en: str = Field(..., description="Display label in English")
+    color: str = Field(..., description="Hex color code for UI")
+    position_text_es: str = Field(..., description="Position description in Spanish")
+    position_text_en: str = Field(..., description="Position description in English")
+
+
+class PerformanceHistoryPoint(BaseModel):
+    """
+    Single data point in performance history (AC#4 - trend).
+
+    Represents one month's performance score.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "period_month": "2025-11-01",
+                "score": 125.5,
+                "tier": "top_25",
+            }
+        }
+    )
+
+    period_month: str = Field(
+        ..., description="Month in YYYY-MM-DD format (first day of month)"
+    )
+    score: float = Field(..., description="Performance score for this month")
+    tier: PerformanceTier = Field(..., description="Tier for this month")
+
+
+class SectorInfo(BaseModel):
+    """
+    Sector information for display (AC#1).
+
+    Includes sector name and number of companies (for k-anonymity display).
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "id": 2,
+                "code": "food_service",
+                "name_es": "Gastronomía",
+                "name_en": "Food Service",
+                "companies_count": 47,
+            }
+        }
+    )
+
+    id: int = Field(..., description="Sector ID")
+    code: str = Field(..., description="Sector code")
+    name_es: str = Field(..., description="Sector name in Spanish")
+    name_en: str = Field(..., description="Sector name in English")
+    companies_count: int = Field(
+        ..., description="Number of companies in sector (for k-anonymity display)"
+    )
+
+
+class PerformanceIndexData(BaseModel):
+    """
+    Performance index data for dashboard display (AC#1-AC#5).
+
+    Contains current score, tier, sector info, and historical trend.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "company_id": 123,
+                "period_month": "2025-12-01",
+                "score": 125.5,
+                "tier": "top_25",
+                "tier_info": {
+                    "tier": "top_25",
+                    "label_es": "Top 25%",
+                    "label_en": "Top 25%",
+                    "color": "#3b82f6",
+                    "position_text_es": "Estás en el top 25% de tu sector",
+                    "position_text_en": "You're in the top 25% of your sector",
+                },
+                "company_avg_revenue": 12500000.0,
+                "sector_avg_revenue": 9960000.0,
+                "companies_in_sector": 47,
+                "sector": {
+                    "id": 2,
+                    "code": "food_service",
+                    "name_es": "Gastronomía",
+                    "name_en": "Food Service",
+                    "companies_count": 47,
+                },
+                "history": [
+                    {"period_month": "2025-10-01", "score": 118.2, "tier": "top_25"},
+                    {"period_month": "2025-11-01", "score": 122.0, "tier": "top_25"},
+                    {"period_month": "2025-12-01", "score": 125.5, "tier": "top_25"},
+                ],
+                "trend_direction": "up",
+                "trend_pct": 2.87,
+                "is_sufficient_data": True,
+                "calculated_at": "2025-12-11T03:00:00Z",
+            }
+        }
+    )
+
+    company_id: int = Field(..., description="Company ID")
+    period_month: str = Field(
+        ..., description="Current period month in YYYY-MM-DD format"
+    )
+
+    # Core score data (AC#3)
+    score: float = Field(
+        ..., description="Performance score = (company_avg / sector_avg) * 100"
+    )
+    tier: PerformanceTier = Field(..., description="Current performance tier")
+    tier_info: TierInfo = Field(..., description="Detailed tier information for UI")
+
+    # Score components (AC#4 - transparency)
+    company_avg_revenue: float = Field(
+        ..., description="Company's average monthly revenue"
+    )
+    sector_avg_revenue: float = Field(..., description="Sector average monthly revenue")
+    companies_in_sector: int = Field(
+        ..., description="Number of companies in sector calculation"
+    )
+
+    # Sector info
+    sector: SectorInfo = Field(..., description="Sector information")
+
+    # Historical data (AC#4 - trend)
+    history: list[PerformanceHistoryPoint] = Field(
+        default_factory=list, description="Historical scores (last 6 months)"
+    )
+    trend_direction: Literal["up", "down", "flat"] | None = Field(
+        default=None, description="Trend direction based on history"
+    )
+    trend_pct: float | None = Field(
+        default=None, description="Percentage change from previous month"
+    )
+
+    # Data quality indicators
+    is_sufficient_data: bool = Field(
+        default=True,
+        description="Whether sector has k>=5 companies (k-anonymity satisfied)",
+    )
+    calculated_at: datetime = Field(..., description="When this score was calculated")
+
+
+class PerformanceIndexNotAvailable(BaseModel):
+    """
+    Response when performance index is not available (AC#5 - graceful degradation).
+
+    Used when company hasn't selected a sector or sector has insufficient companies.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "reason": "no_sector_selected",
+                "message_es": "Selecciona tu sector para ver tu desempeño",
+                "message_en": "Select your sector to see your performance",
+                "action_required": "select_sector",
+            }
+        }
+    )
+
+    reason: Literal[
+        "no_sector_selected", "insufficient_sector_data", "no_company_data"
+    ] = Field(..., description="Reason why index is not available")
+    message_es: str = Field(..., description="User-friendly message in Spanish")
+    message_en: str = Field(..., description="User-friendly message in English")
+    action_required: str | None = Field(
+        default=None, description="Action user can take to resolve"
+    )
+
+
+class PerformanceIndexResponse(BaseModel):
+    """
+    API response for performance index endpoint (AC#1-AC#5).
+
+    Returns either performance data or not-available message.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "status": "success",
+                "data": {
+                    "company_id": 123,
+                    "period_month": "2025-12-01",
+                    "score": 125.5,
+                    "tier": "top_25",
+                    "tier_info": {
+                        "tier": "top_25",
+                        "label_es": "Top 25%",
+                        "label_en": "Top 25%",
+                        "color": "#3b82f6",
+                        "position_text_es": "Estás en el top 25% de tu sector",
+                        "position_text_en": "You're in the top 25% of your sector",
+                    },
+                    "company_avg_revenue": 12500000.0,
+                    "sector_avg_revenue": 9960000.0,
+                    "companies_in_sector": 47,
+                    "sector": {
+                        "id": 2,
+                        "code": "food_service",
+                        "name_es": "Gastronomía",
+                        "name_en": "Food Service",
+                        "companies_count": 47,
+                    },
+                    "history": [],
+                    "trend_direction": "up",
+                    "trend_pct": 2.87,
+                    "is_sufficient_data": True,
+                    "calculated_at": "2025-12-11T03:00:00Z",
+                },
+                "not_available": None,
+                "message": None,
+            }
+        }
+    )
+
+    status: str = "success"
+    data: PerformanceIndexData | None = Field(
+        default=None, description="Performance data when available"
+    )
+    not_available: PerformanceIndexNotAvailable | None = Field(
+        default=None, description="Reason when data is not available"
+    )
+    message: str | None = None

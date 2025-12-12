@@ -265,6 +265,11 @@ Submitting code for review before completing this checklist wastes reviewer time
 - [ ] **No hardcoded secrets or sensitive data**
   - Search codebase for: API keys, passwords, tokens
   - Use environment variables for all secrets
+- [ ] **Component Integration Check** (if creating/modifying components)
+  - Searched for existing similar components
+  - Checked [Shared Components Inventory](docs/frontend/shared-components.md)
+  - Updated existing consumers if creating a shared component
+  - Added new shared components to inventory
 
 ### Reviewer Expectations:
 - Reviewers can **reject** pull requests if:
@@ -506,7 +511,17 @@ python scripts/cleanup_keep_only_production.py
 - No code smells (long functions, deep nesting, duplication)
 - Proper error handling
 
-**Test Quality:**
+**Component Integration Check (Epic 5 Retrospective Action Item #3):**
+- [ ] **No Duplication:** PR does not introduce components that duplicate existing functionality
+  - Searched for similar components in `src/components/`
+  - Checked [Shared Components Inventory](docs/frontend/shared-components.md)
+- [ ] **Consumer Updates:** If a shared component was created, existing consumers were updated
+  - Listed in PR description which files were updated
+  - Or documented why existing consumers don't need updating
+- [ ] **Inventory Updated:** New shared components are documented in inventory
+  - Added to `docs/frontend/shared-components.md` with purpose, props, and consumers
+
+**Test Quality:
 - Tests actually test what they claim to test
 - Test isolation verified (no database pollution)
 - Edge cases covered

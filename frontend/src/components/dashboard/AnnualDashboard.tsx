@@ -18,7 +18,9 @@ import { useSearchParams } from 'react-router-dom'
 import { MonthlyCard } from './MonthlyCard'
 import { DashboardSummaryCard } from './DashboardSummaryCard'
 import { LocationBreakdownPanel } from './LocationBreakdownPanel'
+import { PerformanceIndexCard } from './PerformanceIndexCard'
 import { useAnnualDashboard } from '../../hooks/useAnnualDashboard'
+import { usePerformanceIndex } from '../../hooks/usePerformanceIndex'
 
 interface AnnualDashboardProps {
   /** Company ID to load dashboard for */
@@ -74,6 +76,11 @@ export function AnnualDashboard(props: AnnualDashboardProps) {
     companyId,
     year: selectedYear,
     locationId,
+  })
+
+  // Fetch performance index data (Story 6-4)
+  const { data: performanceResult, isLoading: performanceLoading } = usePerformanceIndex({
+    companyId,
   })
 
   // Current month for highlighting
@@ -188,6 +195,15 @@ export function AnnualDashboard(props: AnnualDashboardProps) {
 
       {/* Summary Metrics (AC#3) */}
       <DashboardSummaryCard metrics={data.summary} />
+
+      {/* Performance Index Card (Story 6-4) */}
+      {(performanceResult?.data || performanceResult?.notAvailable || performanceLoading) && (
+        <PerformanceIndexCard
+          data={performanceResult?.data}
+          notAvailable={performanceResult?.notAvailable}
+          isLoading={performanceLoading}
+        />
+      )}
 
       {/* Monthly Cards Grid (AC#1, AC#2) */}
       <div className="bg-white rounded-lg shadow p-6">

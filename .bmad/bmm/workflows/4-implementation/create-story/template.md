@@ -30,9 +30,16 @@ so that {{benefit}}.
 - Alignment with unified project structure (paths, modules, naming)
 - Detected conflicts or variances (with rationale)
 
+### Team Standards Compliance
+
+- Testing priority: <!-- CRITICAL/HIGH/MEDIUM/LOW per Testing Priority Matrix -->
+- Definition of Done: <!-- Any specific DoD items that apply -->
+- Code Review checklist: <!-- Any checklist items that apply (e.g., smoke tests for deployment stories) -->
+
 ### References
 
 - Cite all technical details with source paths and sections, e.g. [Source: docs/<file>.md#Section]
+- [Source: docs/team-standards.md] - Team agreements and conventions
 
 ## Dev Agent Record
 

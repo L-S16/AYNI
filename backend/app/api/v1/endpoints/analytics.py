@@ -9,12 +9,15 @@ Adds view/year parameters for annual dashboard with real aggregates data.
 
 Story 5.3: Monthly Dashboard Backend API
 Adds monthly drill-down with daily data points and top products.
+
+Story 6-1: Performance Index Calculation Engine
+Adds performance index endpoint for sector-based company benchmarking.
 """
 
 import logging
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
@@ -24,8 +27,11 @@ from app.schemas.analytics import (
     DashboardData,
     DashboardResponse,
     MonthlyDashboardApiResponse,
+    PerformanceIndexResponse,
+    SectorInfo,
 )
 from app.services import analytics as analytics_service
+from app.services.performance import PerformanceService
 
 logger = logging.getLogger("ayni.api.analytics")
 router = APIRouter()
@@ -305,3 +311,118 @@ async def get_monthly_dashboard(
     response.headers["X-Cache"] = "HIT" if cache_hit else "MISS"
 
     return MonthlyDashboardApiResponse(status="success", data=dashboard_data)
+
+
+# =============================================================================
+# Story 6-1: Performance Index Backend API
+# =============================================================================
+
+
+@router.get("/performance-index", response_model=PerformanceIndexResponse)
+async def get_performance_index(
+    company_id: int = Query(..., description="Company ID"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> PerformanceIndexResponse:
+    """
+    Get performance index for company benchmarking (AC#1-AC#5).
+
+    **Performance Index** (Story 6-1):
+    - Compares company's revenue against sector average
+    - Returns score, tier, and historical trend
+    - Graceful degradation for missing data
+
+    **Score Calculation** (AC#3):
+    - Score = (company_avg_revenue / sector_avg_revenue) * 100
+    - Score of 100 means performing at sector average
+    - Score > 100 means outperforming sector
+
+    **Tiers** (AC#3):
+    - TOP_10: Top 10% performers (score >= 90th percentile)
+    - TOP_25: Top 25% performers (score >= 75th percentile)
+    - TOP_50: Top 50% performers (score >= 50th percentile)
+    - REST: Below median performers
+
+    **Graceful Degradation** (AC#5):
+    - Returns not_available if company has no sector selected
+    - Returns not_available if sector has <5 companies (k-anonymity)
+    - Returns not_available if no revenue data exists
+
+    **RLS Protection**:
+    - Uses company_id scoped by tenant_id
+    - Performance scores table has RLS policy
+
+    Args:
+        company_id: ID of the company
+        current_user: Authenticated user (from JWT)
+        db: Database session
+
+    Returns:
+        Performance index data or not_available message
+
+    Raises:
+        HTTPException: 403 if user doesn't have access to company
+    """
+    logger.info(
+        "Performance index request",
+        extra={
+            "company_id": company_id,
+            "user_id": str(current_user.id),
+        },
+    )
+
+    # Verify user has access to this company
+    from sqlalchemy import text
+
+    # Check company access via tenant
+    access_query = text(
+        """
+        SELECT 1 FROM companies
+        WHERE id = :company_id AND tenant_id = :tenant_id AND deleted_at IS NULL
+    """
+    )
+
+    result = await db.execute(
+        access_query,
+        {"company_id": company_id, "tenant_id": current_user.tenant_id},
+    )
+    if result.scalar() is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied to company",
+        )
+
+    # Set RLS context for tenant isolation
+    await db.execute(
+        text(f"SELECT set_config('app.current_tenant', '{company_id}', false)")
+    )
+
+    service = PerformanceService(db)
+    return await service.get_performance_index(company_id)
+
+
+@router.get("/sectors", response_model=list[SectorInfo])
+async def get_available_sectors(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[SectorInfo]:
+    """
+    Get list of available sectors for company selection (Story 6-1).
+
+    Returns all sectors with current company counts.
+    Used in company settings to allow sector selection.
+
+    Args:
+        current_user: Authenticated user (from JWT)
+        db: Database session
+
+    Returns:
+        List of sectors with company counts
+    """
+    logger.info(
+        "Sectors list request",
+        extra={"user_id": str(current_user.id)},
+    )
+
+    service = PerformanceService(db)
+    return await service.get_available_sectors()

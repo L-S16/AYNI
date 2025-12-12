@@ -22,6 +22,43 @@ When planning any new epic:
 
 ---
 
+## Pre-Development Checklist: Component Reuse
+
+**Source:** Epic 5 Retrospective (Action Item #3)
+
+**Purpose:** Prevent duplicate component implementations like the LocationBreakdownPanel issue in Epic 5.
+
+### Before Creating New Components
+
+When planning stories that involve UI components:
+
+- [ ] **Searched `src/components/`** for similar functionality
+- [ ] **Searched codebase** for similar patterns: `grep -r "ComponentName" src/`
+- [ ] **Checked [Shared Components Inventory](../../frontend/shared-components.md)**
+- [ ] Identified existing components that could be extended: _______________
+- [ ] Reason for creating new component (if applicable): _______________
+
+### If Creating a Shared Component
+
+Stories that create reusable components MUST include these tasks:
+
+- [ ] Listed existing implementations that should be updated: _______________
+- [ ] Added task to "Update existing consumers to use new shared component"
+- [ ] Will update [Shared Components Inventory](../../frontend/shared-components.md) after implementation
+
+### Example: What Went Wrong in Epic 5
+
+1. **Story 5-2** created `LocationBreakdownSection` (internal to AnnualDashboard, 107 lines)
+2. **Story 5-5** created `LocationBreakdownPanel` (shared component with bar chart)
+3. **AnnualDashboard was NOT updated** to use the new shared component
+4. **Bug found in Story 5-9:** Inconsistent UI, duplicate code
+
+**How to Prevent:**
+- Story 5-5 should have included: "Update AnnualDashboard.tsx to use LocationBreakdownPanel"
+- Code review should have asked: "Did we update existing consumers?"
+
+---
+
 ## The Five Story Types
 
 ### ✅ 1. Feature Implementation Stories

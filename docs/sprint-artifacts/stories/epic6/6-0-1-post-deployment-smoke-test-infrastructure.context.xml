@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 6-0.1 Post-Deployment Smoke Test Infrastructure
+  Generated: 2025-12-10
+  Source: Epic 5 Retrospective Action Item #1
+
+  This context file provides all technical information needed to implement
+  automated smoke tests that run after Railway/Render deployments.
+-->
+<story-context story-id="6-0-1" title="Post-Deployment Smoke Test Infrastructure">
+
+  <meta>
+    <generated>2025-12-10</generated>
+    <story-file>docs/sprint-artifacts/stories/epic6/6-0-1-post-deployment-smoke-test-infrastructure.md</story-file>
+    <epic>Epic 6 (Infrastructure Stories)</epic>
+    <priority>HIGH</priority>
+    <source>Epic 5 Retrospective - Login page didn't load after deployment</source>
+  </meta>
+
+  <production-urls>
+    <backend>
+      <base-url>https://ayni-backend-production.up.railway.app</base-url>
+      <health-endpoint>/health</health-endpoint>
+      <login-endpoint>/api/v1/auth/login</login-endpoint>
+      <dashboard-endpoint>/api/v1/analytics/dashboard/annual</dashboard-endpoint>
+      <docs-endpoint>/docs</docs-endpoint>
+    </backend>
+    <frontend>
+      <base-url>https://ayni-frontend.onrender.com</base-url>
+      <expected-elements>login form, app container (id="root")</expected-elements>
+    </frontend>
+  </production-urls>
+
+  <existing-health-endpoint>
+    <file>backend/app/api/routes/health.py</file>
+    <endpoint>GET /health</endpoint>
+    <description>
+      Detailed health check with service status.
+      - Checks database connectivity and latency
+      - Checks Redis connectivity and latency
+      - Returns 200 if healthy, 503 if unhealthy
+    </description>
+    <response-structure>
+      {
+        "status": "healthy" | "unhealthy" | "degraded",
+        "timestamp": "ISO datetime",
+        "services": {
+          "database": { "status": "healthy", "latency_ms": number },
+          "redis": { "status": "healthy", "latency_ms": number }
+        }
+      }
+    </response-structure>
+  </existing-health-endpoint>
+
+  <existing-ci-workflows>
+    <directory>.github/workflows/</directory>
+    <workflows>
+      <workflow file="e2e-ci.yml" status="disabled">
+        E2E Tests with Playwright - currently has `if: false` to skip
+      </workflow>
+      <workflow file="backend-ci.yml" status="active">
+        Backend CI - pytest, linting, type checking
+      </workflow>
+      <workflow file="frontend-ci.yml" status="active">
+        Frontend CI - npm test, TypeScript, ESLint
+      </workflow>
+      <workflow file="test-all.yml" status="active">
+        Combined test runner
+      </workflow>
+    </workflows>
+  </existing-ci-workflows>
+
+  <smoke-test-requirements>
+    <frontend-checks>
+      <check id="1">Frontend URL returns HTTP 200</check>
+      <check id="2">Response contains login form elements</check>
+      <check id="3">Response contains app container (div#root)</check>
+      <check id="4">Response time is less than 5 seconds</check>
+      <check id="5">No critical JavaScript errors preventing page load</check>
+    </frontend-checks>
+    <backend-checks>
+      <check id="1">/health endpoint returns HTTP 200</check>
+      <check id="2">Response includes status: "healthy"</check>
+      <check id="3">Database connection is healthy</check>
+      <check id="4">Redis connection is healthy (or degraded if unavailable)</check>
+      <check id="5">/api/v1/auth/login returns 422 (validation error, not 500)</check>
+      <check id="6">/api/v1/analytics/dashboard/annual returns 401 (auth required)</check>
+      <check id="7">/docs returns 200 (Swagger UI)</check>
+    </backend-checks>
+  </smoke-test-requirements>
+
+  <proposed-directory-structure>
+    <directory>tests/smoke/</directory>
+    <files>
+      <file>README.md</file>
+      <file>conftest.py</file>
+      <file>test_frontend_smoke.py</file>
+      <file>test_backend_smoke.py</file>
+    </files>
+  </proposed-directory-structure>
+
+  <github-actions-template>
+    <workflow-name>smoke-tests.yml</workflow-name>
+    <triggers>
+      <trigger>workflow_dispatch (manual)</trigger>
+      <trigger>repository_dispatch (webhook from deployment)</trigger>
+    </triggers>
+    <environment-variables>
+      <var name="FRONTEND_URL">https://ayni-frontend.onrender.com</var>
+      <var name="BACKEND_URL">https://ayni-backend-production.up.railway.app</var>
+      <var name="SMOKE_TEST_TIMEOUT">10</var>
+    </environment-variables>
+    <dependencies>httpx, pytest</dependencies>
+  </github-actions-template>
+
+  <deployment-platforms>
+    <platform name="Railway">
+      <service>ayni-backend</service>
+      <features>
+        <feature>Deploy webhooks</feature>
+        <feature>Rollback support</feature>
+        <feature>Health check configuration</feature>
+      </features>
+    </platform>
+    <platform name="Render">
+      <service>ayni-frontend</service>
+      <features>
+        <feature>Auto-deploy from Git</feature>
+        <feature>Deploy notifications</feature>
+      </features>
+    </platform>
+  </deployment-platforms>
+
+  <test-example>
+    <language>python</language>
+    <code><![CDATA[
+# tests/smoke/test_frontend_smoke.py
+import os
+import httpx
+import pytest
+
+FRONTEND_URL = os.getenv("FRONTEND_URL", "https://ayni-frontend.onrender.com")
+TIMEOUT = 10.0
+
+def test_frontend_loads():
+    """Verify frontend returns 200 and contains login form."""
+    response = httpx.get(FRONTEND_URL, timeout=TIMEOUT, follow_redirects=True)
+
+    assert response.status_code == 200, f"Frontend returned {response.status_code}"
+    assert "root" in response.text, "Missing app container (div#root)"
+
+def test_frontend_response_time():
+    """Verify frontend responds within acceptable time."""
+    import time
+    start = time.time()
+    response = httpx.get(FRONTEND_URL, timeout=TIMEOUT, follow_redirects=True)
+    elapsed = time.time() - start
+
+    assert response.status_code == 200
+    assert elapsed < 5.0, f"Frontend took {elapsed:.2f}s (>5s threshold)"
+
+# tests/smoke/test_backend_smoke.py
+import os
+import httpx
+import pytest
+
+BACKEND_URL = os.getenv("BACKEND_URL", "https://ayni-backend-production.up.railway.app")
+TIMEOUT = 10.0
+
+def test_health_endpoint():
+    """Verify backend health check passes."""
+    response = httpx.get(f"{BACKEND_URL}/health", timeout=TIMEOUT)
+
+    assert response.status_code == 200, f"Health check returned {response.status_code}"
+    data = response.json()
+    assert data["status"] in ["healthy", "degraded"], f"Unhealthy: {data}"
+
+def test_login_endpoint_reachable():
+    """Verify login endpoint returns validation error (not 500)."""
+    response = httpx.post(
+        f"{BACKEND_URL}/api/v1/auth/login",
+        data={"username": "", "password": ""},
+        timeout=TIMEOUT,
+    )
+    # 422 = validation error (expected), 500 = server error (bad)
+    assert response.status_code == 422, f"Login returned {response.status_code}"
+
+def test_dashboard_requires_auth():
+    """Verify dashboard endpoint requires authentication."""
+    response = httpx.get(
+        f"{BACKEND_URL}/api/v1/analytics/dashboard/annual",
+        timeout=TIMEOUT,
+    )
+    assert response.status_code == 401, f"Dashboard returned {response.status_code} without auth"
+
+def test_swagger_ui_accessible():
+    """Verify Swagger UI is accessible."""
+    response = httpx.get(f"{BACKEND_URL}/docs", timeout=TIMEOUT)
+    assert response.status_code == 200, f"Swagger UI returned {response.status_code}"
+]]></code>
+  </test-example>
+
+  <github-workflow-template>
+    <code><![CDATA[
+# .github/workflows/smoke-tests.yml
+name: Production Smoke Tests
+
+on:
+  workflow_dispatch:  # Manual trigger
+  repository_dispatch:
+    types: [deployment-complete]
+
+jobs:
+  smoke-tests:
+    name: Smoke Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install httpx pytest
+
+      - name: Run frontend smoke tests
+        run: pytest tests/smoke/test_frontend_smoke.py -v --tb=short
+        env:
+          FRONTEND_URL: https://ayni-frontend.onrender.com
+
+      - name: Run backend smoke tests
+        run: pytest tests/smoke/test_backend_smoke.py -v --tb=short
+        env:
+          BACKEND_URL: https://ayni-backend-production.up.railway.app
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Smoke Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ ${{ job.status }} == 'success' ]; then
+            echo "✅ All smoke tests passed" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ Smoke tests failed - check logs" >> $GITHUB_STEP_SUMMARY
+          fi
+]]></code>
+  </github-workflow-template>
+
+  <references>
+    <reference type="retrospective">docs/sprint-artifacts/retrospectives/epic-5-retro-2025-12-10.md</reference>
+    <reference type="existing-e2e-ci">.github/workflows/e2e-ci.yml</reference>
+    <reference type="health-endpoint">backend/app/api/routes/health.py</reference>
+    <reference type="contributing">CONTRIBUTING.md (smoke test section)</reference>
+  </references>
+
+</story-context>

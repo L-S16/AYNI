@@ -66,7 +66,19 @@ celery_app.conf.beat_schedule = {
         "task": "app.workers.tasks.nightly_aggregation_task",
         "schedule": crontab(hour=3, minute=0),  # Daily at 03:00 UTC
     },
+    # Nightly performance calculation at 3:30 AM UTC (Story 6-1)
+    # Runs after nightly aggregation to calculate sector averages and scores
+    "nightly-performance-calculation": {
+        "task": "app.workers.performance_tasks.nightly_performance_calculation_task",
+        "schedule": crontab(hour=3, minute=30),  # Daily at 03:30 UTC
+    },
 }
 
-# Auto-discover tasks from workers.tasks module and enrichment_tasks subdirectory
-celery_app.autodiscover_tasks(["app.workers", "app.workers.enrichment_tasks"])
+# Auto-discover tasks from workers modules
+celery_app.autodiscover_tasks(
+    [
+        "app.workers",
+        "app.workers.enrichment_tasks",
+        "app.workers.performance_tasks",
+    ]
+)

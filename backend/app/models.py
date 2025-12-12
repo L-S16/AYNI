@@ -45,6 +45,9 @@ class Company(SQLModel, table=True):
     timezone: str = Field(default="America/Santiago", max_length=50)
     currency: str = Field(default="CLP", max_length=3)  # Story 3.5
     fiscal_year_start: int = Field(default=1, ge=1, le=12)  # Story 3.5
+    sector_id: int | None = Field(
+        default=None, foreign_key="sectors.id", index=True
+    )  # Story 6-1: Performance Index
     opt_in_benchmarking: bool = Field(default=True)
     is_demo: bool = Field(default=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -944,3 +947,136 @@ class AggregateYearly(AggregateBase, table=True):
     )
 
     id: int | None = Field(default=None, primary_key=True)
+
+
+# ============================================================================
+# Performance Index Models (Story 6-1: Performance Index Calculation Engine)
+# ============================================================================
+
+
+class PerformanceTier(str, enum.Enum):
+    """Performance tier enumeration for ranking companies.
+
+    Tiers are assigned based on percentile ranking within sector:
+    - TOP_10: Top 10% performers (score >= 90th percentile)
+    - TOP_25: Top 25% performers (score >= 75th percentile)
+    - TOP_50: Top 50% performers (score >= 50th percentile)
+    - REST: Below median performers
+    """
+
+    TOP_10 = "top_10"
+    TOP_25 = "top_25"
+    TOP_50 = "top_50"
+    REST = "rest"
+
+
+class Sector(SQLModel, table=True):
+    """
+    Industry sector reference table.
+
+    Story 6-1: Performance Index Calculation Engine
+    Contains Chilean industry sectors for benchmarking companies.
+    """
+
+    __tablename__ = "sectors"
+
+    id: int | None = Field(default=None, primary_key=True)
+    code: str = Field(max_length=50, nullable=False, unique=True, index=True)
+    name_es: str = Field(max_length=100, nullable=False, description="Spanish name")
+    name_en: str = Field(max_length=100, nullable=False, description="English name")
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class SectorAverage(SQLModel, table=True):
+    """
+    Monthly sector revenue averages for benchmarking.
+
+    Story 6-1: Performance Index Calculation Engine (AC#1, AC#2)
+    - Calculated nightly from opt-in companies
+    - Only created when k≥5 companies exist (k-anonymity)
+    - Stores avg_monthly_revenue for score calculation
+    """
+
+    __tablename__ = "sector_averages"
+    __table_args__ = (
+        UniqueConstraint(
+            "sector_id",
+            "period_month",
+            name="uq_sector_averages_sector_period",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    sector_id: int = Field(foreign_key="sectors.id", nullable=False, index=True)
+    period_month: datetime = Field(
+        nullable=False, description="First day of month for this average"
+    )
+    avg_monthly_revenue: float = Field(
+        nullable=False, description="Average monthly revenue across sector companies"
+    )
+    companies_in_calculation: int = Field(
+        nullable=False, description="Number of companies in calculation (k-anonymity)"
+    )
+    total_revenue_sum: float = Field(
+        nullable=False, description="Sum of all company revenues for this period"
+    )
+    calculated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class PerformanceScore(SQLModel, table=True):
+    """
+    Monthly company performance scores.
+
+    Story 6-1: Performance Index Calculation Engine (AC#3, AC#4)
+    - Score formula: (company_avg / sector_avg) * 100
+    - Stores all score components for transparency
+    - Tier assigned based on percentile ranking
+    """
+
+    __tablename__ = "performance_scores"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id",
+            "period_month",
+            name="uq_performance_scores_company_period",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    company_id: int = Field(
+        foreign_key="companies.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    sector_id: int = Field(
+        foreign_key="sectors.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    period_month: datetime = Field(
+        nullable=False, description="First day of month for this score"
+    )
+
+    # Score components (AC#4)
+    company_avg_revenue: float = Field(
+        nullable=False, description="Company's average monthly revenue"
+    )
+    sector_avg_revenue: float = Field(
+        nullable=False, description="Sector average revenue at calculation time"
+    )
+    score: float = Field(
+        nullable=False, description="Performance score = (company/sector)*100"
+    )
+    companies_in_sector: int = Field(
+        nullable=False, description="Number of companies in sector at calculation time"
+    )
+
+    # Tier assignment
+    tier: str = Field(
+        max_length=20,
+        nullable=False,
+        description="Performance tier: top_10, top_25, top_50, rest",
+    )
+
+    # Timestamps
+    calculated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)

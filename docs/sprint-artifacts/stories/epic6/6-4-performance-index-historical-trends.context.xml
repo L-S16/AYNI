@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 6-4 Performance Index Historical Trends
+  Generated: 2025-12-11
+  Epic: 6 - Performance Index & Gamification
+
+  This context file provides all relevant code references and patterns
+  for implementing the performance trend sparkline and indicators.
+-->
+<story-context>
+  <story-metadata>
+    <id>6-4</id>
+    <title>Performance Index Historical Trends</title>
+    <epic>6</epic>
+    <type>backend + frontend</type>
+    <status>ready-for-dev</status>
+    <estimated-complexity>MEDIUM</estimated-complexity>
+  </story-metadata>
+
+  <prd-requirements>
+    <requirement id="FR5.3">Historical score storage for trend analysis</requirement>
+  </prd-requirements>
+
+  <acceptance-criteria>
+    <ac id="AC1">12-month history returned in API response, sorted chronologically</ac>
+    <ac id="AC2">Sparkline renders with correct data points using Recharts</ac>
+    <ac id="AC3">Trend direction calculated: up (&gt;2 points), down (&lt;-2 points), flat (±2)</ac>
+    <ac id="AC4">Change vs last month displayed with green/red coloring</ac>
+  </acceptance-criteria>
+
+  <existing-patterns>
+    <!-- Recharts Chart Pattern (from DailyRevenueChart.tsx) -->
+    <pattern name="Recharts-Line-Chart">
+      <description>Line chart with Recharts and ResponsiveContainer</description>
+      <example>
+        <![CDATA[
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  ReferenceLine,
+  Tooltip
+} from 'recharts'
+
+<ResponsiveContainer width="100%" height={200}>
+  <LineChart data={dailyData}>
+    <XAxis dataKey="date" />
+    <YAxis />
+    <Line
+      type="monotone"
+      dataKey="revenue"
+      stroke="#3b82f6"
+      strokeWidth={2}
+      dot={false}
+    />
+    <Tooltip />
+  </LineChart>
+</ResponsiveContainer>
+        ]]>
+      </example>
+      <source>frontend/src/components/dashboard/DailyRevenueChart.tsx</source>
+    </pattern>
+
+    <!-- Backend History Query Pattern -->
+    <pattern name="History-Query">
+      <description>Query historical data with ordering and limit</description>
+      <example>
+        <![CDATA[
+from sqlalchemy import select, asc
+
+# Get 12-month history for sparkline
+history_query = (
+    select(PerformanceScore)
+    .where(PerformanceScore.company_id == company_id)
+    .where(PerformanceScore.location_id == location_id)
+    .order_by(asc(PerformanceScore.period_date))  # Oldest first for chart
+    .limit(12)
+)
+result = await session.execute(history_query)
+history = result.scalars().all()
+        ]]>
+      </example>
+      <source>backend/app/services/analytics.py</source>
+    </pattern>
+
+    <!-- Trend Indicator Pattern (from dashboard components) -->
+    <pattern name="Growth-Direction-Display">
+      <description>Display growth direction with arrow icons and colors</description>
+      <example>
+        <![CDATA[
+// From existing dashboard patterns
+const trendConfig = {
+  up: { icon: ArrowUp, color: 'text-green-500', bg: 'bg-green-50' },
+  down: { icon: ArrowDown, color: 'text-red-500', bg: 'bg-red-50' },
+  flat: { icon: ArrowRight, color: 'text-gray-500', bg: 'bg-gray-50' }
+}
+
+<div className={`flex items-center ${trendConfig[direction].color}`}>
+  <Icon className="w-4 h-4 mr-1" />
+  <span>{change > 0 ? '+' : ''}{change.toFixed(1)}</span>
+</div>
+        ]]>
+      </example>
+    </pattern>
+  </existing-patterns>
+
+  <files-to-create>
+    <file>
+      <path>frontend/src/components/dashboard/PerformanceSparkline.tsx</path>
+      <purpose>Sparkline chart component using Recharts</purpose>
+    </file>
+    <file>
+      <path>frontend/src/components/dashboard/TrendIndicator.tsx</path>
+      <purpose>Trend direction display with arrow and change value</purpose>
+    </file>
+    <file>
+      <path>frontend/src/__tests__/PerformanceSparkline.test.tsx</path>
+      <purpose>Unit tests for sparkline component</purpose>
+    </file>
+    <file>
+      <path>frontend/src/__tests__/TrendIndicator.test.tsx</path>
+      <purpose>Unit tests for trend indicator component</purpose>
+    </file>
+  </files-to-create>
+
+  <files-to-modify>
+    <file>
+      <path>frontend/src/components/dashboard/PerformanceIndexCard.tsx</path>
+      <purpose>Add sparkline and trend indicator integration</purpose>
+    </file>
+    <file>
+      <path>backend/app/services/performance.py</path>
+      <purpose>Ensure history query returns data in correct order</purpose>
+    </file>
+  </files-to-modify>
+
+  <component-implementations>
+    <sparkline>
+      <![CDATA[
+// frontend/src/components/dashboard/PerformanceSparkline.tsx
+import { LineChart, Line, ReferenceLine, ResponsiveContainer } from 'recharts'
+import type { PerformanceHistoryPoint } from '../../types/performance'
+
+interface PerformanceSparklineProps {
+  data: PerformanceHistoryPoint[]
+  tierColor: string
+  height?: number
+}
+
+export function PerformanceSparkline({
+  data,
+  tierColor,
+  height = 60
+}: PerformanceSparklineProps) {
+  // Don't render if insufficient data
+  if (data.length < 2) {
+    return (
+      <div className="h-[60px] flex items-center justify-center text-gray-400 text-sm">
+        Datos insuficientes
+      </div>
+    )
+  }
+
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <LineChart data={data} margin={{ top: 5, right: 5, bottom: 5, left: 5 }}>
+        {/* Line */}
+        <Line
+          type="monotone"
+          dataKey="score"
+          stroke={tierColor}
+          strokeWidth={2}
+          dot={false}
+          isAnimationActive={false}
+        />
+
+        {/* Tier threshold reference lines (subtle grey, dashed) */}
+        <ReferenceLine y={90} stroke="#e5e7eb" strokeDasharray="3 3" />
+        <ReferenceLine y={75} stroke="#e5e7eb" strokeDasharray="3 3" />
+        <ReferenceLine y={50} stroke="#e5e7eb" strokeDasharray="3 3" />
+      </LineChart>
+    </ResponsiveContainer>
+  )
+}
+
+export default PerformanceSparkline
+      ]]>
+    </sparkline>
+
+    <trend-indicator>
+      <![CDATA[
+// frontend/src/components/dashboard/TrendIndicator.tsx
+import { ArrowUp, ArrowDown, ArrowRight } from 'lucide-react'
+import type { TrendDirection } from '../../types/performance'
+
+interface TrendIndicatorProps {
+  direction: TrendDirection
+  change: number | null
+  showLabel?: boolean
+}
+
+const trendConfig = {
+  up: {
+    icon: ArrowUp,
+    color: 'text-green-600',
+    bgColor: 'bg-green-50'
+  },
+  down: {
+    icon: ArrowDown,
+    color: 'text-red-600',
+    bgColor: 'bg-red-50'
+  },
+  flat: {
+    icon: ArrowRight,
+    color: 'text-gray-600',
+    bgColor: 'bg-gray-50'
+  }
+}
+
+export function TrendIndicator({
+  direction,
+  change,
+  showLabel = true
+}: TrendIndicatorProps) {
+  const config = trendConfig[direction]
+  const Icon = config.icon
+
+  return (
+    <div className={`inline-flex items-center gap-1 px-2 py-1 rounded ${config.bgColor}`}>
+      <Icon className={`w-4 h-4 ${config.color}`} />
+
+      {change !== null && (
+        <span className={`text-sm font-medium ${config.color}`}>
+          {change > 0 ? '+' : ''}{change.toFixed(1)}
+        </span>
+      )}
+
+      {showLabel && (
+        <span className="text-xs text-gray-500 ml-1">
+          vs mes anterior
+        </span>
+      )}
+    </div>
+  )
+}
+
+export default TrendIndicator
+      ]]>
+    </trend-indicator>
+  </component-implementations>
+
+  <backend-trend-calculation>
+    <![CDATA[
+# backend/app/services/performance.py
+
+def calculate_trend(current_score: Decimal, previous_score: Decimal) -> str:
+    """Calculate trend direction based on score change.
+
+    Args:
+        current_score: Current month's score
+        previous_score: Previous month's score
+
+    Returns:
+        "up" if change > 2, "down" if change < -2, "flat" otherwise
+    """
+    change = current_score - previous_score
+    if change > 2:
+        return "up"
+    elif change < -2:
+        return "down"
+    else:
+        return "flat"
+
+# In get_performance_index():
+# Calculate trend
+trend = "flat"
+change_vs_last = None
+if len(history) >= 2:
+    change_vs_last = float(current_score.score - history[1].score)
+    trend = calculate_trend(current_score.score, history[1].score)
+    ]]>
+  </backend-trend-calculation>
+
+  <api-response-structure>
+    <![CDATA[
+{
+  "score": 85.5,
+  "tier": "strong",
+  "tier_info": { ... },
+  "trend": "up",
+  "change_vs_last_month": 5.2,
+  "history": [
+    {"period_date": "2025-01-01", "score": 72.3, "tier": "average"},
+    {"period_date": "2025-02-01", "score": 75.1, "tier": "strong"},
+    {"period_date": "2025-03-01", "score": 78.9, "tier": "strong"},
+    // ... up to 12 months
+    {"period_date": "2025-12-01", "score": 85.5, "tier": "strong"}
+  ],
+  "sector_name": "Retail / Comercio",
+  "sector_company_count": 45,
+  "sufficient_data": true,
+  "data_months": 12,
+  "last_calculated": "2025-12-11T03:15:00Z"
+}
+    ]]>
+  </api-response-structure>
+
+  <edge-cases>
+    <case name="Less than 2 months history">
+      <handling>Hide trend indicator, show sparkline with available data</handling>
+    </case>
+    <case name="Only 1 month history">
+      <handling>Hide sparkline entirely, show "Datos insuficientes"</handling>
+    </case>
+    <case name="All scores in same tier">
+      <handling>Sparkline still valuable to show volatility within tier</handling>
+    </case>
+    <case name="Score exceeds 100">
+      <handling>Sparkline y-axis should auto-scale (not clip at 100)</handling>
+    </case>
+    <case name="No previous month for change">
+      <handling>Return change_vs_last_month as null, hide change display</handling>
+    </case>
+  </edge-cases>
+
+  <dependencies>
+    <internal>
+      <dep>Story 6-1 complete: Performance scores stored historically</dep>
+      <dep>Story 6-2 complete: Tier colors available for sparkline</dep>
+    </internal>
+    <external>
+      <dep>recharts: ^2.x</dep>
+    </external>
+  </dependencies>
+
+  <testing-requirements>
+    <unit-tests>
+      <test>Trend direction calculation (up, down, flat boundaries at ±2)</test>
+      <test>Change calculation with various inputs</test>
+      <test>History array ordering (oldest first) and length (max 12)</test>
+      <test>Null handling for insufficient data</test>
+      <test>Sparkline renders with correct data points</test>
+    </unit-tests>
+    <visual-tests>
+      <test>Storybook story for sparkline with sample data</test>
+      <test>Sparkline renders correctly with different data ranges</test>
+      <test>Threshold lines visibility at 50, 75, 90</test>
+    </visual-tests>
+  </testing-requirements>
+
+  <data-visualization-best-practices>
+    <item>Sparkline should be simple (no axes, labels, or grid)</item>
+    <item>Use current tier color for line to maintain visual consistency</item>
+    <item>Threshold lines should be subtle (light grey, dashed)</item>
+    <item>Responsive container ensures proper sizing across devices</item>
+    <item>Disable animation for sparkline (too small for meaningful animation)</item>
+  </data-visualization-best-practices>
+</story-context>

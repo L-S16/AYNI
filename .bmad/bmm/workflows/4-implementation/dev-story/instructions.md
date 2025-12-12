@@ -77,6 +77,37 @@ Proceeding with story file only. For better context, consider running `story-con
     <note>After discovery, these content variables are available: {architecture_content}, {tech_spec_content}, {ux_design_content}, {epics_content} (selective load), {document_project_content}</note>
   </step>
 
+  <step n="0.6" goal="Load team standards and coding conventions">
+    <critical>ALWAYS load and review team standards before implementation</critical>
+
+    <action>Read COMPLETE file: {{output_folder}}/team-standards.md</action>
+    <action>Note key standards relevant to this story:
+      - Code Review Checklist items
+      - Component Cross-Reference Pattern (if creating/modifying components)
+      - Enum Migrations (if adding enum values)
+      - Testing Priority Matrix (for test planning)
+      - API Design patterns (DELETE with query params, RLS context)
+      - Chilean Localization (Spanish error messages, date/number formats)
+    </action>
+
+    <check if="story involves frontend components">
+      <action>Read COMPLETE file: {{output_folder}}/frontend/shared-components.md</action>
+      <action>Search for existing components that could be reused or extended</action>
+      <action>Note: If creating a shared component, MUST add task to update existing consumers</action>
+    </check>
+
+    <action>Read COMPLETE file: {project-root}/CONTRIBUTING.md</action>
+    <action>Note Definition of Done requirements and Pre-Review Checklist items</action>
+
+    <output>📋 **Team Standards Loaded**
+
+Relevant standards for {{story_key}}:
+- Component Integration Check: {{component_check_applies}}
+- Testing Priority: {{testing_priority}}
+- Special considerations: {{special_notes}}
+    </output>
+  </step>
+
   <step n="1.5" goal="Detect review continuation and extract review context">
     <critical>Determine if this is a fresh start or continuation after code review</critical>
 

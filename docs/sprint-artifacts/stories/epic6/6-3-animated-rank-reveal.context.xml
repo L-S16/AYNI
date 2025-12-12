@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Story Context: 6-3 Animated Rank Reveal
+  Generated: 2025-12-11
+  Epic: 6 - Performance Index & Gamification
+
+  This context file provides all relevant code references and patterns
+  for implementing the animated performance score reveal.
+-->
+<story-context>
+  <story-metadata>
+    <id>6-3</id>
+    <title>Animated Rank Reveal</title>
+    <epic>6</epic>
+    <type>frontend</type>
+    <status>ready-for-dev</status>
+    <estimated-complexity>MEDIUM</estimated-complexity>
+  </story-metadata>
+
+  <prd-requirements>
+    <requirement id="FR5.5">Animated rank reveal on dashboard load</requirement>
+    <requirement id="FR5.6">Smooth color transitions on tier changes</requirement>
+    <requirement id="NFR4.1">Interface SHALL be keyboard navigable</requirement>
+    <requirement id="ACC6.1">Honor prefers-reduced-motion preference</requirement>
+  </prd-requirements>
+
+  <acceptance-criteria>
+    <ac id="AC1">Score animates from 0 to final value over 1.5 seconds with ease-out cubic</ac>
+    <ac id="AC2">Tier badge fades in with 0.5s duration after score animation completes</ac>
+    <ac id="AC3">Animation skipped when prefers-reduced-motion is enabled</ac>
+    <ac id="AC4">Animation does not replay on cache hit (session storage tracking)</ac>
+  </acceptance-criteria>
+
+  <existing-patterns>
+    <!-- React Hooks Pattern -->
+    <pattern name="Custom-React-Hook">
+      <description>Custom hook for reusable logic</description>
+      <example>
+        <![CDATA[
+// hooks/usePrefersReducedMotion.ts
+import { useState, useEffect } from 'react'
+
+export function usePrefersReducedMotion(): boolean {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setPrefersReducedMotion(mediaQuery.matches)
+
+    const handler = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches)
+    }
+
+    mediaQuery.addEventListener('change', handler)
+    return () => mediaQuery.removeEventListener('change', handler)
+  }, [])
+
+  return prefersReducedMotion
+}
+        ]]>
+      </example>
+    </pattern>
+
+    <!-- Framer Motion Pattern -->
+    <pattern name="Framer-Motion-Animation">
+      <description>Framer Motion for declarative animations</description>
+      <example>
+        <![CDATA[
+import { motion } from 'framer-motion'
+
+<motion.div
+  initial={{ opacity: 0, y: 10 }}
+  animate={{ opacity: showTier ? 1 : 0, y: showTier ? 0 : 10 }}
+  transition={{ duration: 0.5 }}
+>
+  <TierBadge tier={data?.tier_info} />
+</motion.div>
+        ]]>
+      </example>
+    </pattern>
+
+    <!-- requestAnimationFrame Pattern -->
+    <pattern name="RAF-Animation">
+      <description>RequestAnimationFrame for smooth counter animation</description>
+      <example>
+        <![CDATA[
+useEffect(() => {
+  const startTime = performance.now()
+  const startValue = 0
+
+  const animate = (currentTime: number) => {
+    const elapsed = currentTime - startTime
+    const progress = Math.min(elapsed / duration, 1)
+
+    // Ease-out cubic for natural deceleration
+    const easeOut = 1 - Math.pow(1 - progress, 3)
+    const current = startValue + (value - startValue) * easeOut
+
+    setDisplayValue(current)
+
+    if (progress < 1) {
+      requestAnimationFrame(animate)
+    }
+  }
+
+  requestAnimationFrame(animate)
+}, [value, duration])
+        ]]>
+      </example>
+    </pattern>
+
+    <!-- Session Storage Pattern -->
+    <pattern name="Session-Storage-Flag">
+      <description>Track animation state in session storage</description>
+      <example>
+        <![CDATA[
+const ANIMATION_CACHE_KEY = 'performance_animation_played'
+
+function shouldAnimate(lastCalculated: string): boolean {
+  const cached = sessionStorage.getItem(ANIMATION_CACHE_KEY)
+  if (!cached) return true
+
+  const { timestamp } = JSON.parse(cached)
+  return timestamp !== lastCalculated
+}
+
+function markAnimationPlayed(lastCalculated: string): void {
+  sessionStorage.setItem(
+    ANIMATION_CACHE_KEY,
+    JSON.stringify({ timestamp: lastCalculated })
+  )
+}
+        ]]>
+      </example>
+    </pattern>
+  </existing-patterns>
+
+  <files-to-create>
+    <file>
+      <path>frontend/src/components/dashboard/AnimatedNumber.tsx</path>
+      <purpose>Counter animation component using requestAnimationFrame</purpose>
+    </file>
+    <file>
+      <path>frontend/src/hooks/usePrefersReducedMotion.ts</path>
+      <purpose>Custom hook for reduced motion media query</purpose>
+    </file>
+    <file>
+      <path>frontend/src/__tests__/AnimatedNumber.test.tsx</path>
+      <purpose>Unit tests for AnimatedNumber component</purpose>
+    </file>
+    <file>
+      <path>frontend/cypress/e2e/performance-animation.cy.ts</path>
+      <purpose>E2E tests for animation behavior</purpose>
+    </file>
+  </files-to-create>
+
+  <files-to-modify>
+    <file>
+      <path>frontend/src/components/dashboard/PerformanceIndexCard.tsx</path>
+      <purpose>Add animation logic and reduced motion support</purpose>
+    </file>
+    <file>
+      <path>frontend/package.json</path>
+      <purpose>Ensure framer-motion dependency present</purpose>
+    </file>
+  </files-to-modify>
+
+  <component-implementations>
+    <animated-number>
+      <![CDATA[
+// frontend/src/components/dashboard/AnimatedNumber.tsx
+import { useState, useEffect, useRef } from 'react'
+
+interface AnimatedNumberProps {
+  value: number
+  duration: number
+  decimals?: number
+  className?: string
+}
+
+export function AnimatedNumber({
+  value,
+  duration,
+  decimals = 1,
+  className = ''
+}: AnimatedNumberProps) {
+  const [displayValue, setDisplayValue] = useState(0)
+  const frameRef = useRef<number>()
+
+  useEffect(() => {
+    if (duration === 0) {
+      setDisplayValue(value)
+      return
+    }
+
+    const startTime = performance.now()
+    const startValue = 0
+
+    const animate = (currentTime: number) => {
+      const elapsed = currentTime - startTime
+      const progress = Math.min(elapsed / duration, 1)
+
+      // Ease-out cubic for natural deceleration
+      const easeOut = 1 - Math.pow(1 - progress, 3)
+      const current = startValue + (value - startValue) * easeOut
+
+      setDisplayValue(current)
+
+      if (progress < 1) {
+        frameRef.current = requestAnimationFrame(animate)
+      }
+    }
+
+    frameRef.current = requestAnimationFrame(animate)
+
+    return () => {
+      if (frameRef.current) {
+        cancelAnimationFrame(frameRef.current)
+      }
+    }
+  }, [value, duration])
+
+  return (
+    <span className={className} data-testid="performance-score">
+      {displayValue.toFixed(decimals)}
+    </span>
+  )
+}
+
+export default AnimatedNumber
+      ]]>
+    </animated-number>
+
+    <reduced-motion-hook>
+      <![CDATA[
+// frontend/src/hooks/usePrefersReducedMotion.ts
+import { useState, useEffect } from 'react'
+
+/**
+ * Custom hook to detect prefers-reduced-motion preference.
+ * Returns true if user prefers reduced motion, false otherwise.
+ * SSR-safe: defaults to false on server.
+ */
+export function usePrefersReducedMotion(): boolean {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
+
+  useEffect(() => {
+    // Check if window exists (SSR safety)
+    if (typeof window === 'undefined') return
+
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setPrefersReducedMotion(mediaQuery.matches)
+
+    const handler = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches)
+    }
+
+    mediaQuery.addEventListener('change', handler)
+    return () => mediaQuery.removeEventListener('change', handler)
+  }, [])
+
+  return prefersReducedMotion
+}
+
+export default usePrefersReducedMotion
+      ]]>
+    </reduced-motion-hook>
+
+    <performance-index-card-animation>
+      <![CDATA[
+// Integration in PerformanceIndexCard.tsx
+import { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { AnimatedNumber } from './AnimatedNumber'
+import { TierBadge } from './TierBadge'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
+
+interface PerformanceIndexCardProps {
+  companyId: number
+  locationId?: number
+  animate?: boolean
+}
+
+const ANIMATION_DURATION = 1500 // 1.5 seconds
+const TIER_FADE_DELAY = 1600    // After score animation
+const ANIMATION_CACHE_KEY = 'performance_animation_played'
+
+export function PerformanceIndexCard({
+  companyId,
+  locationId,
+  animate = true
+}: PerformanceIndexCardProps) {
+  const { data, isLoading } = usePerformanceIndex(companyId, locationId)
+  const prefersReducedMotion = usePrefersReducedMotion()
+
+  const [showTier, setShowTier] = useState(false)
+
+  // Determine if we should animate
+  const shouldAnimate = animate && !prefersReducedMotion && shouldPlayAnimation(data?.last_calculated)
+
+  useEffect(() => {
+    if (data) {
+      if (shouldAnimate) {
+        // Show tier badge after score animation completes
+        const timer = setTimeout(() => {
+          setShowTier(true)
+          markAnimationPlayed(data.last_calculated)
+        }, TIER_FADE_DELAY)
+        return () => clearTimeout(timer)
+      } else {
+        // Immediately show tier for reduced motion or cache hit
+        setShowTier(true)
+      }
+    }
+  }, [data, shouldAnimate])
+
+  // ... rest of component
+}
+
+function shouldPlayAnimation(lastCalculated?: string): boolean {
+  if (!lastCalculated) return true
+  const cached = sessionStorage.getItem(ANIMATION_CACHE_KEY)
+  if (!cached) return true
+  const { timestamp } = JSON.parse(cached)
+  return timestamp !== lastCalculated
+}
+
+function markAnimationPlayed(lastCalculated: string): void {
+  sessionStorage.setItem(
+    ANIMATION_CACHE_KEY,
+    JSON.stringify({ timestamp: lastCalculated })
+  )
+}
+      ]]>
+    </performance-index-card-animation>
+  </component-implementations>
+
+  <easing-function>
+    <![CDATA[
+// Ease-out cubic: 1 - (1 - t)^3
+// Creates natural deceleration - fast start, slow finish
+// Perfect for counting up to a number
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3)
+}
+
+// Usage in animation loop:
+const progress = Math.min(elapsed / duration, 1)
+const easeOut = easeOutCubic(progress)
+const current = startValue + (endValue - startValue) * easeOut
+    ]]>
+  </easing-function>
+
+  <dependencies>
+    <internal>
+      <dep>Story 6-1 complete: Performance scores available from API</dep>
+      <dep>Story 6-2 complete: TierBadge component styled</dep>
+    </internal>
+    <external>
+      <dep>framer-motion: ^11.x</dep>
+    </external>
+  </dependencies>
+
+  <testing-requirements>
+    <unit-tests>
+      <test>AnimatedNumber renders final value after duration</test>
+      <test>AnimatedNumber renders immediately when duration=0</test>
+      <test>usePrefersReducedMotion returns correct boolean</test>
+      <test>Component skips animation when prefersReducedMotion=true</test>
+      <test>Easing function outputs correct intermediate values</test>
+    </unit-tests>
+    <e2e-tests>
+      <test>Score animates from 0 to final value</test>
+      <test>Tier badge appears after score animation</test>
+      <test>Animation respects prefers-reduced-motion setting</test>
+      <test>Animation doesn't replay on page navigation</test>
+    </e2e-tests>
+  </testing-requirements>
+
+  <performance-considerations>
+    <item>Use requestAnimationFrame for smooth 60fps animation</item>
+    <item>Limit decimal calculations to avoid unnecessary precision</item>
+    <item>Cancel animation frame on component unmount (prevent memory leaks)</item>
+    <item>Session storage read is synchronous but lightweight</item>
+  </performance-considerations>
+
+  <accessibility-notes>
+    <item>prefers-reduced-motion is respected per WCAG 2.1</item>
+    <item>Screen readers announce final value (not animated intermediate)</item>
+    <item>Animation is one-time on load (not infinite)</item>
+    <item>Sufficient contrast maintained during animation</item>
+    <item>data-testid for E2E test targeting</item>
+  </accessibility-notes>
+</story-context>

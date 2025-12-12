@@ -2,9 +2,11 @@
  * Analytics API client for dashboard data
  * Story 3.6: Multi-Location Dashboard View Toggle
  * Story 5.2: Annual Dashboard Frontend UI
+ * Story 6-4: Performance Index Historical Trends
  */
 
 import { apiClient } from './client'
+import type { PerformanceIndexData, PerformanceIndexResponse } from '../types/performance'
 
 export interface DashboardMetrics {
   revenue: number
@@ -322,3 +324,37 @@ export async function getMonthlyDashboardData(
 
   return response.data
 }
+
+// =============================================================================
+// Story 6-4: Performance Index API Functions
+// =============================================================================
+
+/**
+ * Get performance index data for a company (AC#1-4)
+ *
+ * Returns:
+ * - Current score and tier
+ * - 12-month history for sparkline
+ * - Trend direction (up/down/flat)
+ * - Change vs last month percentage
+ * - Sector context (name, company count)
+ *
+ * @param companyId - Company ID
+ * @returns Performance index data with history and trend
+ */
+export async function getPerformanceIndexData(
+  companyId: number
+): Promise<PerformanceIndexResponse> {
+  const params = new URLSearchParams({
+    company_id: companyId.toString(),
+  })
+
+  const response = await apiClient.get<PerformanceIndexResponse>(
+    `/analytics/performance-index?${params.toString()}`
+  )
+
+  return response.data
+}
+
+// Re-export performance types for convenience
+export type { PerformanceIndexData, PerformanceIndexResponse }

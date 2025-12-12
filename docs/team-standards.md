@@ -2,7 +2,7 @@
 
 **Purpose:** This document captures all team agreements, standards, and conventions established through retrospectives and development sessions. It serves as the authoritative reference for how we work together.
 
-**Last Updated:** 2025-12-03
+**Last Updated:** 2025-12-10
 **Maintained By:** Team (updated after each retrospective)
 
 ---
@@ -368,6 +368,39 @@ docker compose up -d  # PostgreSQL, Redis
 - **Target:** CI < 2 minutes
 - **Achieved:** 90% improvement from Epic 3
 
+### Post-Deployment Smoke Tests
+
+**Source:** Epic 5 Retrospective - Story 6-0.1
+
+**The Problem:** During Epic 5, a deployment broke the login page. All unit tests passed, but the deployed app was broken. This was discovered through manual testing.
+
+**Solution:** Automated smoke tests that verify production is functional after every deployment.
+
+**Running Smoke Tests:**
+
+```bash
+# Against production (default)
+pytest tests/smoke/ -v
+
+# Against local dev
+FRONTEND_URL=http://localhost:5173 \
+BACKEND_URL=http://localhost:8000 \
+pytest tests/smoke/ -v
+```
+
+**What Smoke Tests Verify:**
+
+| Component | Tests |
+|-----------|-------|
+| **Frontend** | HTTP 200, app container exists, scripts loaded, <5s response |
+| **Backend** | /health returns healthy, /login returns 422/401, /dashboard returns 401, /docs returns 200 |
+
+**Automated Triggers:**
+- **GitHub Actions:** `workflow_dispatch` (manual), `repository_dispatch` (webhook), push to main (60s delay)
+- **Failure notification:** Auto-creates GitHub issue with `smoke-test-failure` label
+
+**Reference:** [tests/smoke/README.md](../tests/smoke/README.md)
+
 ---
 
 ## Process & Workflow
@@ -387,6 +420,8 @@ Before requesting review:
 4. Task checkboxes updated in story file
 5. Acceptance criteria verified
 6. **If enum values added:** Migration created for PostgreSQL enum type (see [Enum Migrations](#enum-migrations-critical))
+7. **If deployment story:** Smoke tests pass against production (`pytest tests/smoke/ -v`)
+8. **If creating/modifying components:** Component Integration Check completed (see [Component Cross-Reference Pattern](#component-cross-reference-pattern))
 
 ### Definition of Done
 
@@ -395,6 +430,7 @@ Before requesting review:
 - [ ] Code reviewed and approved
 - [ ] Documentation updated if needed
 - [ ] No regressions in existing functionality
+- [ ] **For deployment stories:** Production smoke tests passing
 
 ### Epic Planning
 
@@ -404,6 +440,67 @@ Before starting epic:
 1. **Asset Audit** - "What existing code/engines can we reuse?"
 2. Review PRD for mentioned libraries/engines
 3. First story for reusable assets = Integration, not reimplementation
+
+---
+
+## Component Cross-Reference Pattern
+
+**Source:** Epic 5 Retrospective Action Item #3
+
+### The Problem
+
+During Epic 5, Story 5-2 created an internal `LocationBreakdownSection` component (107 lines) inside AnnualDashboard. Later, Story 5-5 created a shared `LocationBreakdownPanel` with a horizontal bar chart. However, AnnualDashboard was NOT updated to use the new shared component, resulting in:
+- Duplicate code (107 lines)
+- Inconsistent UI (bar chart only appeared in some views)
+- Bug discovered during Story 5-9 deployment testing
+
+### Prevention: Story Cross-Reference Pattern
+
+**When drafting a story that creates a shared component, include these tasks:**
+
+```markdown
+## Tasks / Subtasks
+
+- [ ] Task N: Update existing consumers
+  - [ ] N.1: Identify existing implementations using similar functionality
+  - [ ] N.2: List files that should use the new shared component: _______________
+  - [ ] N.3: Update each consumer to use the shared component
+  - [ ] N.4: Verify no duplicate implementations remain
+  - [ ] N.5: Update [Shared Components Inventory](frontend/shared-components.md)
+```
+
+### Example: What Story 5-5 Should Have Included
+
+```markdown
+## Tasks / Subtasks
+
+- [ ] Task 1: Create LocationBreakdownPanel shared component
+  ...
+
+- [ ] Task 9: Update existing consumers
+  - [ ] 9.1: Search for existing LocationBreakdown implementations
+  - [ ] 9.2: Found: AnnualDashboard.tsx has LocationBreakdownSection (107 lines)
+  - [ ] 9.3: Update AnnualDashboard to use LocationBreakdownPanel
+  - [ ] 9.4: Remove old LocationBreakdownSection from AnnualDashboard
+  - [ ] 9.5: Update shared-components.md with new component
+```
+
+### Required Code Review Check
+
+During code review for stories creating shared components:
+
+- [ ] "Did we search for existing implementations?"
+- [ ] "Did we update existing consumers?"
+- [ ] "Is the component added to [shared-components.md](frontend/shared-components.md)?"
+
+### Quick Reference
+
+| Action | Reference |
+|--------|-----------|
+| Search for components | `grep -r "ComponentName" frontend/src/components/` |
+| Component inventory | [docs/frontend/shared-components.md](frontend/shared-components.md) |
+| Story template | [epic-planning-checklist.md](sprint-artifacts/templates/epic-planning-checklist.md) |
+| Code review checklist | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
 ---
 
@@ -444,15 +541,23 @@ Before starting epic:
 | 4 | Fix Remaining Business Logic Tests | ⏸️ Deferred | LOW priority |
 | 5 | Address datetime.utcnow Deprecation | ⏸️ Deferred | LOW priority |
 
-### Epic 4.5 Action Items (New)
+### Epic 4.5 Action Items
 
 | # | Item | Status | Reference |
 |---|------|--------|-----------|
 | 1 | Asset Audit in Epic Planning | 📋 New | Check existing engines before writing stories |
-| 2 | Update Story 4.5-7 to done | 📋 Pending | sprint-status.yaml |
-| 3 | Implement enrichment trigger | 📋 Pending | Auto-trigger or manual endpoint |
+| 2 | Update Story 4.5-7 to done | ✅ Done | sprint-status.yaml |
+| 3 | Implement enrichment trigger | ✅ Done | Story 4.5-8 |
 | 4 | gabeda_core ADR | 📋 Pending | Document integration decision |
 | 5 | Cleanup script for enrichment | 📋 Pending | Add enrichment test data cleanup |
+
+### Epic 5 Action Items
+
+| # | Item | Status | Reference |
+|---|------|--------|-----------|
+| 1 | Post-deployment smoke tests | ✅ Done | Story 6-0.1 - [tests/smoke/](../tests/smoke/) |
+| 2 | Production test credentials | ✅ Done | Story 6-0.2 - smoketest@masmecrece.com |
+| 3 | Cross-story component checklist | ✅ Done | Story 6-0.3 - [Component Cross-Reference Pattern](#component-cross-reference-pattern), [Shared Components Inventory](frontend/shared-components.md) |
 
 ---
 
@@ -460,6 +565,8 @@ Before starting epic:
 
 | Date | Source | Changes |
 |------|--------|---------|
+| 2025-12-11 | Story 6-0.3 | Added Component Cross-Reference Pattern section, updated Code Review Checklist, marked Epic 5 Action Item #3 complete |
+| 2025-12-10 | Epic 5 Retrospective - Story 6-0.1 | Added Post-Deployment Smoke Tests section, updated DoD and Code Review Checklist, added Epic 5 Action Items |
 | 2025-12-05 | Story 4.5-8 Production Incident | Added Enum Migrations (CRITICAL) section, updated Code Review Checklist |
 | 2025-12-03 | Epic 4.5 Retrospective | Initial document created |
 | 2025-12-03 | Epic 4 Learnings | DELETE body → query params, FormatOverride state priority |

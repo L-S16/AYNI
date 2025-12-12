@@ -146,7 +146,13 @@ Will update existing story file rather than creating new one.
 
   <step n="4" goal="Extract requirements and derive story statement">
     <action>From tech_spec_file (preferred) or epics_file: extract epic {{epic_num}} title/summary, acceptance criteria for the next story, and any component references. If not present, fall back to PRD sections mapping to this epic/story.</action>
-    <action>From architecture and architecture docs: extract constraints, patterns, component boundaries, and testing guidance relevant to the extracted ACs. ONLY capture information that directly informs implementation of this story.</action>
+    <action>From architecture and architecture docs (including team-standards.md): extract constraints, patterns, component boundaries, testing guidance, and team agreements relevant to the extracted ACs. ONLY capture information that directly informs implementation of this story. Pay special attention to:
+      - Testing Priority Matrix and coverage targets
+      - Code review checklist items (e.g., deployment stories need smoke tests)
+      - Definition of Done criteria
+      - Chilean localization requirements
+      - Any retrospective action items that apply to this story's scope
+    </action>
     <action>Derive a clear user story statement (role, action, benefit) grounded strictly in the above sources. If ambiguous and {{non_interactive}} == false → ASK user to clarify. If {{non_interactive}} == true → generate the best grounded statement WITHOUT inventing domain facts.</action>
     <template-output file="{default_output_file}">requirements_context_summary</template-output>
   </step>

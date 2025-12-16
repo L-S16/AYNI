@@ -86,5 +86,8 @@ frontend/playwright-report/
 # Production scripts with potential secrets (run locally only)
 scripts/*_production.py
 
+# Playwright MCP screenshots (temporary testing artifacts)
+.playwright-mcp/
+
 # Windows file system alternate data streams
 *:Zone.Identifier

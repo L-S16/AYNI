@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """
 Script to update test company data to 2025 and add second location.
-Run with: python scripts/setup_test_company_production.py
+
+Run with: DATABASE_URL="your-connection-string" python scripts/setup_test_company_production.py
 """
 import os
+import sys
 
-# Set DATABASE_URL before imports that might read it
-os.environ[
-    "DATABASE_URL"
-] = "postgresql+psycopg://postgres:vkOEmTrRpALKXWPaqWjwnSsKgbxSqMkv@ballast.proxy.rlwy.net:59405/railway"
+# Require DATABASE_URL from environment - never hardcode credentials
+if "DATABASE_URL" not in os.environ:
+    print("ERROR: DATABASE_URL environment variable is required")
+    print(
+        "Usage: DATABASE_URL='postgresql+psycopg://...' python scripts/setup_test_company_production.py"
+    )
+    sys.exit(1)
 
 # ruff: noqa: E402
 from datetime import date

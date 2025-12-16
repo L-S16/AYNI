@@ -83,5 +83,8 @@ Thumbs.db
 backend/google-chrome-stable_current_amd64.deb
 frontend/playwright-report/
 
+# Production scripts with potential secrets (run locally only)
+scripts/*_production.py
+
 # Windows file system alternate data streams
 *:Zone.Identifier

@@ -173,6 +173,8 @@ jobs:
     name: Frontend Burn-In (Vitest) - ${{ github.event.inputs.iterations || '10' }} iterations
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # TODO: Remove this skip once burn-in tests are needed (after Story 3-0)
+    if: false  # Skip until comprehensive tests exist
 
     steps:
       - name: Checkout code
@@ -256,6 +258,8 @@ jobs:
     name: E2E Burn-In (Playwright) - ${{ github.event.inputs.iterations || '10' }} iterations
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    # TODO: Remove this skip once burn-in tests are needed (after Story 3-0)
+    if: false  # Skip until comprehensive tests exist
 
     services:
       postgres:
@@ -345,7 +349,8 @@ jobs:
     name: Burn-In Summary
     runs-on: ubuntu-latest
     needs: [burn-in-backend, burn-in-frontend, burn-in-e2e]
-    if: always()
+    # TODO: Remove this skip once burn-in tests are needed (after Story 3-0)
+    if: false  # Skip until comprehensive tests exist
 
     steps:
       - name: Download all burn-in artifacts

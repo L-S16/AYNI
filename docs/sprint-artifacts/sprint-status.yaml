@@ -178,13 +178,13 @@ development_status:
   6-4-performance-index-historical-trends: done  # ✅ COMPLETE | Backend + Frontend | 4 ACs | 12-month sparkline, trend calculation, Recharts | Context created: 2025-12-11 | Started: 2025-12-11 | Implementation: 2025-12-11 | Files: 4 created, 4 modified | Tests: 115 total (17 sparkline + 23 trend + 37 card + 38 backend) | Components: PerformanceSparkline.tsx, TrendIndicator.tsx | Code Review: ✅ APPROVED (2025-12-12) - All 4 ACs validated, 115/115 tests passing | Completed: 2025-12-12
   epic-6-retrospective: optional
 
-  epic-7: backlog
-  7-1-k-anonymity-aggregation-engine: backlog
-  7-2-opt-in-opt-out-onboarding-flow: backlog
-  7-3-percentile-ranking-calculation-display: backlog
-  7-4-opt-out-user-experience-conversion-funnel: backlog
-  7-5-sector-consolidation-strategy-3-initial-sectors: backlog
-  7-6-cold-start-with-demo-data: backlog
+  epic-7: contexted  # Tech spec created: 2025-12-29 | Cross-Tenant Benchmarking | FR6.1-6.48 | 6 stories: 7-1 K-anonymity aggregation, 7-2 Opt-in/opt-out, 7-3 Percentile ranking, 7-4 Opt-out UX, 7-5 Sector consolidation, 7-6 Cold start | Doc: docs/sprint-artifacts/tech-spec-epic-7.md
+  7-1-k-anonymity-aggregation-engine: done  # ✅ COMPLETE | Story drafted: 2025-12-29 | Started: 2025-12-29 | Code Review: ✅ APPROVED (2025-12-29) - All 8 ACs validated, 14/14 unit tests passing, 2 integration tests (require DB) | Backend | Extended Epic 6 with percentile columns (p25, median, p75, p90), k-anonymity DB constraint, Redis caching (24h TTL), Pydantic schemas | Files: 3 new, 3 modified | Issues: 2 documented (schema deviation, schedule conflict)
+  7-2-opt-in-opt-out-onboarding-flow: drafted  # Story drafted: 2025-12-29 | Backend + Frontend | 6 ACs | Onboarding step, privacy modal, API endpoint, RBAC, settings toggle
+  7-3-percentile-ranking-calculation-display: drafted  # Story drafted: 2025-12-29 | Backend + Frontend | 6 ACs | Percentile API, formula, historical tracking, PerformanceIndexCard integration, tier display
+  7-4-opt-out-user-experience-conversion-funnel: drafted  # Story drafted: 2025-12-29 | Frontend | 5 ACs | Greyed-out indicators, tooltips, basic averages visible, conversion tracking
+  7-5-sector-consolidation-strategy-3-initial-sectors: drafted  # Story drafted: 2025-12-29 | Backend + Frontend | 5 ACs | 3 sectors (retail, food_service, other), dropdown, migration | NOTE: Implement BEFORE 7-1
+  7-6-cold-start-with-demo-data: drafted  # Story drafted: 2025-12-29 | Backend + Frontend | 6 ACs | Demo dataset, ColdStartDataProvider, Demo Preview badge, seamless transition
   epic-7-retrospective: optional
 
   epic-8: backlog

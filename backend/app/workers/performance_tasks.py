@@ -2,21 +2,27 @@
 Performance Index Celery Tasks
 
 Story 6-1: Performance Index Calculation Engine
+Story 7-1: K-Anonymity Aggregation Engine
 Implements nightly tasks for sector averages and performance score calculation.
 
-AC#1: Sector averages computed nightly from opt-in companies
-AC#2: k-anonymity (k≥5) enforced - sectors with <5 companies are skipped
-AC#3: Score formula = (company_avg / sector_avg) * 100
-AC#4: Task chaining: sector_averages -> performance_scores
-AC#5: Cache invalidation after score updates
+AC#1 (6-1): Sector averages computed nightly from opt-in companies
+AC#2 (6-1/7-1): k-anonymity (k≥5) enforced - sectors with <5 companies are skipped
+AC#3 (6-1): Score formula = (company_avg / sector_avg) * 100
+AC#4 (6-1/7-1): Task chaining: sector_averages -> performance_scores
+AC#5 (6-1): Cache invalidation after score updates
+AC#4 (7-1): Percentiles computed: avg, median, p25, p50, p75, p90, company_count
+AC#6 (7-1): Redis caching with 24h TTL
 """
+import json
 import logging
 from datetime import datetime, timedelta
 from typing import Any
 
+import redis
 from sqlalchemy import func, select, text
 from sqlmodel import Session
 
+from app.core.config import settings
 from app.core.db import engine
 from app.models import (
     Company,
@@ -31,6 +37,94 @@ logger = logging.getLogger(__name__)
 
 # K-anonymity threshold (AC#2)
 K_ANONYMITY_THRESHOLD = 5
+
+# Redis caching (Story 7-1 AC#6)
+SECTOR_AVG_CACHE_TTL = 86400  # 24 hours in seconds
+# Note: Using synchronous redis.from_url() here (not async RedisClient) because
+# Celery workers run synchronously. The async RedisClient is used in API layer.
+# See: Completion Note #5 in story 7-1-k-anonymity-aggregation-engine.md
+redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
+
+
+def get_sector_cache_key(sector_id: int, period_month: str) -> str:
+    """Generate cache key for sector averages (Story 7-1 AC#6).
+
+    Key pattern: sector_avg:{sector_id}:{period_month}
+
+    Args:
+        sector_id: The sector ID
+        period_month: Period in YYYY-MM-01 format
+
+    Returns:
+        Cache key string
+    """
+    return f"sector_avg:{sector_id}:{period_month}"
+
+
+def cache_sector_average(
+    sector_id: int,
+    period_month: str,
+    avg_revenue: float,
+    median_revenue: float | None,
+    p25_revenue: float | None,
+    p75_revenue: float | None,
+    p90_revenue: float | None,
+    company_count: int,
+) -> bool:
+    """Cache sector average data with 24h TTL (Story 7-1 AC#6).
+
+    Args:
+        sector_id: The sector ID
+        period_month: Period in YYYY-MM-01 format
+        avg_revenue: Average revenue for sector
+        median_revenue: Median (p50) revenue
+        p25_revenue: 25th percentile revenue
+        p75_revenue: 75th percentile revenue
+        p90_revenue: 90th percentile revenue
+        company_count: Number of companies in calculation
+
+    Returns:
+        True if cached successfully, False otherwise
+    """
+    try:
+        cache_key = get_sector_cache_key(sector_id, period_month)
+        cache_data = {
+            "sector_id": sector_id,
+            "period_month": period_month,
+            "avg_revenue": avg_revenue,
+            "median_revenue": median_revenue,
+            "p25_revenue": p25_revenue,
+            "p75_revenue": p75_revenue,
+            "p90_revenue": p90_revenue,
+            "company_count": company_count,
+            "cached_at": datetime.utcnow().isoformat(),
+        }
+        redis_client.setex(cache_key, SECTOR_AVG_CACHE_TTL, json.dumps(cache_data))
+        logger.debug(f"Cached sector average: {cache_key}")
+        return True
+    except Exception as e:
+        logger.warning(f"Failed to cache sector average {sector_id}: {e}")
+        return False
+
+
+def get_cached_sector_average(sector_id: int, period_month: str) -> dict | None:
+    """Get cached sector average data (Story 7-1 AC#6).
+
+    Args:
+        sector_id: The sector ID
+        period_month: Period in YYYY-MM-01 format
+
+    Returns:
+        Cached data dict if found, None otherwise
+    """
+    try:
+        cache_key = get_sector_cache_key(sector_id, period_month)
+        cached = redis_client.get(cache_key)
+        if cached:
+            return json.loads(cached)
+    except Exception as e:
+        logger.warning(f"Failed to get cached sector average {sector_id}: {e}")
+    return None
 
 
 def get_tier_for_percentile(percentile: float) -> str:
@@ -120,22 +214,34 @@ def calculate_sector_averages_task(
                     sectors_skipped_k_anonymity += 1
                     continue
 
-                # Calculate average revenue for this sector from aggregates_monthly
+                # Calculate average and percentile revenue for this sector (Story 7-1 AC#4)
                 # Join companies -> aggregates_monthly for the target period
+                # Uses PostgreSQL percentile_cont for p25, median, p75, p90
                 avg_revenue_query = text(
                     """
+                    WITH company_revenues AS (
+                        SELECT
+                            c.id as company_id,
+                            SUM(am.revenue_sum) as company_revenue
+                        FROM companies c
+                        INNER JOIN locations l ON l.company_id = c.id AND l.deleted_at IS NULL
+                        INNER JOIN aggregates_monthly am ON am.company_id = c.id
+                            AND am.location_id = l.id
+                            AND am.period_start = :period_start
+                        WHERE c.sector_id = :sector_id
+                          AND c.opt_in_benchmarking = true
+                          AND c.deleted_at IS NULL
+                        GROUP BY c.id
+                    )
                     SELECT
-                        AVG(am.revenue_sum) as avg_revenue,
-                        SUM(am.revenue_sum) as total_revenue,
-                        COUNT(DISTINCT c.id) as companies_with_data
-                    FROM companies c
-                    INNER JOIN locations l ON l.company_id = c.id AND l.deleted_at IS NULL
-                    INNER JOIN aggregates_monthly am ON am.company_id = c.id
-                        AND am.location_id = l.id
-                        AND am.period_start = :period_start
-                    WHERE c.sector_id = :sector_id
-                      AND c.opt_in_benchmarking = true
-                      AND c.deleted_at IS NULL
+                        AVG(company_revenue) as avg_revenue,
+                        SUM(company_revenue) as total_revenue,
+                        COUNT(*) as companies_with_data,
+                        percentile_cont(0.25) WITHIN GROUP (ORDER BY company_revenue) as p25_revenue,
+                        percentile_cont(0.50) WITHIN GROUP (ORDER BY company_revenue) as median_revenue,
+                        percentile_cont(0.75) WITHIN GROUP (ORDER BY company_revenue) as p75_revenue,
+                        percentile_cont(0.90) WITHIN GROUP (ORDER BY company_revenue) as p90_revenue
+                    FROM company_revenues
                 """
                 )
 
@@ -147,6 +253,10 @@ def calculate_sector_averages_task(
                 avg_revenue = result[0] if result and result[0] else None
                 total_revenue = result[1] if result and result[1] else 0
                 companies_with_data = result[2] if result and result[2] else 0
+                p25_revenue = result[3] if result and result[3] else None
+                median_revenue = result[4] if result and result[4] else None
+                p75_revenue = result[5] if result and result[5] else None
+                p90_revenue = result[6] if result and result[6] else None
 
                 if avg_revenue is None or companies_with_data < K_ANONYMITY_THRESHOLD:
                     logger.info(
@@ -171,6 +281,13 @@ def calculate_sector_averages_task(
                     existing.avg_monthly_revenue = float(avg_revenue)
                     existing.companies_in_calculation = companies_with_data
                     existing.total_revenue_sum = float(total_revenue)
+                    # Story 7-1: Update percentile columns (AC#4)
+                    existing.p25_revenue = float(p25_revenue) if p25_revenue else None
+                    existing.median_revenue = (
+                        float(median_revenue) if median_revenue else None
+                    )
+                    existing.p75_revenue = float(p75_revenue) if p75_revenue else None
+                    existing.p90_revenue = float(p90_revenue) if p90_revenue else None
                     existing.calculated_at = datetime.utcnow()
                     existing.updated_at = datetime.utcnow()
                 else:
@@ -180,6 +297,13 @@ def calculate_sector_averages_task(
                         avg_monthly_revenue=float(avg_revenue),
                         companies_in_calculation=companies_with_data,
                         total_revenue_sum=float(total_revenue),
+                        # Story 7-1: Percentile columns (AC#4)
+                        p25_revenue=float(p25_revenue) if p25_revenue else None,
+                        median_revenue=float(median_revenue)
+                        if median_revenue
+                        else None,
+                        p75_revenue=float(p75_revenue) if p75_revenue else None,
+                        p90_revenue=float(p90_revenue) if p90_revenue else None,
                         calculated_at=datetime.utcnow(),
                     )
                     session.add(new_avg)
@@ -187,11 +311,29 @@ def calculate_sector_averages_task(
                 session.commit()
                 sectors_processed += 1
 
+                # Story 7-1 AC#6: Cache sector average in Redis with 24h TTL
+                cache_sector_average(
+                    sector_id=sector.id,
+                    period_month=str(target_period),
+                    avg_revenue=float(avg_revenue),
+                    median_revenue=float(median_revenue) if median_revenue else None,
+                    p25_revenue=float(p25_revenue) if p25_revenue else None,
+                    p75_revenue=float(p75_revenue) if p75_revenue else None,
+                    p90_revenue=float(p90_revenue) if p90_revenue else None,
+                    company_count=companies_with_data,
+                )
+
                 logger.info(
                     f"Calculated sector average for {sector.code}",
                     extra={
                         "sector_id": sector.id,
                         "avg_revenue": float(avg_revenue),
+                        "median_revenue": float(median_revenue)
+                        if median_revenue
+                        else None,
+                        "p25_revenue": float(p25_revenue) if p25_revenue else None,
+                        "p75_revenue": float(p75_revenue) if p75_revenue else None,
+                        "p90_revenue": float(p90_revenue) if p90_revenue else None,
                         "companies_in_calculation": companies_with_data,
                         "period_month": str(target_period),
                     },

@@ -992,9 +992,11 @@ class SectorAverage(SQLModel, table=True):
     Monthly sector revenue averages for benchmarking.
 
     Story 6-1: Performance Index Calculation Engine (AC#1, AC#2)
+    Story 7-1: K-Anonymity Aggregation Engine (AC#4, AC#7)
     - Calculated nightly from opt-in companies
     - Only created when k≥5 companies exist (k-anonymity)
-    - Stores avg_monthly_revenue for score calculation
+    - Stores avg_monthly_revenue, percentiles for score calculation
+    - Database constraint: company_count >= 5 OR is_demo_data = TRUE
     """
 
     __tablename__ = "sector_averages"
@@ -1019,6 +1021,24 @@ class SectorAverage(SQLModel, table=True):
     )
     total_revenue_sum: float = Field(
         nullable=False, description="Sum of all company revenues for this period"
+    )
+    # Story 7-1: Percentile columns for benchmarking (AC#4)
+    median_revenue: float | None = Field(
+        default=None, description="50th percentile revenue"
+    )
+    p25_revenue: float | None = Field(
+        default=None, description="25th percentile revenue"
+    )
+    p75_revenue: float | None = Field(
+        default=None, description="75th percentile revenue"
+    )
+    p90_revenue: float | None = Field(
+        default=None, description="90th percentile revenue"
+    )
+    # Story 7-1/7-6: Demo data flag for cold start (AC#7)
+    is_demo_data: bool = Field(
+        default=False,
+        description="True if using demo data (below k-anonymity threshold)",
     )
     calculated_at: datetime = Field(default_factory=datetime.utcnow)
     created_at: datetime = Field(default_factory=datetime.utcnow)

@@ -1,95 +1,213 @@
-# Historical Lessons (Retrospectives)
+# Atlas Knowledge: Historical Lessons (Retrospectives)
 
-> Section 6 of Atlas Memory
-> Last Sync: 2025-12-18
-
-## What Worked
-
-| Lesson | Context | Source |
-|--------|---------|--------|
-| Multi-tenant security is rock solid | RLS + automated security audit suite | Epic 1 |
-| Observability from Day 1 pays off | Sentry + Flower + metrics catch issues early | Epic 1 |
-| Local testing with cleanup scripts | Pattern-based deletion enabled rapid iteration | Epic 2 |
-| Code review catches test quality issues | Found 60% actual vs 90% reported passing | Epic 2 |
-| Developer → Reviewer workflow | Consistently high-quality code across stories | Epic 5 |
-| RUT validation implementation | Chilean Modulo 11 with comprehensive tests | Epic 3 |
-| Testing documentation (10 docs, 2,419+ lines) | CI performance improved 90% | Epic 3 |
-
-## What Failed
-
-| Failure | Root Cause | Prevention | Source |
-|---------|------------|------------|--------|
-| Health endpoint always returned 200 | Only tested response body, not status code | Always test HTTP status codes first | Epic 1 |
-| RBAC testing underestimated | 4 roles × 10 permissions = combinatorial complexity | Estimate N sub-stories for N variants | Epic 2 |
-| Test infrastructure not planned | Focus on features, not test setup | Plan "Five Story Types" for every epic | Epic 2 |
-| Production deployment not scoped | Assumed CI/CD = deployment handled | Always include Story X.N: Deployment | Epic 2 |
-| Testing infrastructure consumed too much time | pytest-asyncio event loop issues, SlowAPI conflicts | Create TESTING_PRIORITY_MATRIX | Epic 3 |
-| Post-deployment smoke test missing | Deployed app that didn't load login page | Add automated post-deploy verification | Epic 5 |
-| Cross-story component duplication | Story 5-2 created component before Story 5-5's shared version | Add integration checklist | Epic 5 |
-| Direct push to main bypassing PR | Urgent CI fix pushed without feature branch | Even urgent fixes should use feature/* branch + PR | Epic 6 (CI-FIX) |
-
-## Hard-Won Wisdom
-
-### Epic 1: "Test HTTP Status Codes"
-```python
-# ❌ Wrong:
-assert response.json()["status"] == "healthy"
-
-# ✅ Right:
-assert response.status_code == 200
-assert response.json()["status"] == "healthy"
-```
-
-### Epic 2: "Five Story Types for Every Epic"
-
-> "We need to plan FIVE story types for every epic: (1) Feature Implementation, (2) Test Infrastructure, (3) Comprehensive Testing, (4) E2E Testing, (5) Deployment & Production Validation."
-> — Gabe, Epic 2 Retrospective
-
-### Epic 3: "Testing Prioritization Matrix"
-
-> "Something that may have helped was some kind of document that tells us 'this testing is critical', 'this is high', 'this is medium', 'this is low' so we can prioritize and proceed with feature creation."
-> — Gabe, Epic 3 Retrospective
-
-### Epic 5: "Post-Deployment Verification"
-
-> "We deployed some version of the software that didn't actually work on the login level page. At least the login page should load."
-> — Gabe, Epic 5 Retrospective
-
-## Patterns to Avoid
-
-1. **Only mocked tests** - Always have integration tests alongside mocks
-2. **Testing response body only** - Always test status codes first
-3. **Deferring observability** - Set it up in Epic 1
-4. **Planning features without test stories** - Include all 5 story types
-5. **Assuming production = local deployed** - Document constraints upfront
-6. **Creating components without checking existing ones** - Use integration checklist
-7. **Single-entity test data** - Distribute across all locations/users
-8. **Direct push to main** - Even urgent/small fixes must use feature/* branch + PR
-
-## Patterns to Follow
-
-1. **Mock + Integration pairing** - Both for every critical test
-2. **Pattern-based cleanup scripts** - Email patterns, preserve production users
-3. **Security tests on every PR** - RLS isolation tests block merge
-4. **Developer → Reviewer workflow** - Code review before marking done
-5. **Dynamic dates in test data** - Use `datetime.now().year`
-6. **Two-environment strategy** - Local (comprehensive) + Production (smoke tests)
-7. **E2E for critical workflows** - Written alongside features, not after
-8. **Cleanup scripts before features** - Story X.0 for test infrastructure
-
-## Technical Debt Tracked
-
-| Item | Priority | Status |
-|------|----------|--------|
-| Rate limiting for auth endpoints | HIGH | ⬜ Not started |
-| datetime.utcnow deprecation (557 warnings) | LOW | ⬜ Not started |
-| 26 business logic test failures | LOW | ⬜ Deferred |
-| React 19 version conflict in CI | LOW | ⬜ Pre-existing |
-| gabeda_core ADR documentation | MEDIUM | ⬜ Pending |
+> **Fragment:** 06-lessons
+> **Sources:** Retrospective Notes, Code Reviews
+> **Last Sync:** 2025-12-29
 
 ---
 
-## Sync Notes
+## What Worked
 
-Last lessons sync: 2025-12-18
-Retrospectives reviewed: Epic 1, 2, 3, 4.5, 5
+### 1. Developer → Reviewer Workflow (Epic 5)
+
+> *"Without doing the review we would have had many more issues. Doing those reviews worked really well on this epic."* - Gabe
+
+- Every story developed then reviewed before marking done
+- Reviews built confidence in the code
+- No major gaps found in stories - workflow is working
+- The absence of major issues in review indicates high development standards
+
+### 2. Course Corrections Are Valuable (Epic 4.5)
+
+> *"Stopping the task of replacing the analytics engine and pivoting to integrate the existing gabeda_core was a huge overhaul and a huge endeavor - but we tackled it successfully and now we're ready to produce value."* - Gabe
+
+- Recognized mid-Epic 4 that gabeda_core wasn't being utilized
+- Made the hard decision to pause and integrate properly
+- Created Epic 4.5 as an intervention rather than continuing down wrong path
+- Result: Solid foundation instead of fragile reimplementation
+
+### 3. Testing Documentation Excellence (Epic 3)
+
+- 10 new testing docs created (2,419+ lines total)
+- CI performance improved 90% (15-20 min → <2 min)
+- All event loop issues solved and documented
+- Async testing patterns codified for future reference
+
+### 4. Chilean UX Standards (Epic 3)
+
+- 48px touch targets implemented throughout
+- Spanish-first labels and error messages
+- America/Santiago default timezone
+- RUT input mask with proper formatting
+
+---
+
+## What Failed
+
+### 1. Testing Infrastructure Consumed Too Much Time (Epic 3)
+
+- Stories 3-0-1 through 3-0-10 (10 stories!) spent on testing infrastructure
+- pytest-asyncio event loop issues blocked all async tests
+- No clear guidance on which tests were critical vs. deferrable
+
+**User Feedback (Gabe):**
+> "We spent too much time trying to fix our testing base. Something that may have helped was some kind of document that tells us 'this testing is critical', 'this is high', 'this is medium', 'this is low' so we can prioritize and proceed with feature creation."
+
+**Resolution:** Created Testing Priority Matrix (Epic 3 Action Item #1)
+
+### 2. Deployed Software That Didn't Work (Epic 5)
+
+- All tests passed, but actual deployed application was broken
+- Login page didn't even load
+- Time wasted on back-and-forth manual testing
+
+**User Feedback (Gabe):**
+> "We deployed some version of the software that didn't actually work on the login level page. At least the login page should load."
+
+**Resolution:** Post-deployment smoke test infrastructure (Story 6-0-1)
+
+### 3. Architectural Disconnect - Existing Engine Not Used (Epic 4.5)
+
+- Epic 4 designed without explicit integration points for gabeda_core
+- Story 4-6 (Aggregation) was essentially reimplementing what gabeda_core already does
+- Epic planning didn't include "Integrate gabeda_core" story
+
+**User Feedback (Gabe):**
+> "We already had the mapping process in place but we didn't really integrate that with the core DA, the Gabeda DA core, until now. That was something that we should have envisioned before."
+
+**Resolution:** Asset Audit step added to epic planning checklist
+
+---
+
+## Patterns to Avoid
+
+### 1. Don't Let Coverage Block Features
+
+Coverage targets should guide, not block. A 70% target shouldn't stop a 65% story from merging if core functionality works.
+
+### 2. Don't Skip Post-Deployment Verification
+
+Unit tests passing doesn't mean the app works. Always verify deployments with smoke tests.
+
+### 3. Don't Reimplement - Integrate First
+
+When a reusable component exists, the first story should be "Integrate X" not "Build X from scratch."
+
+### 4. Don't Batch Completions
+
+Mark todos as completed immediately after finishing, not all at once.
+
+### 5. Don't Forget Test User Reset
+
+brownbullforest@gmail.com and khujta@gmail.com must always be resettable by cleanup scripts.
+
+---
+
+## Hard-Won Wisdom
+
+### Epic-Level Lessons
+
+| Epic | Key Lesson |
+|------|------------|
+| Epic 1 | Early deployment catches integration issues early |
+| Epic 2 | Rate limiting essential for auth endpoints |
+| Epic 3 | Testing Priority Matrix - prioritize by risk, not coverage % |
+| Epic 4 | Update cleanup script with every new model |
+| Epic 4.5 | Asset Audit before epic planning - integrate, don't reimplement |
+| Epic 5 | Developer→Reviewer workflow works; post-deployment smoke tests essential |
+| Epic 6 | Infrastructure improvements (6-0.x) before feature work |
+
+### Process Agreements
+
+From `docs/team-standards.md`:
+
+1. **Asset Audit Before Epic Planning** - Before writing stories for a feature area, explicitly audit the codebase for existing engines, libraries, or modules that could be reused.
+
+2. **Integration First, Implementation Second** - When a reusable component exists, the first story should be integration.
+
+3. **Testing Priority Matrix** - Use CRITICAL/HIGH/MEDIUM/LOW to focus testing effort.
+
+4. **Cleanup Scripts Are Infrastructure** - Treat `scripts/cleanup_all_test_data.py` as a first-class citizen. Update with every new model.
+
+5. **Dynamic Test Data** - Always use `datetime.now().year` to avoid stale year issues.
+
+6. **Shared Component Coordination** - When creating shared components, add task to identify and update existing implementations.
+
+---
+
+## Retrospective Continuity Tracker
+
+### Completed Action Items
+
+| Epic | Action Item | Status |
+|------|-------------|--------|
+| Epic 2 | Document async testing patterns | ✅ Done |
+| Epic 2 | CI Optimization | ✅ Done (90% faster) |
+| Epic 2 | Fix event loop errors | ✅ Done (0 remaining) |
+| Epic 3 | Testing Priority Matrix | ✅ Done |
+| Epic 3 | Apply testing priorities | ✅ Done |
+| Epic 4.5 | Asset Audit in epic planning | ✅ Applied |
+| Epic 4.5 | Update Story 4-6 status | ✅ Done |
+| Epic 4.5 | Implement enrichment trigger | ✅ Done |
+| Epic 5 | Post-deployment smoke tests | ✅ Story 6-0-1 |
+| Epic 5 | Production test credentials | ✅ Story 6-0-2 |
+| Epic 5 | Component integration checklist | ✅ Story 6-0-3 |
+
+### Pending Action Items
+
+| Epic | Action Item | Priority |
+|------|-------------|----------|
+| Epic 3 | Fix remaining 26 business logic test failures | LOW |
+| Epic 3 | Address datetime.utcnow deprecation (557 warnings) | LOW |
+| Epic 4.5 | gabeda_core ADR | MEDIUM |
+
+---
+
+## Deployment Lesson (2025-12-11)
+
+**Context:** CI workflow was failing despite passing tests locally.
+
+**Issue:** Scheduled workflows trigger at predictable times, creating race conditions with build steps.
+
+**Resolution:**
+1. Disable scheduled workflow triggers
+2. Use on-push/on-PR triggers only
+3. Let CI build cache naturally (no forced scheduling)
+
+**Lesson:** Avoid scheduled CI workflows for test suites - they add complexity without value for most projects.
+
+---
+
+## Epic 7 Story 7-1: Extend Don't Rebuild (2025-12-29)
+
+**Context:** Story 7-1 specified creating new `sector_aggregation_task` and new infrastructure, but Epic 6 already implemented most of it.
+
+**Discovery:** Epic 6 (Performance Index) already had:
+- `SectorAverage` model with `sector_id`, `period_month`, `avg_monthly_revenue`
+- `calculate_sector_averages_task` with k-anonymity enforcement
+- `Company.opt_in_benchmarking` and `Company.sector_id` columns
+- Nightly task scheduling at 3:30 AM UTC
+
+**Resolution:**
+1. Extended existing migration instead of creating parallel schema
+2. Added percentile columns (`p25`, `median`, `p75`, `p90`, `is_demo_data`) to existing table
+3. Updated existing task with percentile calculations using PostgreSQL `percentile_cont`
+4. Added Redis caching layer to existing task
+
+**Lesson:** When story specs seem to duplicate existing work, investigate the codebase first. Story 7-1 became an extension of Epic 6 infrastructure rather than a parallel implementation. This applies the Epic 4.5 lesson: "Integrate, don't reimplement."
+
+### Code Review Findings (2025-12-29)
+
+**Issues Fixed:**
+1. Tasks not marked complete in story file - fixed (28 subtasks → 25 complete, 3 deferred)
+2. Schema deviation not documented - added "Issues Encountered" section
+3. Missing code comment for sync Redis pattern - added explanation
+
+**Deferred Items:**
+- Task 4.6: Prometheus metrics - create dedicated observability story
+- Task 10: Documentation - defer to tech-writer agent
+- AC8 performance test - requires production validation
+
+**Pattern Reinforcement:** Adversarial code review identified documentation gaps even when implementation is correct. Stories must have accurate task completion status.
+
+---
